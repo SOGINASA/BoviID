@@ -28,10 +28,17 @@ export function Th({ numeric, sort, onSort, className, children, ...rest }: ThPr
     <button
       type="button"
       onClick={onSort}
-      className={cn('inline-flex items-center gap-1 rounded-sm hover:text-ink', numeric && 'flex-row-reverse')}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-sm hover:text-ink',
+        numeric && 'flex-row-reverse',
+      )}
     >
       {children}
-      {sort === 'asc' ? <ArrowUp size={12} aria-hidden /> : sort === 'desc' ? <ArrowDown size={12} aria-hidden /> : null}
+      {sort === 'asc' ? (
+        <ArrowUp size={12} aria-hidden />
+      ) : sort === 'desc' ? (
+        <ArrowDown size={12} aria-hidden />
+      ) : null}
     </button>
   ) : (
     children
@@ -41,7 +48,7 @@ export function Th({ numeric, sort, onSort, className, children, ...rest }: ThPr
       scope="col"
       aria-sort={sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined}
       className={cn(
-        'h-9 whitespace-nowrap border-b border-border px-3 text-left text-sm font-medium text-muted',
+        'h-10 whitespace-nowrap border-b border-border px-4 text-left text-xs font-semibold uppercase tracking-[0.04em] text-muted first:pl-5 last:pr-5',
         numeric && 'text-right',
         className,
       )}
@@ -52,20 +59,33 @@ export function Th({ numeric, sort, onSort, className, children, ...rest }: ThPr
   )
 }
 
-export function Tr({ className, interactive, ...rest }: HTMLAttributes<HTMLTableRowElement> & { interactive?: boolean }) {
+export function Tr({
+  className,
+  interactive,
+  ...rest
+}: HTMLAttributes<HTMLTableRowElement> & { interactive?: boolean }) {
   return (
     <tr
-      className={cn('border-b border-border last:border-b-0', interactive && 'cursor-pointer hover:bg-bg focus-within:bg-bg', className)}
+      className={cn(
+        'row-hover border-b border-border last:border-b-0',
+        interactive && 'cursor-pointer hover:bg-[#fbf9f4] focus-within:bg-[#fbf9f4]',
+        className,
+      )}
       {...rest}
     />
   )
 }
 
-export function Td({ numeric, mono, className, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean; mono?: boolean }) {
+export function Td({
+  numeric,
+  mono,
+  className,
+  ...rest
+}: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean; mono?: boolean }) {
   return (
     <td
       className={cn(
-        'h-9 px-3 py-1.5 align-middle tablet:h-11',
+        'h-11 px-4 py-2 align-middle first:pl-5 last:pr-5 tablet:h-12',
         numeric && 'text-right tabular-nums',
         mono && 'font-mono text-sm',
         className,
@@ -81,7 +101,7 @@ export function SkeletonRows({ cols, rows = 8 }: { cols: number; rows?: number }
       {Array.from({ length: rows }, (_, i) => (
         <tr key={i} className="border-b border-border" aria-hidden>
           {Array.from({ length: cols }, (_, j) => (
-            <td key={j} className="h-9 px-3 tablet:h-11">
+            <td key={j} className="h-11 px-4 first:pl-5 tablet:h-12">
               <div className="skeleton h-3" style={{ width: `${40 + ((i * 7 + j * 13) % 50)}%` }} />
             </td>
           ))}
@@ -92,12 +112,23 @@ export function SkeletonRows({ cols, rows = 8 }: { cols: number; rows?: number }
 }
 
 /** Thin horizontal share bar under a number (herd matrix). */
-export function ShareBar({ value, total, tone = 'accent' }: { value: number; total: number; tone?: 'accent' | 'warning' | 'danger' | 'ok' }) {
+export function ShareBar({
+  value,
+  total,
+  tone = 'accent',
+}: {
+  value: number
+  total: number
+  tone?: 'accent' | 'warning' | 'danger' | 'ok'
+}) {
   const w = total ? Math.max(value ? 4 : 0, Math.round((value / total) * 100)) : 0
-  const bg = { accent: 'bg-accent', warning: 'bg-warning', danger: 'bg-danger', ok: 'bg-ok' }[tone]
+  const bg = { accent: 'bg-accent', warning: 'bg-gold', danger: 'bg-danger', ok: 'bg-ok' }[tone]
   return (
-    <div className="mt-1 h-[3px] w-full bg-sunken" aria-hidden>
-      <div className={cn('h-full', bg)} style={{ width: `${w}%` }} />
+    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-sunken" aria-hidden>
+      <div
+        className={cn('h-full origin-left rounded-full animate-[grow-x_700ms_var(--ease-out)_both]', bg)}
+        style={{ width: `${w}%` }}
+      />
     </div>
   )
 }

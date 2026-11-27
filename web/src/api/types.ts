@@ -502,7 +502,13 @@ export interface Dictionaries {
   groups: { name: string; kind: string }[]
   bulls: Bull[]
   diagnoses: { name: string; category: string }[]
-  drugs: { name: string; course_days: number; milk_withdrawal_days: number; route: string | null; dose: string | null }[]
+  drugs: {
+    name: string
+    course_days: number
+    milk_withdrawal_days: number
+    route: string | null
+    dose: string | null
+  }[]
   procedures: { name: string; kind: 'vaccination' | 'test'; product: string }[]
   technicians: string[]
   vets: string[]
@@ -518,7 +524,12 @@ export interface PublicVerify {
   status: AnimalStatus
   dam: string | null
   sire: string | null
-  procedures_12m: { date: string; procedure: string; result: 'negative' | 'positive' | null; batch_no: string | null }[]
+  procedures_12m: {
+    date: string
+    procedure: string
+    result: 'negative' | 'positive' | null
+    batch_no: string | null
+  }[]
   generated_at: string
 }
 

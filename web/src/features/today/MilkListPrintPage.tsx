@@ -14,11 +14,17 @@ export default function MilkListPrintPage() {
     document.title = `Молоко не сдавать — ${date(me.as_of_date)}`
   }, [me.as_of_date])
 
-  if (q.error) return <div className="p-6"><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>
+  if (q.error)
+    return (
+      <div className="p-6">
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      </div>
+    )
   if (!list) return <div className="p-6 text-muted">Готовим лист…</div>
 
   const groups = new Map<string, typeof list.rows>()
-  for (const r of list.rows) groups.set(r.group ?? 'Без группы', [...(groups.get(r.group ?? 'Без группы') ?? []), r])
+  for (const r of list.rows)
+    groups.set(r.group ?? 'Без группы', [...(groups.get(r.group ?? 'Без группы') ?? []), r])
 
   return (
     <div className="mx-auto max-w-[780px] bg-white px-8 py-8 text-black print:max-w-none print:p-0">
@@ -31,7 +37,9 @@ export default function MilkListPrintPage() {
       <header className="flex items-end justify-between border-b-2 border-black pb-3">
         <div>
           <h1 className="text-2xl font-semibold">Молоко не сдавать в общий танк</h1>
-          <p className="mt-1 text-base">Остатки антибиотика: доить отдельно, молоко утилизировать до указанной даты.</p>
+          <p className="mt-1 text-base">
+            Остатки антибиотика: доить отдельно, молоко утилизировать до указанной даты.
+          </p>
         </div>
         <div className="text-right text-sm">
           на {date(me.as_of_date)}
@@ -66,7 +74,8 @@ export default function MilkListPrintPage() {
         </section>
       ))}
       <footer className="mt-10 text-xs">
-        Сформировано в BoviID {dateTime(new Date().toISOString())} · источник: ветжурнал (срок ожидания по молоку)
+        Сформировано в BoviID {dateTime(new Date().toISOString())} · источник: ветжурнал (срок ожидания по
+        молоку)
       </footer>
     </div>
   )

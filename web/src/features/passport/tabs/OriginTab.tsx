@@ -10,10 +10,14 @@ function Node({ n, role }: { n: PedigreeNode | null; role: string }) {
   const base = 'block min-h-[64px] rounded border px-3 py-2'
   if (n?.animal)
     return (
-      <Link to={`/animals/${n.animal.id}`} className={cn(base, 'border-border bg-surface hover:border-accent')}>
+      <Link
+        to={`/animals/${n.animal.id}`}
+        className={cn(base, 'border-border bg-surface hover:border-accent')}
+      >
         <div className="text-xs text-muted">{role}</div>
         <div>
-          <span className="font-mono font-medium">{inv(n.animal.inv)}</span> {n.animal.name && <span>{n.animal.name}</span>}
+          <span className="font-mono font-medium">{inv(n.animal.inv)}</span>{' '}
+          {n.animal.name && <span>{n.animal.name}</span>}
         </div>
         <div className="font-mono text-xs text-muted">{n.animal.inzh ?? 'нет ИНЖ'}</div>
       </Link>
@@ -26,7 +30,9 @@ function Node({ n, role }: { n: PedigreeNode | null; role: string }) {
         <div className="font-mono text-xs text-muted">
           {n.bull.code} · {n.bull.breed}
         </div>
-        <div className="text-xs text-muted">{[n.bull.supplier, n.bull.country].filter(Boolean).join(', ')}</div>
+        <div className="text-xs text-muted">
+          {[n.bull.supplier, n.bull.country].filter(Boolean).join(', ')}
+        </div>
       </div>
     )
   return (
@@ -64,7 +70,9 @@ function Pedigree({ p }: { p: PedigreeNode }) {
         <div className="row-span-2 py-2">
           <Node n={p.sire} role="Отец" />
         </div>
-        <div className="row-span-2 self-center py-1.5 text-sm text-faint">Родословная быка ведётся поставщиком семени</div>
+        <div className="row-span-2 self-center py-1.5 text-sm text-faint">
+          Родословная быка ведётся поставщиком семени
+        </div>
       </div>
     </div>
   )
@@ -80,8 +88,8 @@ export function OriginTab({ a }: { a: AnimalDetail }) {
           {imported && !a.pedigree.dam?.animal && !a.pedigree.sire?.bull ? (
             <p className="text-base text-muted">
               {a.origin === 'import' ? 'Импорт' : 'Покупка'}
-              {a.origin_country ? `, ${a.origin_country}` : ''}. Происхождение подтверждается номером страны происхождения:{' '}
-              <span className="font-mono text-ink">{a.foreign_id ?? '—'}</span>
+              {a.origin_country ? `, ${a.origin_country}` : ''}. Происхождение подтверждается номером страны
+              происхождения: <span className="font-mono text-ink">{a.foreign_id ?? '—'}</span>
               {a.arrival_date && <>, поступление {date(a.arrival_date)}</>}.
             </p>
           ) : (

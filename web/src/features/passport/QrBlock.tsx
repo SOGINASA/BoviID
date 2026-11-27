@@ -12,9 +12,21 @@ export const verifyUrl = (token: string) => `${window.location.origin}/verify/${
 export function QrSvg({ text, size }: { text: string; size: number }) {
   const [svg, setSvg] = useState('')
   useEffect(() => {
-    QRCode.toString(text, { type: 'svg', margin: 2, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }).then(setSvg)
+    QRCode.toString(text, {
+      type: 'svg',
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#000000', light: '#ffffff' },
+    }).then(setSvg)
   }, [text])
-  return <div aria-hidden style={{ width: size, height: size }} className="[&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+  return (
+    <div
+      aria-hidden
+      style={{ width: size, height: size }}
+      className="[&>svg]:h-full [&>svg]:w-full"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  )
 }
 
 export function QrBlock({ animalId, inv }: { animalId: string; inv: string }) {
@@ -32,7 +44,11 @@ export function QrBlock({ animalId, inv }: { animalId: string; inv: string }) {
         className="group flex h-16 w-16 shrink-0 items-center justify-center rounded border border-border bg-white hover:border-border-strong"
         aria-label={token ? 'Показать QR-код для проверки' : 'Выпустить QR-код для проверки'}
       >
-        {token ? <QrSvg text={verifyUrl(token)} size={60} /> : <QrCode size={24} className="text-faint group-hover:text-ink" aria-hidden />}
+        {token ? (
+          <QrSvg text={verifyUrl(token)} size={60} />
+        ) : (
+          <QrCode size={24} className="text-faint group-hover:text-ink" aria-hidden />
+        )}
       </button>
       <Dialog
         open={open}
@@ -42,12 +58,25 @@ export function QrBlock({ animalId, inv }: { animalId: string; inv: string }) {
         footer={
           token ? (
             <>
-              <Button variant="ghost" pending={revoke.isPending} onClick={() => revoke.mutate(undefined, { onSuccess: () => toast({ text: 'Ссылка отозвана — QR больше не открывается', tone: 'info' }) })}>
+              <Button
+                variant="ghost"
+                pending={revoke.isPending}
+                onClick={() =>
+                  revoke.mutate(undefined, {
+                    onSuccess: () =>
+                      toast({ text: 'Ссылка отозвана — QR больше не открывается', tone: 'info' }),
+                  })
+                }
+              >
                 Отозвать ссылку
               </Button>
               <Button
                 variant="primary"
-                onClick={() => navigator.clipboard.writeText(verifyUrl(token)).then(() => toast({ text: 'Ссылка скопирована', tone: 'ok' }))}
+                onClick={() =>
+                  navigator.clipboard
+                    .writeText(verifyUrl(token))
+                    .then(() => toast({ text: 'Ссылка скопирована', tone: 'ok' }))
+                }
               >
                 Скопировать
               </Button>
@@ -62,12 +91,20 @@ export function QrBlock({ animalId, inv }: { animalId: string; inv: string }) {
         {token ? (
           <div className="flex flex-col items-center gap-3">
             <QrSvg text={verifyUrl(token)} size={240} />
-            <a href={verifyUrl(token)} target="_blank" rel="noreferrer" className="break-all text-center font-mono text-sm text-accent hover:underline">
+            <a
+              href={verifyUrl(token)}
+              target="_blank"
+              rel="noreferrer"
+              className="break-all text-center font-mono text-sm text-accent hover:underline"
+            >
               {verifyUrl(token)}
             </a>
           </div>
         ) : (
-          <p className="text-base text-muted">Для этого животного ссылка ещё не выпущена. После выпуска QR появится в паспорте и в печатной выписке.</p>
+          <p className="text-base text-muted">
+            Для этого животного ссылка ещё не выпущена. После выпуска QR появится в паспорте и в печатной
+            выписке.
+          </p>
         )}
         {issue.error && <p className="mt-3 text-sm text-danger">{(issue.error as Error).message}</p>}
       </Dialog>

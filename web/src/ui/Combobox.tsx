@@ -25,7 +25,17 @@ interface AnimalComboboxProps {
 
 /** ARIA 1.2 combobox: type inv. № / ИНЖ (any spelling) / name, arrows + Enter. */
 export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(function AnimalCombobox(
-  { value, onChange, placeholder = 'Инв. №, ИНЖ или кличка', autoFocus, invalid, id, describedBy, onlyInHerd = true, size = 'md' },
+  {
+    value,
+    onChange,
+    placeholder = 'Инв. №, ИНЖ или кличка',
+    autoFocus,
+    invalid,
+    id,
+    describedBy,
+    onlyInHerd = true,
+    size = 'md',
+  },
   ref,
 ) {
   const [text, setText] = useState(value ? hitLabel(value) : '')
@@ -64,7 +74,11 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
 
   return (
     <div className="relative">
-      <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+      <Search
+        size={17}
+        aria-hidden
+        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+      />
       <input
         ref={ref}
         id={id}
@@ -89,9 +103,10 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={onKey}
         className={cn(
-          'block w-full rounded border border-border-strong bg-surface pl-9 pr-9 text-base text-ink placeholder:text-faint',
-          'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft aria-[invalid=true]:border-danger',
-          size === 'lg' ? 'h-12 text-lg' : 'h-10 tablet:h-12 tablet:text-lg',
+          'block w-full rounded border border-border-strong bg-surface pl-10 pr-10 text-md text-ink placeholder:text-faint',
+          'transition-[border-color,box-shadow] duration-150 hover:border-faint',
+          'focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent-soft aria-[invalid=true]:border-danger',
+          size === 'lg' ? 'h-12 text-lg' : 'h-11 tablet:h-12 tablet:text-lg',
           value && 'font-medium',
         )}
       />
@@ -103,7 +118,7 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
             onChange(null)
             setText('')
           }}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1.5 text-muted hover:bg-sunken hover:text-ink"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted transition-colors hover:bg-sunken hover:text-ink"
         >
           <X size={14} />
         </button>
@@ -112,10 +127,12 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded border border-border bg-surface py-1 shadow-pop"
+          className="absolute left-0 right-0 top-full z-30 mt-2 max-h-80 origin-top overflow-y-auto rounded-lg border border-border bg-surface p-1.5 shadow-pop animate-[pop_200ms_var(--ease-out)]"
         >
           {hits.length === 0 && (
-            <li className="px-3 py-2 text-sm text-muted">{isFetching ? 'Ищем…' : 'Ничего не найдено. Проверьте номер или кличку.'}</li>
+            <li className="px-3 py-2 text-sm text-muted">
+              {isFetching ? 'Ищем…' : 'Ничего не найдено. Проверьте номер или кличку.'}
+            </li>
           )}
           {hits.map((h, i) => (
             <li
@@ -128,10 +145,15 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
                 pick(h)
               }}
               onMouseEnter={() => setActive(i)}
-              className={cn('flex cursor-pointer items-baseline gap-3 px-3 py-2 tablet:py-3', i === active && 'bg-sunken')}
+              className={cn(
+                'flex cursor-pointer items-baseline gap-3 rounded-sm px-3 py-2.5 transition-colors tablet:py-3',
+                i === active && 'bg-accent-soft',
+              )}
             >
-              <span className="w-14 shrink-0 font-mono font-medium">{inv(h.inv)}</span>
-              <span className="min-w-0 flex-1 truncate">{h.name ?? <span className="text-faint">без клички</span>}</span>
+              <span className="w-14 shrink-0 font-mono font-medium text-accent-ink">{inv(h.inv)}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {h.name ?? <span className="text-faint">без клички</span>}
+              </span>
               <span className="shrink-0 text-sm text-muted">{h.group ?? ''}</span>
             </li>
           ))}

@@ -1,6 +1,9 @@
-@import '@fontsource/ibm-plex-sans/400.css';
-@import '@fontsource/ibm-plex-sans/500.css';
-@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/golos-text/400.css';
+@import '@fontsource/golos-text/500.css';
+@import '@fontsource/golos-text/600.css';
+@import '@fontsource/rubik/500.css';
+@import '@fontsource/rubik/600.css';
+@import '@fontsource/rubik/700.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 @import '@fontsource/ibm-plex-mono/500.css';
 @import './tokens.css';
@@ -13,10 +16,11 @@
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
     @apply bg-bg font-sans text-base text-ink antialiased;
-    font-feature-settings: 'tnum' 1;
   }
   /* все числа — табличные */
   * {
@@ -24,6 +28,7 @@
   }
   ::selection {
     background: var(--accent-soft);
+    color: var(--accent-ink);
   }
   :focus-visible {
     outline: none;
@@ -33,38 +38,97 @@
   h1,
   h2,
   h3 {
-    @apply font-semibold;
+    @apply font-display font-semibold;
     text-wrap: balance;
+    letter-spacing: -0.01em;
   }
   button,
-  [role='button'] {
+  [role='button'],
+  summary {
     cursor: pointer;
   }
   button:disabled {
     cursor: default;
   }
+  /* тонкие скроллбары */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 
 @layer components {
+  /* Card: soft surface, rounded, barely-there shadow */
+  .card {
+    @apply rounded-xl border border-border bg-surface shadow-card;
+    overflow: clip;
+  }
+  .card-hover {
+    @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift;
+  }
   .num {
     @apply font-mono;
     font-variant-numeric: tabular-nums;
   }
   .eyebrow {
-    @apply text-xs font-medium uppercase text-muted;
-    letter-spacing: 0.06em;
+    @apply text-xs font-semibold uppercase text-muted;
+    letter-spacing: 0.08em;
   }
   .skeleton {
-    background: var(--surface-sunken);
     @apply rounded-sm;
-    animation: pulse 1.4s ease-in-out infinite;
+    background: linear-gradient(90deg, var(--surface-sunken) 0%, #f8f5ee 40%, var(--surface-sunken) 80%);
+    background-size: 300% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
   }
-  @keyframes pulse {
-    50% {
-      opacity: 0.55;
-    }
+  /* Content entrance, staggered by --i */
+  .enter {
+    animation: enter 420ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
   }
-  /* Планшет: крупнее цели нажатия и поля ввода */
+  .enter-fade {
+    animation: fade 320ms var(--ease-out) both;
+  }
+  .page-enter {
+    animation: enter 360ms var(--ease-out) both;
+  }
+  /* Scroll reveal (landing) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 700ms var(--ease-out),
+      transform 700ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 80ms);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+  /* Ornament stroke draw-in */
+  .draw path {
+    stroke-dasharray: 220;
+    stroke-dashoffset: 220;
+    animation: draw 1.6s var(--ease-out) forwards;
+  }
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+  .pulse-dot {
+    position: relative;
+  }
+  .pulse-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: 0.25;
+    animation: ping 2s var(--ease-out) infinite;
+  }
+  /* Table rows on dense screens */
+  .row-hover {
+    @apply transition-colors duration-150;
+  }
   @media (max-width: 1023px) {
     .touch-lg {
       min-height: 44px;
@@ -72,15 +136,12 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
-
 @keyframes fade {
   from {
     opacity: 0;
@@ -89,6 +150,83 @@
 @keyframes pop {
   from {
     opacity: 0;
-    transform: translate(var(--tw-translate-x, 0), 4px) scale(0.98);
+    transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)) scale(0.96);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+/* tab-bar drop: squash & stretch while it flows to the new tab */
+@keyframes drop-stretch {
+  0% {
+    transform: scaleX(1.55) scaleY(0.72);
+  }
+  45% {
+    transform: scaleX(0.9) scaleY(1.12);
+  }
+  70% {
+    transform: scaleX(1.04) scaleY(0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .draw path {
+    stroke-dashoffset: 0;
   }
 }

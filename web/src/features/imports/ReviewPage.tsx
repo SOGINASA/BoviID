@@ -14,11 +14,22 @@ import { inv, num, PHYS_TITLE, STATUS_TITLE } from '@/lib/format'
 
 const VET_SHEETS = ['Ветжурнал', 'Ветмероприятия']
 /** Zootech: W on the whole import centre; vet: W on vet records only (spec role matrix). */
-const canResolve = (role: Role, sheet: string) => role === 'admin' || role === 'zootech' || (role === 'vet' && VET_SHEETS.includes(sheet))
+const canResolve = (role: Role, sheet: string) =>
+  role === 'admin' || role === 'zootech' || (role === 'vet' && VET_SHEETS.includes(sheet))
 
 type Mode = 'link' | 'inzh' | 'accept'
 const modeOf = (code: string): Mode =>
-  code === 'inzh_missing' || code === 'inzh_invalid' ? 'inzh' : ['twins_incomplete', 'lactation_zero', 'status_mismatch', 'inzh_duplicate', 'pregnant_no_calving'].includes(code) ? 'accept' : 'link'
+  code === 'inzh_missing' || code === 'inzh_invalid'
+    ? 'inzh'
+    : [
+          'twins_incomplete',
+          'lactation_zero',
+          'status_mismatch',
+          'inzh_duplicate',
+          'pregnant_no_calving',
+        ].includes(code)
+      ? 'accept'
+      : 'link'
 
 const ACCEPT_LABEL: Record<string, string> = {
   twins_incomplete: 'Принять: второй телёнок неизвестен',
@@ -38,7 +49,10 @@ function RawRow({ issue }: { issue: ImportIssue }) {
           <tr className="bg-sunken">
             <th className="border-r border-border px-2 py-1 text-right text-xs font-normal text-faint">#</th>
             {cols.map(([k]) => (
-              <th key={k} className="whitespace-nowrap border-r border-border px-2 py-1 text-left text-xs font-medium text-muted last:border-r-0">
+              <th
+                key={k}
+                className="whitespace-nowrap border-r border-border px-2 py-1 text-left text-xs font-medium text-muted last:border-r-0"
+              >
                 {k}
               </th>
             ))}
@@ -62,8 +76,13 @@ function RawRow({ issue }: { issue: ImportIssue }) {
 function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => void; role: Role }) {
   const resolve = useResolveIssue()
   const toast = useToast()
-  const [pick, setPick] = useState<string | null>(issue.candidates[0]?.animal.id ?? issue.linked_animal?.id ?? null)
-  useEffect(() => setPick(issue.candidates[0]?.animal.id ?? issue.linked_animal?.id ?? null), [issue.id, issue.candidates, issue.linked_animal])
+  const [pick, setPick] = useState<string | null>(
+    issue.candidates[0]?.animal.id ?? issue.linked_animal?.id ?? null,
+  )
+  useEffect(
+    () => setPick(issue.candidates[0]?.animal.id ?? issue.linked_animal?.id ?? null),
+    [issue.id, issue.candidates, issue.linked_animal],
+  )
   const allowed = canResolve(role, issue.sheet) && issue.status === 'open'
 
   const mode = modeOf(issue.code)
@@ -79,7 +98,12 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
       if (!allowed || resolve.isPending) return
       if (action === 'link' && !pick) return
       resolve.mutate(
-        { id: issue.id, action, animal_id: action === 'link' ? pick! : undefined, value: action === 'set_inzh' ? inzh : undefined },
+        {
+          id: issue.id,
+          action,
+          animal_id: action === 'link' ? pick! : undefined,
+          value: action === 'set_inzh' ? inzh : undefined,
+        },
         {
           onSuccess: (r) => {
             toast({ text: `${issue.sheet}, стр. ${issue.row}: ${r.resolution}`, tone: 'ok' })
@@ -96,9 +120,18 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
     [allowed, issue, pick, resolve, toast, onDone, inzh],
   )
   const primary = mode === 'link' ? 'link' : mode === 'inzh' ? 'set_inzh' : 'accept'
-  useHotkey('1', useCallback(() => mode !== 'inzh' && act(primary), [act, primary, mode]))
-  useHotkey('2', useCallback(() => mode === 'link' && act('create'), [act, mode]))
-  useHotkey('3', useCallback(() => act('ignore'), [act]))
+  useHotkey(
+    '1',
+    useCallback(() => mode !== 'inzh' && act(primary), [act, primary, mode]),
+  )
+  useHotkey(
+    '2',
+    useCallback(() => mode === 'link' && act('create'), [act, mode]),
+  )
+  useHotkey(
+    '3',
+    useCallback(() => act('ignore'), [act]),
+  )
 
   return (
     <div className="space-y-5">
@@ -107,8 +140,14 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
           <span>
             {issue.sheet}, строка {issue.row}
           </span>
-          <Tag tone={issue.severity === 'error' ? 'danger' : issue.severity === 'warning' ? 'warning' : 'info'}>
-            {issue.severity === 'error' ? 'не сопоставлено' : issue.severity === 'warning' ? 'нужна проверка' : 'к сведению'}
+          <Tag
+            tone={issue.severity === 'error' ? 'danger' : issue.severity === 'warning' ? 'warning' : 'info'}
+          >
+            {issue.severity === 'error'
+              ? 'не сопоставлено'
+              : issue.severity === 'warning'
+                ? 'нужна проверка'
+                : 'к сведению'}
           </Tag>
           {issue.status !== 'open' && <Tag tone="ok">{issue.resolution}</Tag>}
         </div>
@@ -121,7 +160,9 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
 
       {issue.candidates.length > 0 && (
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-muted">Кандидаты{issue.candidates.length > 1 ? ` · ${issue.candidates.length}` : ''}</legend>
+          <legend className="mb-1.5 text-sm font-medium text-muted">
+            Кандидаты{issue.candidates.length > 1 ? ` · ${issue.candidates.length}` : ''}
+          </legend>
           <div className="space-y-2">
             {issue.candidates.map((c) => {
               const on = pick === c.animal.id
@@ -130,25 +171,54 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
                   key={c.animal.id}
                   className={cn(
                     'flex cursor-pointer gap-3 rounded border px-4 py-3 transition-colors',
-                    on ? 'border-accent bg-accent-soft' : 'border-border bg-surface hover:border-border-strong',
+                    on
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-border bg-surface hover:border-border-strong',
                     'has-[:focus-visible]:shadow-[var(--focus)]',
                   )}
                 >
-                  <input type="radio" name="cand" className="sr-only" checked={on} onChange={() => setPick(c.animal.id)} />
+                  <input
+                    type="radio"
+                    name="cand"
+                    className="sr-only"
+                    checked={on}
+                    onChange={() => setPick(c.animal.id)}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-3">
                       <span className="font-mono text-lg font-medium">{inv(c.animal.inv)}</span>
                       <span className="text-base">{c.animal.name ?? 'без клички'}</span>
-                      <span className="text-sm text-muted">{c.animal.status === 'in_herd' ? `сейчас: ${c.animal.group ?? 'без группы'} · ${PHYS_TITLE[c.animal.phys].toLowerCase()}` : `сейчас: ${STATUS_TITLE[c.animal.status].toLowerCase()}`}</span>
-                      <Link to={`/animals/${c.animal.id}`} target="_blank" className="ml-auto text-sm text-accent hover:underline" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-sm text-muted">
+                        {c.animal.status === 'in_herd'
+                          ? `сейчас: ${c.animal.group ?? 'без группы'} · ${PHYS_TITLE[c.animal.phys].toLowerCase()}`
+                          : `сейчас: ${STATUS_TITLE[c.animal.status].toLowerCase()}`}
+                      </span>
+                      <Link
+                        to={`/animals/${c.animal.id}`}
+                        target="_blank"
+                        className="ml-auto text-sm text-accent hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         паспорт ↗
                       </Link>
                     </div>
                     {c.reasons.length > 0 && (
                       <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm">
                         {c.reasons.map((r) => (
-                          <li key={r} className={cn('flex items-center gap-1.5', /маловероятно/.test(r) ? 'text-warning' : 'text-ink')}>
-                            <span aria-hidden className={cn('h-1.5 w-1.5 rounded-full', /маловероятно/.test(r) ? 'bg-warning' : 'bg-ok')} />
+                          <li
+                            key={r}
+                            className={cn(
+                              'flex items-center gap-1.5',
+                              /маловероятно/.test(r) ? 'text-warning' : 'text-ink',
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                'h-1.5 w-1.5 rounded-full',
+                                /маловероятно/.test(r) ? 'bg-warning' : 'bg-ok',
+                              )}
+                            />
                             {r}
                           </li>
                         ))}
@@ -164,7 +234,10 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
       {!issue.candidates.length && issue.linked_animal && (
         <p className="text-base">
           Относится к{' '}
-          <Link to={`/animals/${issue.linked_animal.id}`} className="font-mono font-medium text-accent hover:underline">
+          <Link
+            to={`/animals/${issue.linked_animal.id}`}
+            className="font-mono font-medium text-accent hover:underline"
+          >
             {inv(issue.linked_animal.inv)}
           </Link>{' '}
           {issue.linked_animal.name}
@@ -182,11 +255,31 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
               }}
             >
               <div className="w-[260px]">
-                <label htmlFor="inzh" className="sr-only">ИНЖ с ушной бирки</label>
-                <Input id="inzh" value={inzh} onChange={(e) => (setInzh(e.target.value), setInzhErr(undefined))} placeholder="ИНЖ с бирки: KZT…" className="font-mono" invalid={!!inzhErr} autoComplete="off" />
-                {inzhErr && <p role="alert" className="mt-1 text-sm text-danger">{inzhErr}</p>}
+                <label htmlFor="inzh" className="sr-only">
+                  ИНЖ с ушной бирки
+                </label>
+                <Input
+                  id="inzh"
+                  value={inzh}
+                  onChange={(e) => (setInzh(e.target.value), setInzhErr(undefined))}
+                  placeholder="ИНЖ с бирки: KZT…"
+                  className="font-mono"
+                  invalid={!!inzhErr}
+                  autoComplete="off"
+                />
+                {inzhErr && (
+                  <p role="alert" className="mt-1 text-sm text-danger">
+                    {inzhErr}
+                  </p>
+                )}
               </div>
-              <Button type="submit" variant="primary" size="lg" pending={resolve.isPending} disabled={!inzh.trim()}>
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                pending={resolve.isPending}
+                disabled={!inzh.trim()}
+              >
                 Присвоить ИНЖ
               </Button>
             </form>
@@ -194,7 +287,13 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
           <div className="flex flex-wrap items-center gap-2">
             {mode === 'link' && (
               <>
-                <Button variant="primary" size="lg" onClick={() => act('link')} disabled={!pick} pending={resolve.isPending}>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={() => act('link')}
+                  disabled={!pick}
+                  pending={resolve.isPending}
+                >
                   Это она <kbd className="ml-1 font-mono text-xs opacity-70">1</kbd>
                 </Button>
                 <Button size="lg" onClick={() => act('create')} disabled={resolve.isPending}>
@@ -204,7 +303,8 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
             )}
             {mode === 'accept' && (
               <Button variant="primary" size="lg" onClick={() => act('accept')} pending={resolve.isPending}>
-                {ACCEPT_LABEL[issue.code] ?? 'Принять'} <kbd className="ml-1 font-mono text-xs opacity-70">1</kbd>
+                {ACCEPT_LABEL[issue.code] ?? 'Принять'}{' '}
+                <kbd className="ml-1 font-mono text-xs opacity-70">1</kbd>
               </Button>
             )}
             <Button size="lg" variant="ghost" onClick={() => act('ignore')} disabled={resolve.isPending}>
@@ -214,7 +314,9 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
           </div>
         </div>
       ) : issue.status === 'open' ? (
-        <p className="border-t border-border pt-4 text-sm text-muted">Руководитель видит очередь только на чтение. Разбирают зоотехник и ветврач (ветзаписи).</p>
+        <p className="border-t border-border pt-4 text-sm text-muted">
+          Руководитель видит очередь только на чтение. Разбирают зоотехник и ветврач (ветзаписи).
+        </p>
       ) : null}
     </div>
   )
@@ -235,19 +337,31 @@ export default function ReviewPage() {
   useEffect(() => setCur(0), [sheet, code, status])
   const issue = items[Math.min(cur, items.length - 1)]
 
-  useHotkey('j', useCallback(() => setCur((c) => Math.min(c + 1, items.length - 1)), [items.length]))
-  useHotkey('k', useCallback(() => setCur((c) => Math.max(c - 1, 0)), []))
+  useHotkey(
+    'j',
+    useCallback(() => setCur((c) => Math.min(c + 1, items.length - 1)), [items.length]),
+  )
+  useHotkey(
+    'k',
+    useCallback(() => setCur((c) => Math.max(c - 1, 0)), []),
+  )
 
   return (
     <>
       <PageHeader
-        eyebrow={<Link to="/imports" className="hover:underline">← Импорт</Link>}
+        eyebrow={
+          <Link to="/imports" className="hover:underline">
+            ← Импорт
+          </Link>
+        }
         title="Очередь разбора"
         sub="Записи, которые нельзя было привязать автоматически. Автоматически не склеиваем — решает человек."
       />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="w-[220px]">
-          <label htmlFor="r-sheet" className="sr-only">Лист</label>
+          <label htmlFor="r-sheet" className="sr-only">
+            Лист
+          </label>
           <Select id="r-sheet" value={sheet} onChange={(e) => set({ sheet: e.target.value })}>
             <option value="">Все листы</option>
             {counts.data?.by_sheet.map((s) => (
@@ -258,7 +372,9 @@ export default function ReviewPage() {
           </Select>
         </div>
         <div className="w-[320px] tablet:w-full">
-          <label htmlFor="r-code" className="sr-only">Тип проблемы</label>
+          <label htmlFor="r-code" className="sr-only">
+            Тип проблемы
+          </label>
           <Select id="r-code" value={code} onChange={(e) => set({ code: e.target.value })}>
             <option value="">Все типы проблем</option>
             {counts.data?.by_code.map((c) => (
@@ -269,8 +385,14 @@ export default function ReviewPage() {
           </Select>
         </div>
         <div className="w-[180px]">
-          <label htmlFor="r-status" className="sr-only">Статус</label>
-          <Select id="r-status" value={status} onChange={(e) => set({ status: e.target.value === 'open' ? null : e.target.value })}>
+          <label htmlFor="r-status" className="sr-only">
+            Статус
+          </label>
+          <Select
+            id="r-status"
+            value={status}
+            onChange={(e) => set({ status: e.target.value === 'open' ? null : e.target.value })}
+          >
             <option value="open">Ждут разбора</option>
             <option value="resolved">Разобраны</option>
             <option value="ignored">Пропущены</option>
@@ -280,22 +402,31 @@ export default function ReviewPage() {
 
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       <div className="grid grid-cols-[340px_minmax(0,1fr)] items-start gap-6 tablet:grid-cols-1">
-        <div className="max-h-[calc(100vh-260px)] overflow-y-auto rounded border border-border bg-surface tablet:max-h-[320px]">
+        <div className="max-h-[calc(100vh-260px)] overflow-y-auto card tablet:max-h-[320px]">
           {q.isPending && (
             <div className="space-y-3 p-4">
-              {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-3" />)}
+              {Array.from({ length: 8 }, (_, i) => (
+                <Skeleton key={i} className="h-3" />
+              ))}
             </div>
           )}
-          {q.data && !items.length && <Empty>{status === 'open' ? 'Очередь пуста — всё разобрано' : 'Записей нет'}</Empty>}
+          {q.data && !items.length && (
+            <Empty>{status === 'open' ? 'Очередь пуста — всё разобрано' : 'Записей нет'}</Empty>
+          )}
           <ul role="listbox" aria-label="Записи">
             {items.map((it, i) => (
               <li key={it.id} role="option" aria-selected={i === cur}>
                 <button
                   onClick={() => setCur(i)}
-                  className={cn('block w-full border-b border-border px-4 py-2.5 text-left', i === cur ? 'bg-accent-soft' : 'hover:bg-bg')}
+                  className={cn(
+                    'block w-full border-b border-border px-4 py-2.5 text-left',
+                    i === cur ? 'bg-accent-soft' : 'hover:bg-bg',
+                  )}
                 >
                   <div className="flex items-baseline justify-between gap-2 text-xs text-muted">
-                    <span>{it.sheet}, стр. {it.row}</span>
+                    <span>
+                      {it.sheet}, стр. {it.row}
+                    </span>
                     {it.candidates.length > 0 && <span>{it.candidates.length} канд.</span>}
                   </div>
                   <div className="mt-0.5 line-clamp-2 text-sm text-ink">{it.message}</div>
@@ -303,10 +434,18 @@ export default function ReviewPage() {
               </li>
             ))}
           </ul>
-          {q.data && q.data.total > items.length && <p className="px-4 py-2 text-xs text-faint">Показаны первые {num(items.length)} из {num(q.data.total)} — сузьте фильтром</p>}
+          {q.data && q.data.total > items.length && (
+            <p className="px-4 py-2 text-xs text-faint">
+              Показаны первые {num(items.length)} из {num(q.data.total)} — сузьте фильтром
+            </p>
+          )}
         </div>
-        <div className="min-w-0 rounded border border-border bg-surface p-5">
-          {issue ? <Detail issue={issue} role={me.user.role} onDone={() => q.refetch()} /> : q.data && <p className="text-muted">Выберите запись слева</p>}
+        <div className="min-w-0 card p-5">
+          {issue ? (
+            <Detail issue={issue} role={me.user.role} onDone={() => q.refetch()} />
+          ) : (
+            q.data && <p className="text-muted">Выберите запись слева</p>
+          )}
         </div>
       </div>
     </>

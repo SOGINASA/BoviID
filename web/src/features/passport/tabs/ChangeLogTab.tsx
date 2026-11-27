@@ -13,7 +13,7 @@ export function ChangeLogTab({ a }: { a: AnimalDetail }) {
   if (q.isPending) return <Skeleton className="h-64 w-full" />
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   return (
-    <div className="rounded border border-border bg-surface">
+    <div className="card">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
           Журнал изменений · {a.name ?? 'без клички'}, инв. № {inv(a.inv)}
@@ -35,19 +35,24 @@ export function ChangeLogTab({ a }: { a: AnimalDetail }) {
                 <tr key={e.id} className="border-b border-border bg-warning-soft">
                   <Td className="text-muted">{date(e.at).slice(3)}</Td>
                   <Td colSpan={2}>
-                    <span className="font-semibold text-warning">Пропуск:</span> {e.what.replace(/^Пропуск:\s*/, '')}
+                    <span className="font-semibold text-warning">Пропуск:</span>{' '}
+                    {e.what.replace(/^Пропуск:\s*/, '')}
                   </Td>
                 </tr>
               ) : (
                 <Tr key={e.id}>
-                  <Td className="whitespace-nowrap align-top text-muted">{e.has_time ? dateTime(e.at) : date(e.at)}</Td>
+                  <Td className="whitespace-nowrap align-top text-muted">
+                    {e.has_time ? dateTime(e.at) : date(e.at)}
+                  </Td>
                   <Td className="align-top">
                     <div className="font-medium">{e.who}</div>
                     {e.who_role && <div className="text-xs text-muted">{e.who_role}</div>}
                   </Td>
                   <Td className="align-top">
                     <div>{e.what}</div>
-                    <SourceNote>{e.source ? `Импорт из Excel · ${sourceRef(e.source)}` : 'внесено в BoviID'}</SourceNote>
+                    <SourceNote>
+                      {e.source ? `Импорт из Excel · ${sourceRef(e.source)}` : 'внесено в BoviID'}
+                    </SourceNote>
                   </Td>
                 </Tr>
               ),

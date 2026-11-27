@@ -21,7 +21,13 @@ export function ReproTab({ a }: { a: AnimalDetail }) {
             <div className="text-xl font-semibold">
               {r.state === 'pregnant' ? 'Стельная' : r.state === 'open' ? 'Яловая' : 'Осеменена'}
             </div>
-            <div className="text-sm text-muted">{r.state === 'pregnant' ? `${num(r.days ?? 0)} дн. стельности` : r.state === 'inseminated' ? `${num(r.days ?? 0)} дн. назад, ждёт УЗИ` : `с ${date(r.since)}`}</div>
+            <div className="text-sm text-muted">
+              {r.state === 'pregnant'
+                ? `${num(r.days ?? 0)} дн. стельности`
+                : r.state === 'inseminated'
+                  ? `${num(r.days ?? 0)} дн. назад, ждёт УЗИ`
+                  : `с ${date(r.since)}`}
+            </div>
           </div>
           <div className="px-4 py-3">
             <div className="text-xl font-semibold">{r.expected_calving ? date(r.expected_calving) : '—'}</div>
@@ -32,13 +38,22 @@ export function ReproTab({ a }: { a: AnimalDetail }) {
             <div className="text-sm text-muted">осеменений после отёла</div>
           </div>
           <div className="px-4 py-3">
-            <div className={r.consecutive_open >= 3 ? 'text-xl font-semibold text-warning' : 'text-xl font-semibold'}>{num(r.consecutive_open)}</div>
+            <div
+              className={
+                r.consecutive_open >= 3 ? 'text-xl font-semibold text-warning' : 'text-xl font-semibold'
+              }
+            >
+              {num(r.consecutive_open)}
+            </div>
             <div className="text-sm text-muted">неудачных подряд</div>
           </div>
         </div>
       )}
 
-      <Section title="Осеменения и УЗИ" aside={<span className="text-sm text-muted">{num(inseminations.length)}</span>}>
+      <Section
+        title="Осеменения и УЗИ"
+        aside={<span className="text-sm text-muted">{num(inseminations.length)}</span>}
+      >
         {inseminations.length ? (
           <Table>
             <THead sticky={false}>
@@ -57,16 +72,29 @@ export function ReproTab({ a }: { a: AnimalDetail }) {
                 <Tr key={e.id}>
                   <Td>{date(e.date)}</Td>
                   <Td>
-                    {e.bull ?? '—'} {e.bull_code && <span className="font-mono text-xs text-muted">{e.bull_code}</span>}
+                    {e.bull ?? '—'}{' '}
+                    {e.bull_code && <span className="font-mono text-xs text-muted">{e.bull_code}</span>}
                     {e.sexed && <span className="ml-2 text-xs text-muted">сексир.</span>}
                   </Td>
-                  <Td className="text-muted">{e.heat_detection === 'synchronization' ? 'синхронизация' : 'наблюдение'}</Td>
-                  <Td className="text-muted">{e.technician ?? '—'}</Td>
-                  <Td className="text-muted">{e.check_date ? `${date(e.check_date)} · ${daysBetween(e.date, e.check_date)} дн.` : '—'}</Td>
-                  <Td>
-                    {e.check_result === 'pregnant' ? <Tag tone="ok">стельная</Tag> : e.check_result === 'open' ? <Tag>яловая</Tag> : <span className="text-faint">нет УЗИ</span>}
+                  <Td className="text-muted">
+                    {e.heat_detection === 'synchronization' ? 'синхронизация' : 'наблюдение'}
                   </Td>
-                  <Td><SourceNote>{sourceRef(e.source) ?? 'внесено в BoviID'}</SourceNote></Td>
+                  <Td className="text-muted">{e.technician ?? '—'}</Td>
+                  <Td className="text-muted">
+                    {e.check_date ? `${date(e.check_date)} · ${daysBetween(e.date, e.check_date)} дн.` : '—'}
+                  </Td>
+                  <Td>
+                    {e.check_result === 'pregnant' ? (
+                      <Tag tone="ok">стельная</Tag>
+                    ) : e.check_result === 'open' ? (
+                      <Tag>яловая</Tag>
+                    ) : (
+                      <span className="text-faint">нет УЗИ</span>
+                    )}
+                  </Td>
+                  <Td>
+                    <SourceNote>{sourceRef(e.source) ?? 'внесено в BoviID'}</SourceNote>
+                  </Td>
                 </Tr>
               ))}
             </tbody>
@@ -97,25 +125,36 @@ export function ReproTab({ a }: { a: AnimalDetail }) {
                   <Tr key={c.id}>
                     <Td>{date(c.date)}</Td>
                     <Td numeric>{c.lactation_no}</Td>
-                    <Td className={c.ease === 'difficult' ? 'text-warning' : undefined}>{EASE_TITLE[c.ease]}</Td>
+                    <Td className={c.ease === 'difficult' ? 'text-warning' : undefined}>
+                      {EASE_TITLE[c.ease]}
+                    </Td>
                     <Td>
                       {!calf?.alive ? (
                         <span className="text-muted">не выжил</span>
                       ) : calf.animal_id ? (
                         <Link to={`/animals/${calf.animal_id}`} className="hover:underline">
-                          <span className="font-mono">{inv(calf.inv)}</span> · {calf.sex === 'female' ? 'тёлочка' : 'бычок'}
+                          <span className="font-mono">{inv(calf.inv)}</span> ·{' '}
+                          {calf.sex === 'female' ? 'тёлочка' : 'бычок'}
                         </Link>
                       ) : (
                         <span>
-                          {calf.sex === 'female' ? 'тёлочка' : 'бычок'} {calf.inv && <span className="font-mono">{calf.inv}</span>}
+                          {calf.sex === 'female' ? 'тёлочка' : 'бычок'}{' '}
+                          {calf.inv && <span className="font-mono">{calf.inv}</span>}
                         </span>
                       )}
                     </Td>
                     <Td numeric>{calf?.weight_kg ? `${num(calf.weight_kg)} кг` : '—'}</Td>
                     <Td className="text-sm">
-                      {[c.twins && 'двойня (второй телёнок не записан)', c.retained_placenta && 'задержание последа'].filter(Boolean).join(' · ') || <span className="text-faint">—</span>}
+                      {[
+                        c.twins && 'двойня (второй телёнок не записан)',
+                        c.retained_placenta && 'задержание последа',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || <span className="text-faint">—</span>}
                     </Td>
-                    <Td><SourceNote>{sourceRef(c.source) ?? 'внесено в BoviID'}</SourceNote></Td>
+                    <Td>
+                      <SourceNote>{sourceRef(c.source) ?? 'внесено в BoviID'}</SourceNote>
+                    </Td>
                   </Tr>
                 )
               })}

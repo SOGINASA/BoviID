@@ -28,20 +28,48 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             onOpenChange={(o) => !o && drop(t.id)}
             className={cn(
-              'flex items-center gap-3 rounded border border-border bg-ink py-3 pl-4 pr-2 text-base text-white shadow-pop',
-              'data-[state=open]:animate-[pop_160ms_ease-out]',
+              'flex items-center gap-3 rounded-lg bg-ink py-3 pl-4 pr-2 text-md text-white shadow-pop',
+              'data-[state=open]:animate-[slide-in_320ms_var(--ease-spring)] data-[state=closed]:animate-[fade_160ms_reverse] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)]',
             )}
           >
-            <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', { ok: 'bg-ok-soft', danger: 'bg-danger-soft', info: 'bg-info-soft' }[t.tone])} />
+            <span
+              aria-hidden
+              className={cn(
+                'grid h-6 w-6 shrink-0 place-items-center rounded-full',
+                { ok: 'bg-[#2f6b3f]', danger: 'bg-danger', info: 'bg-accent' }[t.tone],
+              )}
+            >
+              {t.tone === 'danger' ? (
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                  <path d="M8 4v5M8 11.5v.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none">
+                  <path
+                    d="M3.5 8.5l3 3 6-7"
+                    stroke="#fff"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+            </span>
             <RT.Description className="flex-1">{t.text}</RT.Description>
             {t.action && (
               <RT.Action altText={t.action.label} asChild>
-                <button className="rounded px-2 py-1 text-sm font-medium underline-offset-2 hover:underline" onClick={t.action.onClick}>
+                <button
+                  className="rounded-full bg-white/0 px-3 py-1 text-sm font-medium text-[#9fd8d3] transition-colors hover:bg-[rgba(255,255,255,.1)]"
+                  onClick={t.action.onClick}
+                >
                   {t.action.label}
                 </button>
               </RT.Action>
             )}
-            <RT.Close aria-label="Закрыть" className="rounded p-1.5 opacity-70 hover:opacity-100">
+            <RT.Close
+              aria-label="Закрыть"
+              className="rounded-full p-1.5 opacity-60 transition-opacity hover:opacity-100"
+            >
               <X size={14} />
             </RT.Close>
           </RT.Root>

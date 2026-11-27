@@ -25,38 +25,83 @@ function TodayTable({ list, full }: { list: TodayList; full: boolean }) {
   const rows = full ? list.rows : list.rows.slice(0, PREVIEW)
   const danger = list.key === 'milk_withhold'
   return (
-    <Table>
-      <THead sticky={false}>
-        <tr>
-          <Th className="w-20">Инв. №</Th>
-          <Th>Кличка</Th>
-          <Th>Группа</Th>
-          {list.columns.map((c) => (
-            <Th key={c.key} numeric={c.numeric}>
-              {c.title}
-            </Th>
-          ))}
-        </tr>
-      </THead>
-      <tbody>
+    <>
+      <ul className="hidden divide-y divide-border phone:block">
         {rows.map((r) => (
-          <Tr key={r.animal_id} interactive onClick={() => nav(`/animals/${r.animal_id}`)}>
-            <Td mono className={cn('text-base font-medium', danger && 'text-danger')}>
-              <Link to={`/animals/${r.animal_id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
+          <li key={r.animal_id}>
+            <Link
+              to={`/animals/${r.animal_id}`}
+              className="flex items-start gap-3 px-4 py-3 active:bg-sunken"
+            >
+              <span
+                className={cn(
+                  'min-w-[52px] font-mono text-lg font-medium',
+                  danger ? 'text-danger' : 'text-accent-ink',
+                )}
+              >
                 {inv(r.inv)}
-              </Link>
-            </Td>
-            <Td>{r.name ?? <span className="text-faint">—</span>}</Td>
-            <Td className="text-muted">{r.group ?? '—'}</Td>
-            {list.columns.map((c) => (
-              <Td key={c.key} numeric={c.numeric} className={cn(danger && c.key === 'until' && 'font-medium text-danger')}>
-                {cell(r.cells[c.key], c.key)}
-              </Td>
-            ))}
-          </Tr>
+              </span>
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block text-md text-ink">
+                  {[r.name, r.group].filter(Boolean).join(' · ') || '—'}
+                </span>
+                <span className="mt-0.5 block text-muted">
+                  {list.columns
+                    .filter((c) => r.cells[c.key] != null && r.cells[c.key] !== '')
+                    .map(
+                      (c) =>
+                        `${c.title ? c.title.toLowerCase() + ': ' : ''}${typeof r.cells[c.key] === 'number' ? num(r.cells[c.key] as number) : /^\d{4}-\d{2}-\d{2}$/.test(String(r.cells[c.key])) ? date(String(r.cells[c.key])) : r.cells[c.key]}`,
+                    )
+                    .join(' · ')}
+                </span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </tbody>
-    </Table>
+      </ul>
+      <div className="phone:hidden">
+        <Table>
+          <THead sticky={false}>
+            <tr>
+              <Th className="w-20">Инв. №</Th>
+              <Th>Кличка</Th>
+              <Th>Группа</Th>
+              {list.columns.map((c) => (
+                <Th key={c.key} numeric={c.numeric}>
+                  {c.title}
+                </Th>
+              ))}
+            </tr>
+          </THead>
+          <tbody>
+            {rows.map((r) => (
+              <Tr key={r.animal_id} interactive onClick={() => nav(`/animals/${r.animal_id}`)}>
+                <Td mono className={cn('text-base font-medium', danger && 'text-danger')}>
+                  <Link
+                    to={`/animals/${r.animal_id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="hover:underline"
+                  >
+                    {inv(r.inv)}
+                  </Link>
+                </Td>
+                <Td>{r.name ?? <span className="text-faint">—</span>}</Td>
+                <Td className="text-muted">{r.group ?? '—'}</Td>
+                {list.columns.map((c) => (
+                  <Td
+                    key={c.key}
+                    numeric={c.numeric}
+                    className={cn(danger && c.key === 'until' && 'font-medium text-danger')}
+                  >
+                    {cell(r.cells[c.key], c.key)}
+                  </Td>
+                ))}
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </div>
+    </>
   )
 }
 
@@ -66,9 +111,18 @@ function ListSection({ list }: { list: TodayList }) {
   return (
     <Section
       id={list.key}
-      className={cn(isMilk && list.total > 0 && 'border-l-[3px] border-l-danger')}
+      className={cn(
+        'scroll-mt-24',
+        isMilk && list.total > 0 && 'border-[#f1c9c4] [&>div:first-child]:bg-danger-soft',
+      )}
       title={
         <span className="flex items-baseline gap-2">
+          {isMilk && list.total > 0 && (
+            <span
+              aria-hidden
+              className="pulse-dot mr-1 h-2 w-2 self-center rounded-full bg-danger text-danger"
+            />
+          )}
           <span className={cn(isMilk && list.total > 0 && 'text-danger')}>{list.title}</span>
           <span className="text-base font-normal text-muted">{num(list.total)}</span>
         </span>
@@ -115,7 +169,8 @@ export default function TodayPage() {
         sub={
           q.data ? (
             <>
-              На {date(q.data.as_of)} — {count(total, 'задача', 'задачи', 'задач')} в {count(q.data.lists.length, 'списке', 'списках', 'списках')}
+              На {date(q.data.as_of)} — {count(total, 'задача', 'задачи', 'задач')} в{' '}
+              {count(q.data.lists.length, 'списке', 'списках', 'списках')}
             </>
           ) : (
             'Дела на дату данных'
@@ -125,7 +180,7 @@ export default function TodayPage() {
       {q.isPending && (
         <div className="space-y-6">
           {[0, 1].map((i) => (
-            <div key={i} className="rounded border border-border bg-surface p-4">
+            <div key={i} className="card p-4">
               <Skeleton className="w-56" />
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 4 }, (_, j) => (
@@ -139,10 +194,23 @@ export default function TodayPage() {
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data && (
         <>
-          <nav aria-label="Списки" className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <nav aria-label="Списки" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 text-sm [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&>a]:shrink-0 [&>a]:whitespace-nowrap">
             {q.data.lists.map((l) => (
-              <a key={l.key} href={`#${l.key}`} className="text-muted hover:text-ink">
-                {l.title} <span className={cn('font-medium', l.key === 'milk_withhold' && l.total ? 'text-danger' : 'text-ink')}>{num(l.total)}</span>
+              <a
+                key={l.key}
+                href={`#${l.key}`}
+                className="enter inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-muted shadow-card transition-[color,border-color,transform] hover:-translate-y-0.5 hover:border-border-strong hover:text-ink"
+                style={{ '--i': q.data.lists.indexOf(l) } as React.CSSProperties}
+              >
+                {l.title}{' '}
+                <span
+                  className={cn(
+                    'font-medium',
+                    l.key === 'milk_withhold' && l.total ? 'text-danger' : 'text-ink',
+                  )}
+                >
+                  {num(l.total)}
+                </span>
               </a>
             ))}
           </nav>

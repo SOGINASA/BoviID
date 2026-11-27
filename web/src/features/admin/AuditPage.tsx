@@ -7,7 +7,12 @@ import { SkeletonRows, Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { Tag } from '@/ui/Tag'
 import { dateTime, ROLE_TITLE } from '@/lib/format'
 
-const ACTION = { create: ['внесено', 'ok'], update: ['изменено', 'info'], delete: ['отменено', 'neutral'], resolve: ['разобрано', 'accent'] } as const
+const ACTION = {
+  create: ['внесено', 'ok'],
+  update: ['изменено', 'info'],
+  delete: ['отменено', 'neutral'],
+  resolve: ['разобрано', 'accent'],
+} as const
 const LIMIT = 50
 
 export default function AuditPage() {
@@ -16,7 +21,10 @@ export default function AuditPage() {
   const q = useAudit({ limit: LIMIT, offset: (page - 1) * LIMIT })
   return (
     <>
-      <PageHeader title="Журнал изменений" sub="Кто, когда и что внёс или исправил в BoviID. Исторические записи из Excel видны в паспорте каждого животного с листом и строкой источника." />
+      <PageHeader
+        title="Журнал изменений"
+        sub="Кто, когда и что внёс или исправил в BoviID. Исторические записи из Excel видны в паспорте каждого животного с листом и строкой источника."
+      />
       <Section title="Изменения в системе">
         {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} className="m-3" />}
         <Table>
@@ -38,15 +46,37 @@ export default function AuditPage() {
                   <div className="font-medium">{e.user}</div>
                   <div className="text-xs text-muted">{ROLE_TITLE[e.role]}</div>
                 </Td>
-                <Td><Tag tone={ACTION[e.action][1]}>{ACTION[e.action][0]}</Tag></Td>
+                <Td>
+                  <Tag tone={ACTION[e.action][1]}>{ACTION[e.action][0]}</Tag>
+                </Td>
                 <Td>{e.summary}</Td>
-                <Td>{e.animal_id ? <Link to={`/animals/${e.animal_id}?tab=log`} className="text-accent hover:underline">паспорт →</Link> : <span className="text-faint">—</span>}</Td>
+                <Td>
+                  {e.animal_id ? (
+                    <Link to={`/animals/${e.animal_id}?tab=log`} className="text-accent hover:underline">
+                      паспорт →
+                    </Link>
+                  ) : (
+                    <span className="text-faint">—</span>
+                  )}
+                </Td>
               </Tr>
             ))}
           </tbody>
         </Table>
-        {q.data && !q.data.items.length && <Empty>После запуска системы изменений ещё не было. Внесите событие — оно появится здесь с вашим именем и временем.</Empty>}
-        {q.data && <Pagination total={q.data.total} limit={LIMIT} offset={q.data.offset} onPage={(p) => set({ page: p })} />}
+        {q.data && !q.data.items.length && (
+          <Empty>
+            После запуска системы изменений ещё не было. Внесите событие — оно появится здесь с вашим именем и
+            временем.
+          </Empty>
+        )}
+        {q.data && (
+          <Pagination
+            total={q.data.total}
+            limit={LIMIT}
+            offset={q.data.offset}
+            onPage={(p) => set({ page: p })}
+          />
+        )}
       </Section>
     </>
   )

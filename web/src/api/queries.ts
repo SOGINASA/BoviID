@@ -10,12 +10,18 @@ export const keys = {
 }
 
 export const useMe = () =>
-  useQuery({ queryKey: keys.me, queryFn: () => api.get<T.Me>('/auth/me'), retry: false, staleTime: 5 * 60_000 })
+  useQuery({
+    queryKey: keys.me,
+    queryFn: () => api.get<T.Me>('/auth/me'),
+    retry: false,
+    staleTime: 5 * 60_000,
+  })
 
 export const useDemoAccounts = () =>
   useQuery({
     queryKey: ['demo-accounts'],
-    queryFn: () => api.get<{ login: string; password: string; full_name: string; role: T.Role }[]>('/auth/demo-accounts'),
+    queryFn: () =>
+      api.get<{ login: string; password: string; full_name: string; role: T.Role }[]>('/auth/demo-accounts'),
     staleTime: Infinity,
     retry: false,
   })
@@ -47,57 +53,88 @@ export const useTimeline = (id: string, types?: string) =>
   })
 
 export const useLactations = (id: string) =>
-  useQuery({ queryKey: ['animal', id, 'lactations'], queryFn: () => api.get<T.Lactation[]>(`/animals/${id}/lactations`) })
+  useQuery({
+    queryKey: ['animal', id, 'lactations'],
+    queryFn: () => api.get<T.Lactation[]>(`/animals/${id}/lactations`),
+  })
 
 export const useReproduction = (id: string, enabled = true) =>
   useQuery({
     queryKey: ['animal', id, 'repro'],
-    queryFn: () => api.get<{ inseminations: T.Insemination[]; calvings: T.Calving[] }>(`/animals/${id}/reproduction`),
+    queryFn: () =>
+      api.get<{ inseminations: T.Insemination[]; calvings: T.Calving[] }>(`/animals/${id}/reproduction`),
     enabled,
   })
 
 export const useCalvings = (id: string) =>
-  useQuery({ queryKey: ['animal', id, 'calvings'], queryFn: () => api.get<T.Calving[]>(`/animals/${id}/calvings`) })
+  useQuery({
+    queryKey: ['animal', id, 'calvings'],
+    queryFn: () => api.get<T.Calving[]>(`/animals/${id}/calvings`),
+  })
 
 export const useHealth = (id: string, enabled = true) =>
   useQuery({
     queryKey: ['animal', id, 'health'],
-    queryFn: () => api.get<{ treatments: T.Treatment[]; procedures: T.VetProcedure[] }>(`/animals/${id}/health`),
+    queryFn: () =>
+      api.get<{ treatments: T.Treatment[]; procedures: T.VetProcedure[] }>(`/animals/${id}/health`),
     enabled,
   })
 
 export const useMovements = (id: string) =>
-  useQuery({ queryKey: ['animal', id, 'movements'], queryFn: () => api.get<T.Movement[]>(`/animals/${id}/movements`) })
+  useQuery({
+    queryKey: ['animal', id, 'movements'],
+    queryFn: () => api.get<T.Movement[]>(`/animals/${id}/movements`),
+  })
 
 export const useOffspring = (id: string) =>
-  useQuery({ queryKey: ['animal', id, 'offspring'], queryFn: () => api.get<T.Offspring[]>(`/animals/${id}/offspring`) })
+  useQuery({
+    queryKey: ['animal', id, 'offspring'],
+    queryFn: () => api.get<T.Offspring[]>(`/animals/${id}/offspring`),
+  })
 
 export const useChangeLog = (id: string) =>
-  useQuery({ queryKey: ['animal', id, 'changelog'], queryFn: () => api.get<T.ChangeLogEntry[]>(`/animals/${id}/changelog`) })
+  useQuery({
+    queryKey: ['animal', id, 'changelog'],
+    queryFn: () => api.get<T.ChangeLogEntry[]>(`/animals/${id}/changelog`),
+  })
 
 export const useCertificate = (id: string) =>
-  useQuery({ queryKey: ['animal', id, 'certificate'], queryFn: () => api.get<T.Certificate>(`/animals/${id}/certificate`) })
+  useQuery({
+    queryKey: ['animal', id, 'certificate'],
+    queryFn: () => api.get<T.Certificate>(`/animals/${id}/certificate`),
+  })
 
-export const useHerdSummary = () => useQuery({ queryKey: ['herd'], queryFn: () => api.get<T.HerdSummary>('/herd/summary') })
+export const useHerdSummary = () =>
+  useQuery({ queryKey: ['herd'], queryFn: () => api.get<T.HerdSummary>('/herd/summary') })
 
 export const useHerdGaps = (query: Q) =>
   useQuery({
     queryKey: ['herd-gaps', query],
-    queryFn: () => api.get<{ total: number; codes: T.GapCodeSummary[]; page: T.Page<T.GapAnimal> }>('/herd/gaps', query),
+    queryFn: () =>
+      api.get<{ total: number; codes: T.GapCodeSummary[]; page: T.Page<T.GapAnimal> }>('/herd/gaps', query),
     placeholderData: keepPreviousData,
   })
 
 export const useToday = () => useQuery({ queryKey: ['today'], queryFn: () => api.get<T.Today>('/today') })
 
 export const useDictionaries = () =>
-  useQuery({ queryKey: ['dictionaries'], queryFn: () => api.get<T.Dictionaries>('/dictionaries'), staleTime: Infinity })
+  useQuery({
+    queryKey: ['dictionaries'],
+    queryFn: () => api.get<T.Dictionaries>('/dictionaries'),
+    staleTime: Infinity,
+  })
 
-export const useImports = () => useQuery({ queryKey: ['imports'], queryFn: () => api.get<T.ImportBatch[]>('/imports') })
+export const useImports = () =>
+  useQuery({ queryKey: ['imports'], queryFn: () => api.get<T.ImportBatch[]>('/imports') })
 export const useImport = (id: string) =>
   useQuery({ queryKey: ['imports', id], queryFn: () => api.get<T.ImportBatch>(`/imports/${id}`) })
 
 export const useIssueCounts = (enabled = true) =>
-  useQuery({ queryKey: ['issues', 'counts'], queryFn: () => api.get<T.IssueCounts>('/import-issues/counts'), enabled })
+  useQuery({
+    queryKey: ['issues', 'counts'],
+    queryFn: () => api.get<T.IssueCounts>('/import-issues/counts'),
+    enabled,
+  })
 
 export const useIssues = (query: Q) =>
   useQuery({
@@ -121,7 +158,8 @@ function useInvalidateHerd() {
   const qc = useQueryClient()
   return (animalId?: string) => {
     if (animalId) qc.invalidateQueries({ queryKey: ['animal', animalId] })
-    for (const k of ['animals', 'herd', 'herd-gaps', 'today', 'search', 'audit', 'issues']) qc.invalidateQueries({ queryKey: [k] })
+    for (const k of ['animals', 'herd', 'herd-gaps', 'today', 'search', 'audit', 'issues'])
+      qc.invalidateQueries({ queryKey: [k] })
   }
 }
 
@@ -147,7 +185,8 @@ export function useCreateEvent(type: T.NewEventType) {
 export function useBulkVetProcedure() {
   const invalidate = useInvalidateHerd()
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) => api.post<{ count: number; message: string }>('/vet-procedures/bulk', body),
+    mutationFn: (body: Record<string, unknown>) =>
+      api.post<{ count: number; message: string }>('/vet-procedures/bulk', body),
     onSuccess: () => invalidate(),
   })
 }
@@ -155,8 +194,15 @@ export function useBulkVetProcedure() {
 export function useResolveIssue() {
   const invalidate = useInvalidateHerd()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string; action: 'link' | 'create' | 'ignore' | 'set_inzh' | 'accept'; animal_id?: string; value?: string }) =>
-      api.post<T.ImportIssue>(`/import-issues/${id}/resolve`, body),
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string
+      action: 'link' | 'create' | 'ignore' | 'set_inzh' | 'accept'
+      animal_id?: string
+      value?: string
+    }) => api.post<T.ImportIssue>(`/import-issues/${id}/resolve`, body),
     onSuccess: (r) => invalidate(r.linked_animal?.id),
   })
 }
@@ -177,7 +223,8 @@ export function usePublicLink(animalId: string) {
 export function useUpdateUser() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string; active?: boolean; role?: T.Role }) => api.patch<T.User>(`/users/${id}`, body),
+    mutationFn: ({ id, ...body }: { id: string; active?: boolean; role?: T.Role }) =>
+      api.patch<T.User>(`/users/${id}`, body),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['users'] })
       qc.invalidateQueries({ queryKey: ['audit'] })

@@ -15,6 +15,7 @@ import { age, date, inv, num, ORIGIN_TITLE, plural, sexTitle, STATUS_TITLE } fro
 import { EVENT_KINDS } from '@/features/events/catalog'
 import { PhysTag } from '@/features/animals/bits'
 import { QrBlock } from './QrBlock'
+import { OrnamentBand } from '@/ui/brand'
 import { TimelineTab } from './tabs/TimelineTab'
 import { ReproTab } from './tabs/ReproTab'
 import { LactationsTab } from './tabs/LactationsTab'
@@ -34,7 +35,7 @@ function AddEventMenu({ a }: { a: AnimalDetail }) {
         + Событие <ChevronDown size={14} aria-hidden />
       </DM.Trigger>
       <DM.Portal>
-        <DM.Content align="end" sideOffset={6} className="z-50 min-w-[220px] rounded border border-border bg-surface py-1 shadow-pop">
+        <DM.Content align="end" sideOffset={6} className="z-50 min-w-[220px] card py-1 shadow-pop">
           {kinds.map((k) => (
             <DM.Item
               key={k.type}
@@ -57,13 +58,22 @@ function Alarms({ a }: { a: AnimalDetail }) {
   return (
     <div className="mt-5 space-y-2">
       {w && (
-        <div role="alert" className="border-l-[3px] border-danger bg-danger-soft px-4 py-3 text-base">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-x-1 rounded-lg border border-[#f1c9c4] bg-danger-soft px-4 py-3 text-base"
+        >
           <span className="font-semibold text-danger">Молоко не сдавать до {date(w.until)}</span>
-          <span className="text-ink"> · {w.drug}, {w.diagnosis.charAt(0).toLowerCase() + w.diagnosis.slice(1)}</span>
+          <span className="text-ink">
+            {' '}
+            · {w.drug}, {w.diagnosis.charAt(0).toLowerCase() + w.diagnosis.slice(1)}
+          </span>
         </div>
       )}
       {leuk && (
-        <div role="alert" className="border-l-[3px] border-danger bg-danger-soft px-4 py-3 text-base">
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-x-1 rounded-lg border border-[#f1c9c4] bg-danger-soft px-4 py-3 text-base"
+        >
           <span className="font-semibold text-danger">Лейкоз: положительный результат</span>
           <span className="text-ink"> · исследование {date(leuk.date)}</span>
         </div>
@@ -85,11 +95,15 @@ function Completeness({ a, onShow }: { a: AnimalDetail; onShow: () => void }) {
       <span className="text-warning">
         История неполная — {a.gaps.length} {plural(a.gaps.length, 'пробел', 'пробела', 'пробелов')}
       </span>{' '}
-      <button className="text-accent underline-offset-2 hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button
+        className="text-accent underline-offset-2 hover:underline"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
         {open ? 'скрыть' : 'показать'}
       </button>
       {open && (
-        <ul className="mt-2 space-y-1 border-l-[3px] border-warning bg-warning-soft px-4 py-3">
+        <ul className="mt-2 space-y-1 rounded-lg border border-[#ecd7a8] bg-warning-soft px-4 py-3">
           {a.gaps.map((g, i) => (
             <li key={i} className="text-sm">
               {g.text}
@@ -109,16 +123,34 @@ function Completeness({ a, onShow }: { a: AnimalDetail; onShow: () => void }) {
 function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () => void }) {
   const adult = a.state.lactation_no > 0
   const origin =
-    a.origin === 'own' ? ORIGIN_TITLE.own : [a.origin === 'import' ? 'импорт' : 'покупка', a.origin_country].filter(Boolean).join(', ') + (a.foreign_id ? ` (${a.foreign_id})` : '')
-  const facts = [a.inzh ?? 'нет ИНЖ', sexTitle(a.sex, adult), a.breed, age(a.birth_date, a.disposal?.date ?? asOf), origin].filter(Boolean)
+    a.origin === 'own'
+      ? ORIGIN_TITLE.own
+      : [a.origin === 'import' ? 'импорт' : 'покупка', a.origin_country].filter(Boolean).join(', ') +
+        (a.foreign_id ? ` (${a.foreign_id})` : '')
+  const facts = [
+    a.inzh ?? 'нет ИНЖ',
+    sexTitle(a.sex, adult),
+    a.breed,
+    age(a.birth_date, a.disposal?.date ?? asOf),
+    origin,
+  ].filter(Boolean)
   const r = a.state.repro
   return (
-    <header>
-      <div className="flex items-start gap-5">
+    <header className="card enter relative px-6 pb-5 pt-7 phone:px-4">
+      <OrnamentBand
+        className="absolute left-5 right-5 top-2.5 !w-auto text-gold"
+        opacity={0.45}
+        height={11}
+      />
+      <div className="flex items-start gap-5 tablet:flex-col tablet:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="font-mono text-2xl font-medium tracking-tight">{inv(a.inv)}</h1>
-            <span className="text-xl text-ink">{a.name ?? <span className="text-faint">без клички</span>}</span>
+            <h1 className="font-mono text-[34px] font-medium leading-10 tracking-tight phone:text-[28px]">
+              {inv(a.inv)}
+            </h1>
+            <span className="text-xl text-ink">
+              {a.name ?? <span className="text-faint">без клички</span>}
+            </span>
           </div>
           <p className="mt-1.5 text-base text-muted">
             {facts.map((f, i) => (
@@ -131,7 +163,9 @@ function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () =
           <div className="mt-3 flex flex-wrap gap-2">
             <Tag tone={a.status === 'in_herd' ? 'accent' : 'neutral'}>{STATUS_TITLE[a.status]}</Tag>
             {a.state.group && <Tag>{a.state.group}</Tag>}
-            {a.status === 'in_herd' && a.state.phys !== 'young' && <PhysTag phys={a.state.phys} days={r?.state === 'pregnant' ? r.days : null} />}
+            {a.status === 'in_herd' && a.state.phys !== 'young' && (
+              <PhysTag phys={a.state.phys} days={r?.state === 'pregnant' ? r.days : null} />
+            )}
             {a.state.lactation_no > 0 && (
               <Tag>
                 Лактация {a.state.lactation_no}
@@ -156,8 +190,8 @@ function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () =
             </p>
           ))}
         </div>
-        <div className="flex shrink-0 items-start gap-3 tablet:flex-col-reverse tablet:items-end">
-          <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 items-start gap-3 tablet:w-full tablet:items-center tablet:justify-between">
+          <div className="flex flex-wrap justify-end gap-2 tablet:justify-start">
             <ButtonLink to={`/animals/${a.id}/print`} target="_blank" variant="secondary">
               <Printer size={16} aria-hidden /> Печать паспорта
             </ButtonLink>
@@ -210,7 +244,7 @@ export default function PassportPage() {
         <>
           <Header a={a} asOf={me.as_of_date} onLog={() => set({ tab: 'log' })} />
           <Tabs value={tab} onValueChange={(v) => set({ tab: v === 'timeline' ? null : v })} className="mt-6">
-            <TabList tabs={tabs} />
+            <TabList tabs={tabs} value={tab} />
             <TabPanel value="timeline">
               <TimelineTab id={a.id} />
             </TabPanel>

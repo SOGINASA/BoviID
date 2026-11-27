@@ -24,7 +24,11 @@ export function PhysTag({ phys, days }: { phys: PhysState; days?: number | null 
 }
 
 /** Row flags: milk withhold (red), leukosis (red), gaps (ochre). */
-export function RowFlags({ a }: { a: Pick<AnimalListItem, 'milk_withhold_until' | 'has_alarm' | 'gaps_count'> }) {
+export function RowFlags({
+  a,
+}: {
+  a: Pick<AnimalListItem, 'milk_withhold_until' | 'has_alarm' | 'gaps_count'>
+}) {
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
       {a.milk_withhold_until && (

@@ -22,7 +22,10 @@ export default function UsersPage() {
   const toast = useToast()
   return (
     <>
-      <PageHeader title="Пользователи" sub="Права задаются ролью и проверяются на сервере. Отключённый сотрудник не может войти, его записи в истории сохраняются." />
+      <PageHeader
+        title="Пользователи"
+        sub="Права задаются ролью и проверяются на сервере. Отключённый сотрудник не может войти, его записи в истории сохраняются."
+      />
       <Section title="Сотрудники">
         {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} className="m-3" />}
         <Table>
@@ -54,7 +57,14 @@ export default function UsersPage() {
                       onClick={() =>
                         upd.mutate(
                           { id: u.id, active: !u.active },
-                          { onSuccess: (r) => toast({ text: `${r.full_name}: ${r.active ? 'доступ включён' : 'доступ отключён'}`, tone: 'ok' }), onError: (e) => toast({ text: (e as Error).message, tone: 'danger' }) },
+                          {
+                            onSuccess: (r) =>
+                              toast({
+                                text: `${r.full_name}: ${r.active ? 'доступ включён' : 'доступ отключён'}`,
+                                tone: 'ok',
+                              }),
+                            onError: (e) => toast({ text: (e as Error).message, tone: 'danger' }),
+                          },
                         )
                       }
                     >

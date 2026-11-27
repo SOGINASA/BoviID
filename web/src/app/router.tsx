@@ -7,6 +7,7 @@ import { RequirePermission } from './RequireRole'
 import { ErrorState, Skeleton } from '@/ui/States'
 import { ApiError } from '@/api/client'
 
+const LandingPage = lazy(() => import('@/features/landing/LandingPage'))
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'))
 const TodayPage = lazy(() => import('@/features/today/TodayPage'))
 const HerdPage = lazy(() => import('@/features/herd/HerdPage'))
@@ -33,19 +34,33 @@ function PageFallback() {
   )
 }
 
-const S = ({ children }: { children: ReactNode }) => <Suspense fallback={<PageFallback />}>{children}</Suspense>
+const S = ({ children }: { children: ReactNode }) => (
+  <Suspense fallback={<PageFallback />}>{children}</Suspense>
+)
 
 /** Loads the session; unauthenticated users go to /login and come back after. */
 function Authed({ bare }: { bare?: boolean }) {
   const me = useMe()
   const loc = useLocation()
   if (me.isPending) return bare ? null : <BootSkeleton />
-  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
-  if (me.error) return <div className="p-6"><ErrorState error={me.error} onRetry={() => me.refetch()} /></div>
+  if (me.error instanceof ApiError && me.error.status === 401)
+    return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
+  if (me.error)
+    return (
+      <div className="p-6">
+        <ErrorState error={me.error} onRetry={() => me.refetch()} />
+      </div>
+    )
   if (!me.data) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />
   return (
     <AuthProvider me={me.data}>
-      {bare ? <S><Outlet /></S> : <Shell />}
+      {bare ? (
+        <S>
+          <Outlet />
+        </S>
+      ) : (
+        <Shell />
+      )}
     </AuthProvider>
   )
 }
@@ -54,7 +69,9 @@ function BootSkeleton() {
   return (
     <div className="min-h-screen pl-[var(--sidebar-w)] tablet:pl-0">
       <div className="h-[var(--topbar-h)] border-b border-border" />
-      <div className="mx-auto max-w-[1328px] px-6 py-6"><PageFallback /></div>
+      <div className="mx-auto max-w-[1328px] px-6 py-6">
+        <PageFallback />
+      </div>
     </div>
   )
 }
@@ -62,8 +79,30 @@ function BootSkeleton() {
 const imports = 'зоотехнику, ветврачу и руководителю'
 
 export const router = createBrowserRouter([
-  { path: '/login', element: <S><LoginPage /></S> },
-  { path: '/verify/:token', element: <S><VerifyPage /></S> },
+  {
+    path: '/',
+    element: (
+      <S>
+        <LandingPage />
+      </S>
+    ),
+  },
+  {
+    path: '/login',
+    element: (
+      <S>
+        <LoginPage />
+      </S>
+    ),
+  },
+  {
+    path: '/verify/:token',
+    element: (
+      <S>
+        <VerifyPage />
+      </S>
+    ),
+  },
   {
     element: <Authed bare />,
     children: [
@@ -74,17 +113,104 @@ export const router = createBrowserRouter([
   {
     element: <Authed />,
     children: [
-      { path: '/', element: <S><TodayPage /></S> },
-      { path: '/herd', element: <S><HerdPage /></S> },
-      { path: '/herd/gaps', element: <S><GapsPage /></S> },
-      { path: '/animals', element: <S><AnimalsPage /></S> },
-      { path: '/animals/:id', element: <S><PassportPage /></S> },
-      { path: '/events/new/:type', element: <S><NewEventPage /></S> },
-      { path: '/imports', element: <S><RequirePermission any={['imports:read']} who={imports}><ImportsPage /></RequirePermission></S> },
-      { path: '/imports/review', element: <S><RequirePermission any={['imports:write']} who="зоотехнику и ветврачу"><ReviewPage /></RequirePermission></S> },
-      { path: '/imports/:id', element: <S><RequirePermission any={['imports:read']} who={imports}><ImportReportPage /></RequirePermission></S> },
-      { path: '/admin/users', element: <S><RequirePermission any={['users:write']} who="руководителю"><UsersPage /></RequirePermission></S> },
-      { path: '/admin/audit', element: <S><RequirePermission any={['audit:read']} who="руководителю"><AuditPage /></RequirePermission></S> },
+      {
+        path: '/today',
+        element: (
+          <S>
+            <TodayPage />
+          </S>
+        ),
+      },
+      {
+        path: '/herd',
+        element: (
+          <S>
+            <HerdPage />
+          </S>
+        ),
+      },
+      {
+        path: '/herd/gaps',
+        element: (
+          <S>
+            <GapsPage />
+          </S>
+        ),
+      },
+      {
+        path: '/animals',
+        element: (
+          <S>
+            <AnimalsPage />
+          </S>
+        ),
+      },
+      {
+        path: '/animals/:id',
+        element: (
+          <S>
+            <PassportPage />
+          </S>
+        ),
+      },
+      {
+        path: '/events/new/:type',
+        element: (
+          <S>
+            <NewEventPage />
+          </S>
+        ),
+      },
+      {
+        path: '/imports',
+        element: (
+          <S>
+            <RequirePermission any={['imports:read']} who={imports}>
+              <ImportsPage />
+            </RequirePermission>
+          </S>
+        ),
+      },
+      {
+        path: '/imports/review',
+        element: (
+          <S>
+            <RequirePermission any={['imports:write']} who="зоотехнику и ветврачу">
+              <ReviewPage />
+            </RequirePermission>
+          </S>
+        ),
+      },
+      {
+        path: '/imports/:id',
+        element: (
+          <S>
+            <RequirePermission any={['imports:read']} who={imports}>
+              <ImportReportPage />
+            </RequirePermission>
+          </S>
+        ),
+      },
+      {
+        path: '/admin/users',
+        element: (
+          <S>
+            <RequirePermission any={['users:write']} who="руководителю">
+              <UsersPage />
+            </RequirePermission>
+          </S>
+        ),
+      },
+      {
+        path: '/admin/audit',
+        element: (
+          <S>
+            <RequirePermission any={['audit:read']} who="руководителю">
+              <AuditPage />
+            </RequirePermission>
+          </S>
+        ),
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

@@ -16,8 +16,9 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/golos-text": "^5.1.0",
     "@fontsource/ibm-plex-mono": "5.1.0",
-    "@fontsource/ibm-plex-sans": "5.1.0",
+    "@fontsource/rubik": "^5.1.0",
     "@hookform/resolvers": "3.9.1",
     "@radix-ui/react-checkbox": "1.1.2",
     "@radix-ui/react-dialog": "1.1.2",

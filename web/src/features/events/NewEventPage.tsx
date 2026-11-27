@@ -48,10 +48,29 @@ function AnimalCard({ a }: { a: AnimalDetail }) {
   )
 }
 
-function AnimalField({ value, onChange, error, autoFocus }: { value: SearchHit | null; onChange: (h: SearchHit | null) => void; error?: string; autoFocus?: boolean }) {
+function AnimalField({
+  value,
+  onChange,
+  error,
+  autoFocus,
+}: {
+  value: SearchHit | null
+  onChange: (h: SearchHit | null) => void
+  error?: string
+  autoFocus?: boolean
+}) {
   return (
     <Field label="Животное" error={error} hint="Инв. №, ИНЖ в любом написании или кличка">
-      {(id, desc) => <AnimalCombobox id={id} describedBy={desc} value={value} onChange={onChange} invalid={!!error} autoFocus={autoFocus} />}
+      {(id, desc) => (
+        <AnimalCombobox
+          id={id}
+          describedBy={desc}
+          value={value}
+          onChange={onChange}
+          invalid={!!error}
+          autoFocus={autoFocus}
+        />
+      )}
     </Field>
   )
 }
@@ -63,10 +82,18 @@ function useSelectedAnimal(initialId: string | null) {
   useEffect(() => {
     if (initialId && detail.data && !hit) {
       const a = detail.data
-      setHit({ id: a.id, inv: a.inv, inzh: a.inzh, name: a.name, group: a.state.group, status: a.status, matched: 'inv' })
+      setHit({
+        id: a.id,
+        inv: a.inv,
+        inzh: a.inzh,
+        name: a.name,
+        group: a.state.group,
+        status: a.status,
+        matched: 'inv',
+      })
     }
   }, [initialId, detail.data, hit])
-  return { hit, setHit, animal: id ? detail.data ?? null : null }
+  return { hit, setHit, animal: id ? (detail.data ?? null) : null }
 }
 
 interface Done {
@@ -93,7 +120,19 @@ function useOnSaved(type: NewEventType) {
     })
 }
 
-function FormShell({ children, onSubmit, pending, error, submitLabel }: { children: ReactNode; onSubmit: () => void; pending: boolean; error: string | null; submitLabel: string }) {
+function FormShell({
+  children,
+  onSubmit,
+  pending,
+  error,
+  submitLabel,
+}: {
+  children: ReactNode
+  onSubmit: () => void
+  pending: boolean
+  error: string | null
+  submitLabel: string
+}) {
   return (
     <form
       noValidate
@@ -105,7 +144,10 @@ function FormShell({ children, onSubmit, pending, error, submitLabel }: { childr
     >
       {children}
       {error && (
-        <p role="alert" className="border-l-[3px] border-danger bg-danger-soft px-3 py-2 text-base">
+        <p
+          role="alert"
+          className="flex flex-wrap items-center gap-x-1 rounded-lg border border-[#f1c9c4] bg-danger-soft px-3 py-2 text-base"
+        >
           {error}
         </p>
       )}
@@ -119,9 +161,21 @@ function FormShell({ children, onSubmit, pending, error, submitLabel }: { childr
   )
 }
 
-const DateField = ({ form, asOf }: { form: UseFormReturn<any>; asOf: string }) => ( // eslint-disable-line @typescript-eslint/no-explicit-any
+const DateField = (
+  { form, asOf }: { form: UseFormReturn<any>; asOf: string }, // eslint-disable-line @typescript-eslint/no-explicit-any
+) => (
   <Field label="Дата" error={form.formState.errors.date?.message as string | undefined}>
-    {(id, d) => <Input id={id} aria-describedby={d} type="date" max={asOf} {...form.register('date')} invalid={!!form.formState.errors.date} className="max-w-[220px]" />}
+    {(id, d) => (
+      <Input
+        id={id}
+        aria-describedby={d}
+        type="date"
+        max={asOf}
+        {...form.register('date')}
+        invalid={!!form.formState.errors.date}
+        className="max-w-[220px]"
+      />
+    )}
   </Field>
 )
 
@@ -145,9 +199,19 @@ function TreatmentForm({ initial, asOf }: { initial: string | null; asOf: string
     course_days: z.coerce.number().int().min(0).max(60),
     milk_withdrawal_days: z.coerce.number().int().min(0, 'Не меньше 0').max(60),
   })
-  const form = useEventForm(schema, { date: asOf, diagnosis: '', drug: '', dose: '', course_days: 0, milk_withdrawal_days: 0 })
+  const form = useEventForm(schema, {
+    date: asOf,
+    diagnosis: '',
+    drug: '',
+    dose: '',
+    course_days: 0,
+    milk_withdrawal_days: 0,
+  })
   const v = form.watch()
-  const okFrom = v.date && /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? addDays(v.date, Number(v.course_days || 0) + Number(v.milk_withdrawal_days || 0)) : null
+  const okFrom =
+    v.date && /^\d{4}-\d{2}-\d{2}$/.test(v.date)
+      ? addDays(v.date, Number(v.course_days || 0) + Number(v.milk_withdrawal_days || 0))
+      : null
   const [animalErr, setAnimalErr] = useState<string>()
 
   const submit = form.handleSubmit(async (body) => {
@@ -165,18 +229,36 @@ function TreatmentForm({ initial, asOf }: { initial: string | null; asOf: string
 
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Записать лечение">
-      <AnimalField value={sel.hit} onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))} error={animalErr} autoFocus={!initial} />
+      <AnimalField
+        value={sel.hit}
+        onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))}
+        error={animalErr}
+        autoFocus={!initial}
+      />
       {sel.animal && <AnimalCard a={sel.animal} />}
       <DateField form={form} asOf={asOf} />
       <Field label="Диагноз" error={form.formState.errors.diagnosis?.message}>
         {(id) => (
           <>
-            <Input id={id} list="diagnoses" autoComplete="off" {...form.register('diagnosis')} invalid={!!form.formState.errors.diagnosis} placeholder="Мастит (з/л четв.)" />
-            <datalist id="diagnoses">{dict.data?.diagnoses.map((d) => <option key={d.name} value={d.name} />)}</datalist>
+            <Input
+              id={id}
+              list="diagnoses"
+              autoComplete="off"
+              {...form.register('diagnosis')}
+              invalid={!!form.formState.errors.diagnosis}
+              placeholder="Мастит (з/л четв.)"
+            />
+            <datalist id="diagnoses">
+              {dict.data?.diagnoses.map((d) => <option key={d.name} value={d.name} />)}
+            </datalist>
           </>
         )}
       </Field>
-      <Field label="Препарат" error={form.formState.errors.drug?.message} hint="Курс и срок ожидания подставятся из справочника">
+      <Field
+        label="Препарат"
+        error={form.formState.errors.drug?.message}
+        hint="Курс и срок ожидания подставятся из справочника"
+      >
         {(id, d) => (
           <Select
             id={id}
@@ -204,14 +286,28 @@ function TreatmentForm({ initial, asOf }: { initial: string | null; asOf: string
         )}
       </Field>
       <div className="grid grid-cols-3 gap-4 tablet:grid-cols-2">
-        <Field label="Доза" optional>{(id) => <Input id={id} {...form.register('dose')} />}</Field>
-        <Field label="Курс, дн." error={form.formState.errors.course_days?.message}>{(id) => <Input id={id} type="number" inputMode="numeric" min={0} {...form.register('course_days')} />}</Field>
+        <Field label="Доза" optional>
+          {(id) => <Input id={id} {...form.register('dose')} />}
+        </Field>
+        <Field label="Курс, дн." error={form.formState.errors.course_days?.message}>
+          {(id) => (
+            <Input id={id} type="number" inputMode="numeric" min={0} {...form.register('course_days')} />
+          )}
+        </Field>
         <Field label="Ожидание по молоку, дн." error={form.formState.errors.milk_withdrawal_days?.message}>
-          {(id) => <Input id={id} type="number" inputMode="numeric" min={0} {...form.register('milk_withdrawal_days')} />}
+          {(id) => (
+            <Input
+              id={id}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              {...form.register('milk_withdrawal_days')}
+            />
+          )}
         </Field>
       </div>
       {Number(v.milk_withdrawal_days) > 0 && okFrom && (
-        <p className="border-l-[3px] border-danger bg-danger-soft px-3 py-2 text-base">
+        <p className="flex flex-wrap items-center gap-x-1 rounded-lg border border-[#f1c9c4] bg-danger-soft px-3 py-2 text-base">
           <span className="font-semibold text-danger">Молоко не сдавать до {date(okFrom)}</span>
           <span className="text-ink"> — корова появится в списке оператора «Молоко не сдавать»</span>
         </p>
@@ -235,7 +331,13 @@ function InseminationForm({ initial, asOf }: { initial: string | null; asOf: str
     sexed: z.boolean(),
     technician: z.string().min(1, 'Укажите техника'),
   })
-  const form = useEventForm(schema, { date: asOf, bull_id: '', heat_detection: 'observation', sexed: false, technician: me.user.full_name })
+  const form = useEventForm(schema, {
+    date: asOf,
+    bull_id: '',
+    heat_detection: 'observation',
+    sexed: false,
+    technician: me.user.full_name,
+  })
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
     if (!sel.hit) return setAnimalErr('Выберите животное')
@@ -248,7 +350,14 @@ function InseminationForm({ initial, asOf }: { initial: string | null; asOf: str
   })
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Записать осеменение">
-      <AnimalField value={sel.hit} onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))} error={animalErr ?? (form.formState.errors as Record<string, { message?: string }>).animal_id?.message} autoFocus={!initial} />
+      <AnimalField
+        value={sel.hit}
+        onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))}
+        error={
+          animalErr ?? (form.formState.errors as Record<string, { message?: string }>).animal_id?.message
+        }
+        autoFocus={!initial}
+      />
       {sel.animal && <AnimalCard a={sel.animal} />}
       <DateField form={form} asOf={asOf} />
       <Field label="Бык" error={form.formState.errors.bull_id?.message}>
@@ -269,18 +378,34 @@ function InseminationForm({ initial, asOf }: { initial: string | null; asOf: str
             control={form.control}
             name="heat_detection"
             render={({ field }) => (
-              <Segmented name="heat" value={field.value} onChange={field.onChange} options={[{ value: 'observation', label: 'Наблюдение' }, { value: 'synchronization', label: 'Синхронизация' }]} />
+              <Segmented
+                name="heat"
+                value={field.value}
+                onChange={field.onChange}
+                options={[
+                  { value: 'observation', label: 'Наблюдение' },
+                  { value: 'synchronization', label: 'Синхронизация' },
+                ]}
+              />
             )}
           />
         )}
       </Field>
-      <Controller control={form.control} name="sexed" render={({ field }) => <Checkbox label="Семя с заданным полом" checked={field.value} onChange={field.onChange} />} />
+      <Controller
+        control={form.control}
+        name="sexed"
+        render={({ field }) => (
+          <Checkbox label="Семя с заданным полом" checked={field.value} onChange={field.onChange} />
+        )}
+      />
       <Field label="Техник">
         {(id) => (
           <Select id={id} {...form.register('technician')}>
-            {[me.user.full_name, ...(dict.data?.technicians ?? [])].filter((x, i, xs) => xs.indexOf(x) === i).map((t) => (
-              <option key={t}>{t}</option>
-            ))}
+            {[me.user.full_name, ...(dict.data?.technicians ?? [])]
+              .filter((x, i, xs) => xs.indexOf(x) === i)
+              .map((t) => (
+                <option key={t}>{t}</option>
+              ))}
           </Select>
         )}
       </Field>
@@ -294,7 +419,10 @@ function PregnancyCheckForm({ initial, asOf }: { initial: string | null; asOf: s
   const saved = useOnSaved('pregnancy-check')
   const [err, setErr] = useState<string | null>(null)
   const [animalErr, setAnimalErr] = useState<string>()
-  const schema = z.object({ date: isoDate, result: z.enum(['pregnant', 'open'], { errorMap: () => ({ message: 'Выберите результат' }) }) })
+  const schema = z.object({
+    date: isoDate,
+    result: z.enum(['pregnant', 'open'], { errorMap: () => ({ message: 'Выберите результат' }) }),
+  })
   const form = useEventForm(schema, { date: asOf, result: undefined as unknown as 'pregnant' })
   const r = sel.animal?.state.repro
   const submit = form.handleSubmit(async (body) => {
@@ -310,9 +438,18 @@ function PregnancyCheckForm({ initial, asOf }: { initial: string | null; asOf: s
   })
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Записать УЗИ">
-      <AnimalField value={sel.hit} onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))} error={animalErr} autoFocus={!initial} />
+      <AnimalField
+        value={sel.hit}
+        onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))}
+        error={animalErr}
+        autoFocus={!initial}
+      />
       {sel.animal && <AnimalCard a={sel.animal} />}
-      {r?.state === 'inseminated' && r.since && <p className="text-sm text-muted">Последнее осеменение {date(r.since)}, {num(r.days ?? 0)} дн. назад</p>}
+      {r?.state === 'inseminated' && r.since && (
+        <p className="text-sm text-muted">
+          Последнее осеменение {date(r.since)}, {num(r.days ?? 0)} дн. назад
+        </p>
+      )}
       <DateField form={form} asOf={asOf} />
       <Field label="Результат" error={form.formState.errors.result?.message}>
         {() => (
@@ -320,7 +457,16 @@ function PregnancyCheckForm({ initial, asOf }: { initial: string | null; asOf: s
             control={form.control}
             name="result"
             render={({ field }) => (
-              <Segmented name="result" value={field.value} onChange={field.onChange} invalid={!!form.formState.errors.result} options={[{ value: 'pregnant', label: 'Стельная' }, { value: 'open', label: 'Яловая' }]} />
+              <Segmented
+                name="result"
+                value={field.value}
+                onChange={field.onChange}
+                invalid={!!form.formState.errors.result}
+                options={[
+                  { value: 'pregnant', label: 'Стельная' },
+                  { value: 'open', label: 'Яловая' },
+                ]}
+              />
             )}
           />
         )}
@@ -345,7 +491,14 @@ function CalvingForm({ initial, asOf }: { initial: string | null; asOf: string }
       calf_inv: z.string().optional(),
     })
     .refine((x) => !x.calf_alive || x.calf_sex, { path: ['calf_sex'], message: 'Укажите пол телёнка' })
-  const form = useEventForm(schema, { date: asOf, ease: 'easy', calf_alive: true, calf_sex: undefined, calf_weight: '', calf_inv: '' })
+  const form = useEventForm(schema, {
+    date: asOf,
+    ease: 'easy',
+    calf_alive: true,
+    calf_sex: undefined,
+    calf_weight: '',
+    calf_inv: '',
+  })
   const alive = form.watch('calf_alive')
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
@@ -353,38 +506,92 @@ function CalvingForm({ initial, asOf }: { initial: string | null; asOf: string }
     try {
       saved(await m.mutateAsync({ animalId: sel.hit.id, body }))
       sel.setHit(null)
-      form.reset({ date: body.date, ease: 'easy', calf_alive: true, calf_sex: undefined, calf_weight: '', calf_inv: '' })
+      form.reset({
+        date: body.date,
+        ease: 'easy',
+        calf_alive: true,
+        calf_sex: undefined,
+        calf_weight: '',
+        calf_inv: '',
+      })
     } catch (e) {
       setErr(applyServerError(form, e))
     }
   })
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Записать отёл">
-      <AnimalField value={sel.hit} onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))} error={animalErr ?? (form.formState.errors as Record<string, { message?: string }>).animal_id?.message} autoFocus={!initial} />
+      <AnimalField
+        value={sel.hit}
+        onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))}
+        error={
+          animalErr ?? (form.formState.errors as Record<string, { message?: string }>).animal_id?.message
+        }
+        autoFocus={!initial}
+      />
       {sel.animal && <AnimalCard a={sel.animal} />}
       <DateField form={form} asOf={asOf} />
       <Field label="Ход отёла">
         {() => (
-          <Controller control={form.control} name="ease" render={({ field }) => (
-            <Segmented name="ease" value={field.value} onChange={field.onChange} options={[{ value: 'easy', label: 'Лёгкий' }, { value: 'assisted', label: 'С помощью' }, { value: 'difficult', label: 'Тяжёлый' }]} />
-          )} />
+          <Controller
+            control={form.control}
+            name="ease"
+            render={({ field }) => (
+              <Segmented
+                name="ease"
+                value={field.value}
+                onChange={field.onChange}
+                options={[
+                  { value: 'easy', label: 'Лёгкий' },
+                  { value: 'assisted', label: 'С помощью' },
+                  { value: 'difficult', label: 'Тяжёлый' },
+                ]}
+              />
+            )}
+          />
         )}
       </Field>
-      <Controller control={form.control} name="calf_alive" render={({ field }) => <Checkbox label="Телёнок жив" checked={field.value} onChange={field.onChange} />} />
+      <Controller
+        control={form.control}
+        name="calf_alive"
+        render={({ field }) => (
+          <Checkbox label="Телёнок жив" checked={field.value} onChange={field.onChange} />
+        )}
+      />
       {alive && (
         <>
           <Field label="Пол телёнка" error={form.formState.errors.calf_sex?.message}>
             {() => (
-              <Controller control={form.control} name="calf_sex" render={({ field }) => (
-                <Segmented name="sex" value={field.value} onChange={field.onChange} invalid={!!form.formState.errors.calf_sex} options={[{ value: 'female', label: 'Тёлочка' }, { value: 'male', label: 'Бычок' }]} />
-              )} />
+              <Controller
+                control={form.control}
+                name="calf_sex"
+                render={({ field }) => (
+                  <Segmented
+                    name="sex"
+                    value={field.value}
+                    onChange={field.onChange}
+                    invalid={!!form.formState.errors.calf_sex}
+                    options={[
+                      { value: 'female', label: 'Тёлочка' },
+                      { value: 'male', label: 'Бычок' },
+                    ]}
+                  />
+                )}
+              />
             )}
           </Field>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Вес, кг" optional>{(id) => <Input id={id} type="number" inputMode="decimal" {...form.register('calf_weight')} />}</Field>
-            <Field label="Инв. № телёнка" optional>{(id) => <Input id={id} inputMode="numeric" className="font-mono" {...form.register('calf_inv')} />}</Field>
+            <Field label="Вес, кг" optional>
+              {(id) => <Input id={id} type="number" inputMode="decimal" {...form.register('calf_weight')} />}
+            </Field>
+            <Field label="Инв. № телёнка" optional>
+              {(id) => (
+                <Input id={id} inputMode="numeric" className="font-mono" {...form.register('calf_inv')} />
+              )}
+            </Field>
           </div>
-          <p className="text-sm text-muted">Телёнок будет создан в реестре с матерью и датой рождения; ИНЖ присвоите позже.</p>
+          <p className="text-sm text-muted">
+            Телёнок будет создан в реестре с матерью и датой рождения; ИНЖ присвоите позже.
+          </p>
         </>
       )}
     </FormShell>
@@ -398,7 +605,11 @@ function MovementForm({ initial, asOf }: { initial: string | null; asOf: string 
   const saved = useOnSaved('movement')
   const [err, setErr] = useState<string | null>(null)
   const [animalErr, setAnimalErr] = useState<string>()
-  const schema = z.object({ date: isoDate, to_group: z.string().min(1, 'Выберите группу'), reason: z.string().optional() })
+  const schema = z.object({
+    date: isoDate,
+    to_group: z.string().min(1, 'Выберите группу'),
+    reason: z.string().optional(),
+  })
   const form = useEventForm(schema, { date: asOf, to_group: '', reason: '' })
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
@@ -413,10 +624,18 @@ function MovementForm({ initial, asOf }: { initial: string | null; asOf: string 
   })
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Перевести">
-      <AnimalField value={sel.hit} onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))} error={animalErr} autoFocus={!initial} />
+      <AnimalField
+        value={sel.hit}
+        onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))}
+        error={animalErr}
+        autoFocus={!initial}
+      />
       {sel.animal && <AnimalCard a={sel.animal} />}
       <DateField form={form} asOf={asOf} />
-      <Field label={sel.animal?.state.group ? `Куда (сейчас: ${sel.animal.state.group})` : 'Куда'} error={form.formState.errors.to_group?.message}>
+      <Field
+        label={sel.animal?.state.group ? `Куда (сейчас: ${sel.animal.state.group})` : 'Куда'}
+        error={form.formState.errors.to_group?.message}
+      >
         {(id) => (
           <Select id={id} {...form.register('to_group')} invalid={!!form.formState.errors.to_group}>
             <option value="">Выберите группу…</option>
@@ -431,9 +650,25 @@ function MovementForm({ initial, asOf }: { initial: string | null; asOf: string 
       <Field label="Основание" optional>
         {(id) => (
           <>
-            <Input id={id} list="reasons" {...form.register('reason')} placeholder="по удою, запуск, лечение…" />
+            <Input
+              id={id}
+              list="reasons"
+              {...form.register('reason')}
+              placeholder="по удою, запуск, лечение…"
+            />
             <datalist id="reasons">
-              {['по удою', 'перед отёлом', 'отёл', 'запуск', 'стельность', 'лечение', 'после лечения', 'после карантина'].map((r) => <option key={r} value={r} />)}
+              {[
+                'по удою',
+                'перед отёлом',
+                'отёл',
+                'запуск',
+                'стельность',
+                'лечение',
+                'после лечения',
+                'после карантина',
+              ].map((r) => (
+                <option key={r} value={r} />
+              ))}
             </datalist>
           </>
         )}
@@ -456,7 +691,13 @@ function DisposalForm({ initial, asOf }: { initial: string | null; asOf: string 
     live_weight_kg: z.string().optional(),
     act_no: z.string().min(1, 'Укажите номер акта'),
   })
-  const form = useEventForm(schema, { date: asOf, kind: 'cull_sale', reason: '', live_weight_kg: '', act_no: '' })
+  const form = useEventForm(schema, {
+    date: asOf,
+    kind: 'cull_sale',
+    reason: '',
+    live_weight_kg: '',
+    act_no: '',
+  })
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
     if (!sel.hit) return setAnimalErr('Выберите животное')
@@ -469,7 +710,12 @@ function DisposalForm({ initial, asOf }: { initial: string | null; asOf: string 
   })
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Оформить выбытие">
-      <AnimalField value={sel.hit} onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))} error={animalErr} autoFocus={!initial} />
+      <AnimalField
+        value={sel.hit}
+        onChange={(h) => (sel.setHit(h), setAnimalErr(undefined))}
+        error={animalErr}
+        autoFocus={!initial}
+      />
       {sel.animal && <AnimalCard a={sel.animal} />}
       <DateField form={form} asOf={asOf} />
       <Field label="Вид выбытия">
@@ -486,14 +732,33 @@ function DisposalForm({ initial, asOf }: { initial: string | null; asOf: string 
       <Field label="Причина" error={form.formState.errors.reason?.message}>
         {(id) => (
           <>
-            <Input id={id} list="disp-reasons" {...form.register('reason')} invalid={!!form.formState.errors.reason} />
-            <datalist id="disp-reasons">{dict.data?.disposal_reasons.map((r) => <option key={r} value={r} />)}</datalist>
+            <Input
+              id={id}
+              list="disp-reasons"
+              {...form.register('reason')}
+              invalid={!!form.formState.errors.reason}
+            />
+            <datalist id="disp-reasons">
+              {dict.data?.disposal_reasons.map((r) => <option key={r} value={r} />)}
+            </datalist>
           </>
         )}
       </Field>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Живой вес, кг" optional>{(id) => <Input id={id} type="number" inputMode="decimal" {...form.register('live_weight_kg')} />}</Field>
-        <Field label="Акт №" error={form.formState.errors.act_no?.message}>{(id) => <Input id={id} className="font-mono" {...form.register('act_no')} invalid={!!form.formState.errors.act_no} placeholder="17/26" />}</Field>
+        <Field label="Живой вес, кг" optional>
+          {(id) => <Input id={id} type="number" inputMode="decimal" {...form.register('live_weight_kg')} />}
+        </Field>
+        <Field label="Акт №" error={form.formState.errors.act_no?.message}>
+          {(id) => (
+            <Input
+              id={id}
+              className="font-mono"
+              {...form.register('act_no')}
+              invalid={!!form.formState.errors.act_no}
+              placeholder="17/26"
+            />
+          )}
+        </Field>
       </div>
     </FormShell>
   )
@@ -512,12 +777,23 @@ function VetBulkForm({ asOf }: { asOf: string }) {
     batch_no: z.string().optional(),
     result: z.enum(['negative', 'positive']).optional(),
   })
-  const form = useEventForm(schema, { date: asOf, group: '', procedure: '', product: '', batch_no: '', result: 'negative' })
+  const form = useEventForm(schema, {
+    date: asOf,
+    group: '',
+    procedure: '',
+    product: '',
+    batch_no: '',
+    result: 'negative',
+  })
   const proc = dict.data?.procedures.find((p) => p.name === form.watch('procedure'))
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
     try {
-      const r = await m.mutateAsync({ ...body, kind: proc?.kind ?? 'test', result: proc?.kind === 'test' ? body.result : null })
+      const r = await m.mutateAsync({
+        ...body,
+        kind: proc?.kind ?? 'test',
+        result: proc?.kind === 'test' ? body.result : null,
+      })
       toast({ text: r.message, tone: 'ok' })
       form.reset({ ...body, group: '' })
     } catch (e) {
@@ -527,9 +803,18 @@ function VetBulkForm({ asOf }: { asOf: string }) {
   return (
     <FormShell onSubmit={submit} pending={m.isPending} error={err} submitLabel="Записать на группу">
       <DateField form={form} asOf={asOf} />
-      <Field label="Группа" error={form.formState.errors.group?.message} hint="Мероприятие запишется каждому животному группы, которое сейчас в стаде">
+      <Field
+        label="Группа"
+        error={form.formState.errors.group?.message}
+        hint="Мероприятие запишется каждому животному группы, которое сейчас в стаде"
+      >
         {(id, d) => (
-          <Select id={id} aria-describedby={d} {...form.register('group')} invalid={!!form.formState.errors.group}>
+          <Select
+            id={id}
+            aria-describedby={d}
+            {...form.register('group')}
+            invalid={!!form.formState.errors.group}
+          >
             <option value="">Выберите группу…</option>
             {dict.data?.groups.map((g) => <option key={g.name}>{g.name}</option>)}
           </Select>
@@ -537,7 +822,17 @@ function VetBulkForm({ asOf }: { asOf: string }) {
       </Field>
       <Field label="Мероприятие" error={form.formState.errors.procedure?.message}>
         {(id) => (
-          <Select id={id} invalid={!!form.formState.errors.procedure} {...form.register('procedure', { onChange: (e) => form.setValue('product', dict.data?.procedures.find((p) => p.name === e.target.value)?.product ?? '') })}>
+          <Select
+            id={id}
+            invalid={!!form.formState.errors.procedure}
+            {...form.register('procedure', {
+              onChange: (e) =>
+                form.setValue(
+                  'product',
+                  dict.data?.procedures.find((p) => p.name === e.target.value)?.product ?? '',
+                ),
+            })}
+          >
             <option value="">Выберите…</option>
             {dict.data?.procedures.map((p) => <option key={p.name}>{p.name}</option>)}
           </Select>
@@ -545,14 +840,28 @@ function VetBulkForm({ asOf }: { asOf: string }) {
       </Field>
       <div className="grid grid-cols-2 gap-4 tablet:grid-cols-1">
         <Field label="Препарат / метод">{(id) => <Input id={id} {...form.register('product')} />}</Field>
-        <Field label="Серия" optional>{(id) => <Input id={id} className="font-mono" {...form.register('batch_no')} />}</Field>
+        <Field label="Серия" optional>
+          {(id) => <Input id={id} className="font-mono" {...form.register('batch_no')} />}
+        </Field>
       </div>
       {proc?.kind === 'test' && (
         <Field label="Результат по группе">
           {() => (
-            <Controller control={form.control} name="result" render={({ field }) => (
-              <Segmented name="res" value={field.value} onChange={field.onChange} options={[{ value: 'negative', label: 'Отрицательно' }, { value: 'positive', label: 'Положительно' }]} />
-            )} />
+            <Controller
+              control={form.control}
+              name="result"
+              render={({ field }) => (
+                <Segmented
+                  name="res"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={[
+                    { value: 'negative', label: 'Отрицательно' },
+                    { value: 'positive', label: 'Положительно' },
+                  ]}
+                />
+              )}
+            />
           )}
         </Field>
       )}
@@ -573,7 +882,19 @@ export default function NewEventPage() {
 
   if (!kind) return <NoAccess who="—" />
   if (!can(kind.permission))
-    return <NoAccess who={{ 'vet:write': 'ветврачу', 'repro:write': 'зоотехнику', 'calvings:write': 'зоотехнику и оператору', 'movements:write': 'зоотехнику и оператору', 'disposal:write': 'руководителю' }[kind.permission as string] ?? 'другим ролям'} />
+    return (
+      <NoAccess
+        who={
+          {
+            'vet:write': 'ветврачу',
+            'repro:write': 'зоотехнику',
+            'calvings:write': 'зоотехнику и оператору',
+            'movements:write': 'зоотехнику и оператору',
+            'disposal:write': 'руководителю',
+          }[kind.permission as string] ?? 'другим ролям'
+        }
+      />
+    )
 
   const asOf = me.as_of_date
   const props = { initial, asOf }
@@ -582,7 +903,15 @@ export default function NewEventPage() {
   return (
     <div ref={top}>
       <PageHeader
-        eyebrow={initial ? <Link to={`/animals/${initial}`} className="hover:underline">← Паспорт</Link> : 'Внести событие'}
+        eyebrow={
+          initial ? (
+            <Link to={`/animals/${initial}`} className="hover:underline">
+              ← Паспорт
+            </Link>
+          ) : (
+            'Внести событие'
+          )
+        }
         title={kind.title}
         sub={`Дата по умолчанию — ${date(asOf)}, исполнитель — ${me.user.full_name}`}
       />
@@ -593,8 +922,14 @@ export default function NewEventPage() {
               key={k.type}
               role="tab"
               aria-selected={k.type === type}
-              onClick={() => nav(`/events/new/${k.type}${initial ? `?animal=${initial}` : ''}`, { replace: true })}
-              className={k.type === type ? 'h-9 rounded-sm bg-accent-soft px-3 text-sm font-medium text-accent tablet:h-11' : 'h-9 rounded-sm px-3 text-sm text-muted hover:bg-sunken hover:text-ink tablet:h-11'}
+              onClick={() =>
+                nav(`/events/new/${k.type}${initial ? `?animal=${initial}` : ''}`, { replace: true })
+              }
+              className={
+                k.type === type
+                  ? 'h-9 rounded-sm bg-accent-soft px-3 text-sm font-medium text-accent tablet:h-11'
+                  : 'h-9 rounded-sm px-3 text-sm text-muted hover:bg-sunken hover:text-ink tablet:h-11'
+              }
             >
               {k.short}
             </button>

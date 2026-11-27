@@ -1,47 +1,65 @@
-/* BoviID design tokens (spec tab «Дизайн»). Tailwind only references these. */
+/*
+ * BoviID design tokens v2 — «степь и орнамент».
+ * Көк (бирюза) — действие и бренд; алтын (золото) — орнамент и брендовые акценты;
+ * смысловые цвета (стельная / молоко не сдавать / внимание) не смешиваются с брендом.
+ * Contrast of every text pair checked to WCAG AA (see docs/decisions.md).
+ */
 :root {
-  /* поверхности */
-  --bg: #f6f4ef; /* тёплая бумага, фон приложения */
-  --surface: #ffffff; /* таблицы, формы, панели */
-  --surface-sunken: #efece5; /* шапки таблиц, выделенные строки */
-  --border: #dad5cb;
-  --border-strong: #b9b2a5;
+  /* поверхности: тёплый войлок и белое */
+  --bg: #f7f4ec;
+  --surface: #ffffff;
+  --surface-sunken: #f1ede3;
+  --surface-raised: #fffdf8;
+  --border: #e6dfd1;
+  --border-strong: #cfc6b4;
   /* текст */
-  --ink: #1f2421; /* зеленовато-чёрный */
-  --ink-muted: #5e645f;
-  --ink-faint: #6b706a; /* было #8A8F89 (3.0:1) — затемнено до AA, см. docs/decisions.md */
-  /* акцент: тёмно-зелёный полевой */
-  --accent: #2f5d3a;
-  --accent-hover: #264d30;
-  --accent-soft: #e3ece3;
+  --ink: #1c2420;
+  --ink-muted: #5b635d;
+  --ink-faint: #6b706a;
+  /* көк — бирюза Туркестана: действия, выбранное, ссылки */
+  --accent: #0b6e75;
+  --accent-hover: #095b61;
+  --accent-soft: #e0f0ef;
+  --accent-ink: #074a4f;
+  /* алтын — золото: орнамент, бренд, «главное число» */
+  --gold: #c9a227;
+  --gold-soft: #fbf3dc;
+  --gold-ink: #8a6a12;
   /* смысловые */
   --danger: #b3261e;
-  --danger-soft: #f7e4e1; /* молоко не сдавать, полож. тест */
+  --danger-soft: #fbe6e3; /* молоко не сдавать, полож. тест */
   --warning: #8f5b00;
-  --warning-soft: #f6ebd3; /* пробелы, разбор, просрочка */
+  --warning-soft: #f8ecd3; /* пробелы, разбор, просрочка */
   --ok: #2f6b3f;
-  --ok-soft: #e1eee2; /* стельная, отрицательно */
-  --info: #2e5a7a;
-  --info-soft: #e2ebf2; /* импорт, справка */
-  /* графики: приглушённые категории */
-  --chart-1: #2f5d3a;
-  --chart-2: #b07a1f;
-  --chart-3: #2e5a7a;
-  --chart-4: #8c4a3c;
+  --ok-soft: #e3f0e4; /* стельная, отрицательно */
+  --info: #355c9a;
+  --info-soft: #e6edf7; /* импорт, справка */
+  /* графики */
+  --chart-1: #0b6e75;
+  --chart-2: #c9a227;
+  --chart-3: #355c9a;
+  --chart-4: #a5523f;
   --chart-5: #6b6b2e;
   --chart-6: #5b4e7a;
-  /* типографика */
-  --font-sans: 'IBM Plex Sans', 'PT Root UI', system-ui, sans-serif;
+  /* типографика: Rubik — заголовки, Golos Text — текст, Plex Mono — номера */
+  --font-display: 'Rubik', 'Golos Text', system-ui, sans-serif;
+  --font-sans: 'Golos Text', 'Rubik', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  /* форма */
-  --space: 4px;
-  --radius-sm: 3px;
-  --radius: 4px;
-  --radius-lg: 6px;
-  --shadow-pop: 0 6px 20px rgba(31, 36, 33, 0.1); /* только поповеры и меню */
+  /* форма: мягкие скругления */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --shadow-card: 0 1px 2px rgba(28, 36, 32, 0.04), 0 2px 10px rgba(28, 36, 32, 0.035);
+  --shadow-lift: 0 2px 4px rgba(28, 36, 32, 0.04), 0 12px 28px rgba(28, 36, 32, 0.08);
+  --shadow-pop: 0 10px 34px rgba(28, 36, 32, 0.14), 0 2px 6px rgba(28, 36, 32, 0.06);
   --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  /* движение */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* каркас */
-  --sidebar-w: 224px;
-  --topbar-h: 56px;
-  --bottombar-h: 64px;
+  --sidebar-w: 240px;
+  --topbar-h: 64px;
+  --bottombar-h: 88px; /* floating capsule 64 + bottom inset */
 }

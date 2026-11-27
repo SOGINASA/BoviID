@@ -1018,6 +1018,36 @@ route('PATCH', '/users/:id', ({ req, params, body }) => {
   return strip(t)
 })
 route('GET', '/audit', ({ req, query }) => (need(currentUser(req), 'audit:read', 'руководителю'), paged(audit, query)))
+/** Public aggregates for the landing page (no per-animal data). */
+route('GET', '/public/overview', () => {
+  const sheets = db.import.sheets as T.ImportSheetReport[]
+  const sum = (k: 'rows' | 'accepted' | 'fixed' | 'review') => sheets.reduce((s, x) => s + x[k], 0)
+  const live = db.animals.filter((a) => a.status === 'in_herd')
+  const dates = db.events.milk_test.map((t) => t.date).sort()
+  return {
+    animals: db.animals.length,
+    in_herd: live.length,
+    lactating: live.filter((a) => db.states[a.id]?.dim != null).length,
+    sheets: sheets.length,
+    rows: sum('rows'),
+    fixed: sum('fixed'),
+    review: sum('review'),
+    accepted: sum('accepted'),
+    events: Object.values(db.events).reduce((s, l) => s + l.length, 0),
+    milk_tests: db.events.milk_test.length,
+    vet_procedures: db.events.vet_procedure.length,
+    treatments: db.events.treatment.length,
+    period_from: dates[0],
+    period_to: db.meta.as_of_date,
+    from_calving_log: db.import.new_calves_from_calving_log,
+    milk_withhold_now: live.filter((a) => db.states[a.id]?.milk_withhold).length,
+    pregnant_by_group: ['Нетели', 'Дойное 2', 'Дойное 1', 'Раздой'].map((g) => {
+      const inG = live.filter((a) => db.states[a.id]?.group === g)
+      return { group: g, total: inG.length, pregnant: inG.filter((a) => db.states[a.id]?.phys === 'pregnant').length }
+    }),
+    milk_withhold_drugs: [...new Set(db.events.treatment.filter((t) => t.milk_withdrawal_days > 0).map((t) => `${t.drug} — ${t.milk_withdrawal_days} дн.`))],
+  }
+})
 route('GET', '/health', () => ({ ok: true, mode: 'mock', as_of: asOf() }))
 
 // ------------------------------------------------------------------ plugin
