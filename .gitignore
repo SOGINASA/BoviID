@@ -1,0 +1,36 @@
+# secrets
+.env
+*.local
+
+# customer data (не коммитим исходный Excel)
+data/*
+!data/.gitkeep
+*.xlsx
+!ml/tests/fixtures/*.xlsx
+
+# ml artifacts
+ml/artifacts/*
+!ml/artifacts/.gitkeep
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# node / web
+node_modules/
+web/dist/
+
+# go
+api/bin/
+
+# os / ide
+.DS_Store
+.idea/
+.vscode/
+
+# локальный набор скиллов (отдельный репозиторий)
+Frontend-Skills-Kit/
