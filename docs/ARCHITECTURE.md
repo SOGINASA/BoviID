@@ -2,7 +2,7 @@
 
 ## Запуск и владение схемой
 
-Go 1.23 сервис использует Gin, GORM с PostgreSQL и goose для SQL-миграций. Только миграции в `api/migrations` меняют схему; `AutoMigrate` не используется. Docker Compose собирает фронтенд и API одним образом. При `RUN_MIGRATIONS=1` API применяет накопленные миграции перед открытием HTTP-порта.
+Go 1.23 сервис использует Gin, GORM с PostgreSQL и goose для SQL-миграций. Только миграции в `api/migrations` меняют схему; `AutoMigrate` не используется. Docker Compose собирает frontend и API в отдельных образах; frontend-контейнер раздаёт статические файлы и проксирует `/api/*` к API по внутренней сети Compose. При `RUN_MIGRATIONS=1` API применяет накопленные миграции перед открытием HTTP-порта.
 
 `DATABASE_URL` и `JWT_SECRET` обязательны. JWT выдаётся на 12 часов в HttpOnly cookie `boviid_sid`, проверяется по алгоритму HS256, issuer `boviid` и audience `boviid-web`. Логин и публичная проверка ограничены по частоте на экземпляр приложения. При нескольких репликах лимит нужно вынести в общий gateway или общее хранилище.
 
