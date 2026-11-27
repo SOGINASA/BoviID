@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boviid-data"
+version = "0.1.2"
+description = "Local Excel audit and data preparation for BoviID"
+requires-python = ">=3.11"
+dependencies = ["openpyxl>=3.1,<4"]
+
+[project.scripts]
+boviid-stage = "boviid_ml.importer.pipeline:main"
+boviid-milk-review = "boviid_ml.rules.legacy:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["boviid_ml*"]
