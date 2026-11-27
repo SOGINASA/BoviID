@@ -13,6 +13,7 @@ dependencies = ["openpyxl>=3.1,<4"]
 boviid-stage = "boviid_ml.importer.pipeline:main"
 boviid-milk-review = "boviid_ml.rules.legacy:main"
 boviid-attention = "boviid_ml.rules.attention_report:main"
+boviid-task-proposals = "boviid_ml.rules.task_report:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
