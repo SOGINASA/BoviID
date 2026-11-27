@@ -12,9 +12,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+      start_period: 10s
     restart: unless-stopped
 
   api:
+    image: ${BOVIID_IMAGE:-boviid:local}
     build:
       context: .
       dockerfile: api/Dockerfile
@@ -29,10 +31,20 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-20971520}
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:8080"
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
 
 volumes:
