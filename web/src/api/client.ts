@@ -18,7 +18,8 @@ type Query = Record<string, string | number | boolean | null | undefined>
 function qs(q?: Query): string {
   if (!q) return ''
   const p = new URLSearchParams()
-  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '' && v !== false) p.set(k, String(v))
+  for (const [k, v] of Object.entries(q))
+    if (v !== undefined && v !== null && v !== '' && v !== false) p.set(k, String(v))
   const s = p.toString()
   return s ? `?${s}` : ''
 }
@@ -26,13 +27,21 @@ function qs(q?: Query): string {
 let onUnauthorized: (() => void) | null = null
 export const setUnauthorizedHandler = (fn: () => void) => (onUnauthorized = fn)
 
-async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; form?: FormData } = {}): Promise<T> {
+async function request<T>(
+  method: string,
+  path: string,
+  opts: { query?: Query; body?: unknown; form?: FormData } = {},
+): Promise<T> {
   let res: Response
   try {
     res = await fetch(API_BASE + path + qs(opts.query), {
       method,
       credentials: 'same-origin',
-      headers: opts.form ? undefined : opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      headers: opts.form
+        ? undefined
+        : opts.body !== undefined
+          ? { 'Content-Type': 'application/json' }
+          : undefined,
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     })
   } catch {
@@ -43,7 +52,12 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
   if (!res.ok) {
     const e = (data ?? {}) as Partial<ApiErrorBody>
     if (res.status === 401 && path !== '/auth/login' && path !== '/auth/me') onUnauthorized?.()
-    throw new ApiError(res.status, e.code ?? 'error', e.message ?? 'Сервер не ответил. Повторите попытку.', e.details)
+    throw new ApiError(
+      res.status,
+      e.code ?? 'error',
+      e.message ?? 'Сервер не ответил. Повторите попытку.',
+      e.details,
+    )
   }
   return data as T
 }

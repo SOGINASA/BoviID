@@ -34,7 +34,20 @@ export function dateTime(iso: string | null | undefined): string {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
+const MONTHS = [
+  'январь',
+  'февраль',
+  'март',
+  'апрель',
+  'май',
+  'июнь',
+  'июль',
+  'август',
+  'сентябрь',
+  'октябрь',
+  'ноябрь',
+  'декабрь',
+]
 const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 
 /** 2026-08 → «август 2026» */
@@ -76,7 +89,8 @@ export function plural(n: number, one: string, few: string, many: string): strin
   return many
 }
 
-export const count = (n: number, one: string, few: string, many: string) => `${num(n)} ${plural(n, one, few, many)}`
+export const count = (n: number, one: string, few: string, many: string) =>
+  `${num(n)} ${plural(n, one, few, many)}`
 
 export const ROLE_TITLE: Record<Role, string> = {
   zootech: 'Зоотехник',
@@ -110,7 +124,11 @@ export const PHYS_TITLE: Record<PhysState, string> = {
   disposed: 'Выбыло',
 }
 
-export const ORIGIN_TITLE = { own: 'собственного воспроизводства', import: 'импорт', purchase: 'покупка' } as const
+export const ORIGIN_TITLE = {
+  own: 'собственного воспроизводства',
+  import: 'импорт',
+  purchase: 'покупка',
+} as const
 
 export const DISPOSAL_TITLE: Record<string, string> = {
   sale: 'Продажа',
@@ -123,7 +141,8 @@ export const DISPOSAL_TITLE: Record<string, string> = {
 export const EASE_TITLE = { easy: 'лёгкий', assisted: 'с помощью', difficult: 'тяжёлый' } as const
 
 /** «Ветжурнал, стр. 412» */
-export const sourceRef = (s: { sheet: string; row: number } | null | undefined) => (s ? `${s.sheet}, стр. ${s.row}` : null)
+export const sourceRef = (s: { sheet: string; row: number } | null | undefined) =>
+  s ? `${s.sheet}, стр. ${s.row}` : null
 
 /** Inventory number for display (no thousands separator — it is an identifier). */
 export const inv = (n: number | null | undefined) => (n == null ? 'без номера' : String(n))

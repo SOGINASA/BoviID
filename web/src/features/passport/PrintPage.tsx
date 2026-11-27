@@ -14,7 +14,9 @@ const td = 'border-b border-[#bbb] py-1 pr-3 align-top text-[10pt]'
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="avoid-break mt-5">
-      <h2 className="mb-1.5 border-b-2 border-black pb-0.5 text-[11pt] font-semibold uppercase tracking-wide">{title}</h2>
+      <h2 className="mb-1.5 border-b-2 border-black pb-0.5 text-[11pt] font-semibold uppercase tracking-wide">
+        {title}
+      </h2>
       {children}
     </section>
   )
@@ -34,7 +36,13 @@ function KV({ rows }: { rows: [string, ReactNode][] }) {
 }
 
 const who = (n: PedigreeNode | null | undefined) =>
-  n?.animal ? [n.animal.inzh ?? `инв. № ${inv(n.animal.inv)}`, n.animal.name, n.animal.breed].filter(Boolean).join(' · ') : n?.bull ? `${n.bull.name}, ${n.bull.code} (${n.bull.breed}; ${n.bull.supplier}, ${n.bull.country})` : 'нет данных'
+  n?.animal
+    ? [n.animal.inzh ?? `инв. № ${inv(n.animal.inv)}`, n.animal.name, n.animal.breed]
+        .filter(Boolean)
+        .join(' · ')
+    : n?.bull
+      ? `${n.bull.name}, ${n.bull.code} (${n.bull.breed}; ${n.bull.supplier}, ${n.bull.country})`
+      : 'нет данных'
 
 /** «Выписка из цифрового паспорта животного» — internal farm document, A4. */
 export default function PrintPage() {
@@ -48,7 +56,12 @@ export default function PrintPage() {
     if (c) document.title = `Выписка · ${inv(c.animal.inv)} ${c.animal.name ?? ''}`.trim()
   }, [c])
 
-  if (q.error) return <div className="p-6"><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>
+  if (q.error)
+    return (
+      <div className="p-6">
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      </div>
+    )
   if (!c) return <div className="p-6 text-muted">Формируем выписку…</div>
   const a = c.animal
   const leuk = c.tests.find((t) => t.code === 'leukosis' && t.result === 'positive')
@@ -56,7 +69,9 @@ export default function PrintPage() {
   return (
     <div className="bg-[#e9e6df] py-8 print:bg-white print:py-0">
       <div className="no-print mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-4 px-2">
-        <span className="text-sm text-muted">Предпросмотр · A4 · в диалоге печати можно выбрать «Сохранить как PDF»</span>
+        <span className="text-sm text-muted">
+          Предпросмотр · A4 · в диалоге печати можно выбрать «Сохранить как PDF»
+        </span>
         <div className="flex gap-2">
           {!c.public_token && (
             <Button pending={issue.isPending} onClick={() => issue.mutate()}>
@@ -72,8 +87,12 @@ export default function PrintPage() {
       <article className="mx-auto min-h-[297mm] w-[210mm] max-w-full bg-white px-[14mm] py-[12mm] font-sans text-black shadow-pop print:min-h-0 print:w-auto print:p-0 print:shadow-none">
         <header className="flex items-start justify-between gap-6 border-b-2 border-black pb-3">
           <div>
-            <div className="text-[9pt] uppercase tracking-wide">ТОО «Якорь-СК» · Северо-Казахстанская область</div>
-            <h1 className="mt-1 text-[16pt] font-semibold leading-tight">Выписка из цифрового паспорта животного</h1>
+            <div className="text-[9pt] uppercase tracking-wide">
+              ТОО «Якорь-СК» · Северо-Казахстанская область
+            </div>
+            <h1 className="mt-1 text-[16pt] font-semibold leading-tight">
+              Выписка из цифрового паспорта животного
+            </h1>
             <div className="mt-1 text-[10pt]">
               Сформирована {dateTime(c.generated_at)} · данные на {date(me.as_of_date)}
             </div>
@@ -89,20 +108,35 @@ export default function PrintPage() {
         {(leuk || a.state.milk_withhold) && (
           <div className="mt-3 border-2 border-black px-3 py-1.5 text-[10pt] font-semibold">
             {leuk && <div>ВНИМАНИЕ: лейкоз — положительный результат ({date(leuk.date)})</div>}
-            {a.state.milk_withhold && <div>Молоко не сдавать до {date(a.state.milk_withhold.until)} ({a.state.milk_withhold.drug})</div>}
+            {a.state.milk_withhold && (
+              <div>
+                Молоко не сдавать до {date(a.state.milk_withhold.until)} ({a.state.milk_withhold.drug})
+              </div>
+            )}
           </div>
         )}
 
         <Block title="Идентификация">
           <KV
             rows={[
-              ['Инвентарный номер', <span className="font-mono text-[12pt] font-semibold">{inv(a.inv)}</span>],
+              [
+                'Инвентарный номер',
+                <span className="font-mono text-[12pt] font-semibold">{inv(a.inv)}</span>,
+              ],
               ['ИНЖ', <span className="font-mono">{a.inzh ?? 'не присвоен'}</span>],
               ['Кличка', a.name],
               ['Пол', sexTitle(a.sex, a.state.lactation_no > 0)],
               ['Порода', a.breed],
-              ['Дата рождения', a.birth_date ? `${date(a.birth_date)} (${age(a.birth_date, me.as_of_date)})` : '—'],
-              ['Происхождение', a.origin === 'own' ? ORIGIN_TITLE.own : `${a.origin === 'import' ? 'импорт' : 'покупка'}${a.origin_country ? `, ${a.origin_country}` : ''}${a.foreign_id ? ` · ${a.foreign_id}` : ''}`],
+              [
+                'Дата рождения',
+                a.birth_date ? `${date(a.birth_date)} (${age(a.birth_date, me.as_of_date)})` : '—',
+              ],
+              [
+                'Происхождение',
+                a.origin === 'own'
+                  ? ORIGIN_TITLE.own
+                  : `${a.origin === 'import' ? 'импорт' : 'покупка'}${a.origin_country ? `, ${a.origin_country}` : ''}${a.foreign_id ? ` · ${a.foreign_id}` : ''}`,
+              ],
               ['Статус', `${STATUS_TITLE[a.status]}${a.state.group ? `, группа «${a.state.group}»` : ''}`],
             ]}
           />
@@ -122,49 +156,117 @@ export default function PrintPage() {
         <Block title="Исследования">
           {c.tests.length ? (
             <table className="w-full border-collapse">
-              <thead><tr><th className={th}>Дата</th><th className={th}>Исследование</th><th className={th}>Метод</th><th className={th}>Результат</th></tr></thead>
+              <thead>
+                <tr>
+                  <th className={th}>Дата</th>
+                  <th className={th}>Исследование</th>
+                  <th className={th}>Метод</th>
+                  <th className={th}>Результат</th>
+                </tr>
+              </thead>
               <tbody>
                 {c.tests.slice(0, 12).map((t) => (
-                  <tr key={t.id}><td className={td}>{date(t.date)}</td><td className={td}>{t.procedure}</td><td className={td}>{t.product}</td><td className={`${td} ${t.result === 'positive' ? 'font-bold' : ''}`}>{t.result === 'positive' ? 'ПОЛОЖИТЕЛЬНО' : t.result === 'negative' ? 'отрицательно' : '—'}</td></tr>
+                  <tr key={t.id}>
+                    <td className={td}>{date(t.date)}</td>
+                    <td className={td}>{t.procedure}</td>
+                    <td className={td}>{t.product}</td>
+                    <td className={`${td} ${t.result === 'positive' ? 'font-bold' : ''}`}>
+                      {t.result === 'positive'
+                        ? 'ПОЛОЖИТЕЛЬНО'
+                        : t.result === 'negative'
+                          ? 'отрицательно'
+                          : '—'}
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
-          ) : <p className="text-[10pt]">Исследований не зарегистрировано.</p>}
+          ) : (
+            <p className="text-[10pt]">Исследований не зарегистрировано.</p>
+          )}
         </Block>
 
         <Block title="Вакцинации">
           {c.vaccinations.length ? (
             <table className="w-full border-collapse">
-              <thead><tr><th className={th}>Дата</th><th className={th}>Вакцинация</th><th className={th}>Препарат</th><th className={th}>Серия</th></tr></thead>
+              <thead>
+                <tr>
+                  <th className={th}>Дата</th>
+                  <th className={th}>Вакцинация</th>
+                  <th className={th}>Препарат</th>
+                  <th className={th}>Серия</th>
+                </tr>
+              </thead>
               <tbody>
                 {c.vaccinations.slice(0, 12).map((t) => (
-                  <tr key={t.id}><td className={td}>{date(t.date)}</td><td className={td}>{t.procedure}</td><td className={td}>{t.product}</td><td className={`${td} font-mono`}>{t.batch_no ?? '—'}</td></tr>
+                  <tr key={t.id}>
+                    <td className={td}>{date(t.date)}</td>
+                    <td className={td}>{t.procedure}</td>
+                    <td className={td}>{t.product}</td>
+                    <td className={`${td} font-mono`}>{t.batch_no ?? '—'}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
-          ) : <p className="text-[10pt]">Вакцинаций не зарегистрировано.</p>}
+          ) : (
+            <p className="text-[10pt]">Вакцинаций не зарегистрировано.</p>
+          )}
         </Block>
 
         <Block title="Заболевания за 12 месяцев">
           {c.diseases_12m.length ? (
             <table className="w-full border-collapse">
-              <thead><tr><th className={th}>Дата</th><th className={th}>Диагноз</th><th className={th}>Лечение</th><th className={th}>Ветврач</th></tr></thead>
+              <thead>
+                <tr>
+                  <th className={th}>Дата</th>
+                  <th className={th}>Диагноз</th>
+                  <th className={th}>Лечение</th>
+                  <th className={th}>Ветврач</th>
+                </tr>
+              </thead>
               <tbody>
                 {c.diseases_12m.map((t) => (
-                  <tr key={t.id}><td className={td}>{date(t.date)}</td><td className={td}>{t.diagnosis_raw}</td><td className={td}>{t.drug}{t.course_days ? `, ${t.course_days} дн.` : ''}</td><td className={td}>{t.vet ?? '—'}</td></tr>
+                  <tr key={t.id}>
+                    <td className={td}>{date(t.date)}</td>
+                    <td className={td}>{t.diagnosis_raw}</td>
+                    <td className={td}>
+                      {t.drug}
+                      {t.course_days ? `, ${t.course_days} дн.` : ''}
+                    </td>
+                    <td className={td}>{t.vet ?? '—'}</td>
+                  </tr>
                 ))}
               </tbody>
             </table>
-          ) : <p className="text-[10pt]">Заболеваний не зарегистрировано.</p>}
+          ) : (
+            <p className="text-[10pt]">Заболеваний не зарегистрировано.</p>
+          )}
         </Block>
 
         {c.calvings.length > 0 && (
           <Block title="Отёлы">
             <table className="w-full border-collapse">
-              <thead><tr><th className={th}>Дата</th><th className={th}>Лактация</th><th className={th}>Ход</th><th className={th}>Телёнок</th></tr></thead>
+              <thead>
+                <tr>
+                  <th className={th}>Дата</th>
+                  <th className={th}>Лактация</th>
+                  <th className={th}>Ход</th>
+                  <th className={th}>Телёнок</th>
+                </tr>
+              </thead>
               <tbody>
                 {c.calvings.map((k) => (
-                  <tr key={k.id}><td className={td}>{date(k.date)}</td><td className={td}>{k.lactation_no}</td><td className={td}>{EASE_TITLE[k.ease]}</td><td className={td}>{k.calves[0]?.alive ? `${k.calves[0].sex === 'female' ? 'тёлочка' : 'бычок'}${k.calves[0].weight_kg ? `, ${num(k.calves[0].weight_kg)} кг` : ''}` : 'не выжил'}{k.twins ? ' · двойня' : ''}</td></tr>
+                  <tr key={k.id}>
+                    <td className={td}>{date(k.date)}</td>
+                    <td className={td}>{k.lactation_no}</td>
+                    <td className={td}>{EASE_TITLE[k.ease]}</td>
+                    <td className={td}>
+                      {k.calves[0]?.alive
+                        ? `${k.calves[0].sex === 'female' ? 'тёлочка' : 'бычок'}${k.calves[0].weight_kg ? `, ${num(k.calves[0].weight_kg)} кг` : ''}`
+                        : 'не выжил'}
+                      {k.twins ? ' · двойня' : ''}
+                    </td>
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -175,8 +277,14 @@ export default function PrintPage() {
           <KV
             rows={[
               ['Лактаций', num(c.productivity.lactations)],
-              ['Удой за 305 дн., средний', c.productivity.avg_305 != null ? `${num(c.productivity.avg_305)} кг` : '—'],
-              ['Удой за 305 дн., последняя', c.productivity.last_305 != null ? `${num(c.productivity.last_305)} кг` : '—'],
+              [
+                'Удой за 305 дн., средний',
+                c.productivity.avg_305 != null ? `${num(c.productivity.avg_305)} кг` : '—',
+              ],
+              [
+                'Удой за 305 дн., последняя',
+                c.productivity.last_305 != null ? `${num(c.productivity.last_305)} кг` : '—',
+              ],
             ]}
           />
         </Block>
@@ -185,7 +293,8 @@ export default function PrintPage() {
           <div>Ветврач ______________________</div>
           <div>Подпись ______________________</div>
           <p className="col-span-2 text-[8pt] text-[#444]">
-            Внутренняя справка комплекса, сформирована по данным цифрового паспорта BoviID. Не является ветеринарным сопроводительным документом.
+            Внутренняя справка комплекса, сформирована по данным цифрового паспорта BoviID. Не является
+            ветеринарным сопроводительным документом.
           </p>
         </footer>
       </article>

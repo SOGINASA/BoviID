@@ -26,7 +26,7 @@ export function GlobalSearch() {
         ref={ref}
         value={value}
         onlyInHerd={false}
-        placeholder="Поиск: инв. №, ИНЖ, кличка"
+        placeholder="Инв. №, ИНЖ или кличка"
         onChange={(h) => {
           if (!h) return setValue(null)
           setValue(null)

@@ -15,7 +15,7 @@ import { monthLong, monthShort, num } from '@/lib/format'
 const AXIS = { fontSize: 12, fill: 'var(--ink-muted)', fontFamily: 'var(--font-sans)' }
 
 function TipBox({ children }: { children: React.ReactNode }) {
-  return <div className="rounded border border-border bg-surface px-3 py-2 text-sm shadow-pop">{children}</div>
+  return <div className="card px-3 py-2 text-sm shadow-pop">{children}</div>
 }
 
 function MilkTip({ active, payload }: TooltipProps<number, string>) {
@@ -37,10 +37,38 @@ export function MonthlyMilkChart({ data }: { data: { month: string; avg_kg: numb
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 12, right: 16, bottom: 0, left: -8 }}>
           <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
-          <XAxis dataKey="month" tickFormatter={monthShort} tick={AXIS} tickLine={false} axisLine={{ stroke: 'var(--border-strong)' }} interval="preserveStartEnd" minTickGap={24} />
-          <YAxis tick={AXIS} tickLine={false} axisLine={false} width={44} domain={[(min: number) => Math.floor((min - 1) / 5) * 5, (max: number) => Math.ceil((max + 1) / 5) * 5]} allowDecimals={false} tickCount={5} tickFormatter={(v: number) => num(v)} />
+          <XAxis
+            dataKey="month"
+            tickFormatter={monthShort}
+            tick={AXIS}
+            tickLine={false}
+            axisLine={{ stroke: 'var(--border-strong)' }}
+            interval="preserveStartEnd"
+            minTickGap={24}
+          />
+          <YAxis
+            tick={AXIS}
+            tickLine={false}
+            axisLine={false}
+            width={44}
+            domain={[
+              (min: number) => Math.floor((min - 1) / 5) * 5,
+              (max: number) => Math.ceil((max + 1) / 5) * 5,
+            ]}
+            allowDecimals={false}
+            tickCount={5}
+            tickFormatter={(v: number) => num(v)}
+          />
           <Tooltip content={<MilkTip />} cursor={{ stroke: 'var(--border-strong)', strokeWidth: 1 }} />
-          <Line type="monotone" dataKey="avg_kg" stroke="var(--accent)" strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+          <Line
+            type="monotone"
+            dataKey="avg_kg"
+            stroke="var(--accent)"
+            strokeWidth={2}
+            dot={false}
+            activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -62,11 +90,28 @@ function ReasonTip({ active, payload }: TooltipProps<number, string>) {
 export function DisposalReasonsChart({ data }: { data: { reason: string; count: number }[] }) {
   const rows = data.slice(0, 10)
   return (
-    <div className="w-full" style={{ height: Math.max(120, rows.length * 30 + 16) }} role="img" aria-label="Причины выбытия за 12 месяцев">
+    <div
+      className="w-full"
+      style={{ height: Math.max(120, rows.length * 30 + 16) }}
+      role="img"
+      aria-label="Причины выбытия за 12 месяцев"
+    >
       <ResponsiveContainer>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 40, bottom: 4, left: 0 }} barCategoryGap={8}>
+        <BarChart
+          data={rows}
+          layout="vertical"
+          margin={{ top: 4, right: 40, bottom: 4, left: 0 }}
+          barCategoryGap={8}
+        >
           <XAxis type="number" hide />
-          <YAxis type="category" dataKey="reason" width={240} tick={{ ...AXIS, fill: 'var(--ink)', fontSize: 13 }} tickLine={false} axisLine={false} />
+          <YAxis
+            type="category"
+            dataKey="reason"
+            width={240}
+            tick={{ ...AXIS, fill: 'var(--ink)', fontSize: 13 }}
+            tickLine={false}
+            axisLine={false}
+          />
           <Tooltip content={<ReasonTip />} cursor={{ fill: 'var(--surface-sunken)' }} />
           <Bar
             dataKey="count"

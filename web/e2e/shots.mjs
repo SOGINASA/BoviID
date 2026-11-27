@@ -20,16 +20,24 @@ for (const w of widths) {
   for (const p of pages) {
     if (p === 'login') {
       await page.goto(BASE + '/login')
-      await page.waitForSelector('text=Демо-доступ для жюри')
+      await page.waitForSelector('text=Демо-доступ в один клик')
       await page.waitForTimeout(600)
       await page.screenshot({ path: `${out}/${w}-login.png`, fullPage: true })
       await page.getByRole('button', { name: new RegExp(`Войти как ${{ zootech: 'зоотехник', vet: 'ветврач', operator: 'оператор', manager: 'руководитель' }[role]}`) }).click()
-      await page.waitForURL(BASE + '/')
+      await page.waitForURL(BASE + '/today')
       continue
     }
     await page.goto(BASE + p)
     await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(500)
+    // trigger scroll-reveal sections, then return to top
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 300) {
+        window.scrollTo(0, y)
+        await new Promise((r) => setTimeout(r, 140))
+      }
+      window.scrollTo(0, 0)
+    })
+    await page.waitForTimeout(1600)
     const name = p.replace(/[/?=&]+/g, '_').replace(/^_/, '') || 'today'
     await page.screenshot({ path: `${out}/${w}-${name}.png`, fullPage: process.env.FULL !== '0' })
   }

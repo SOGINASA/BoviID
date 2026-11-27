@@ -9,9 +9,9 @@ export function MovementsTab({ id }: { id: string }) {
   const { me } = useAuth()
   if (q.isPending) return <Skeleton className="h-64 w-full" />
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
-  if (!q.data.length) return <Empty className="rounded border border-border bg-surface">Перемещений не было</Empty>
+  if (!q.data.length) return <Empty className="card">Перемещений не было</Empty>
   return (
-    <div className="rounded border border-border bg-surface">
+    <div className="card">
       <Table>
         <THead sticky={false}>
           <tr>
@@ -29,14 +29,22 @@ export function MovementsTab({ id }: { id: string }) {
             return (
               <Tr key={m.id}>
                 <Td>{date(m.date)}</Td>
-                <Td className="text-muted">{m.from_group ?? (m.reason === 'рождение' ? 'рождение' : 'поступление')}</Td>
+                <Td className="text-muted">
+                  {m.from_group ?? (m.reason === 'рождение' ? 'рождение' : 'поступление')}
+                </Td>
                 <Td className="font-medium">
                   {m.to_group ?? '—'}
-                  {m.inferred && <div className="text-xs font-normal text-warning">«Куда» пусто в журнале — взята группа до Госпиталя</div>}
+                  {m.inferred && (
+                    <div className="text-xs font-normal text-warning">
+                      «Куда» пусто в журнале — взята группа до Госпиталя
+                    </div>
+                  )}
                 </Td>
                 <Td numeric>{num(daysBetween(m.date, next))}</Td>
                 <Td className="text-muted">{m.reason ?? '—'}</Td>
-                <Td><SourceNote>{sourceRef(m.source) ?? 'внесено в BoviID'}</SourceNote></Td>
+                <Td>
+                  <SourceNote>{sourceRef(m.source) ?? 'внесено в BoviID'}</SourceNote>
+                </Td>
               </Tr>
             )
           })}

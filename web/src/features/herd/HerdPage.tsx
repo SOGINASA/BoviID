@@ -1,14 +1,21 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { ArrowUpRight, Beef, Droplets, FileWarning, Milk, type LucideIcon } from 'lucide-react'
+import { useCountUp } from '@/lib/motion'
 import { useHerdSummary } from '@/api/queries'
 import type { HerdGroupRow } from '@/api/types'
 import { ErrorState, PageHeader, Section, Skeleton } from '@/ui/States'
 import { ShareBar, Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { Flag } from '@/ui/Tag'
 import { cn } from '@/lib/cn'
-import { count, date, kg, monthLong, num } from '@/lib/format'
+import { count, date, monthLong, num } from '@/lib/format'
 import { DisposalReasonsChart, MonthlyMilkChart } from './charts'
 
-type Col = { key: keyof HerdGroupRow; title: string; filter: string; tone: 'accent' | 'ok' | 'warning' | 'danger' }
+type Col = {
+  key: keyof HerdGroupRow
+  title: string
+  filter: string
+  tone: 'accent' | 'ok' | 'warning' | 'danger'
+}
 const COLS: Col[] = [
   { key: 'pregnant', title: 'Стельные', filter: 'phys=pregnant', tone: 'ok' },
   { key: 'open', title: 'Яловые', filter: 'phys=open', tone: 'accent' },
@@ -17,24 +24,66 @@ const COLS: Col[] = [
   { key: 'with_gaps', title: 'Пробелы', filter: 'gaps=1', tone: 'warning' },
 ]
 
-function Stat({ label, value, to, sub }: { label: string; value: React.ReactNode; to?: string; sub?: React.ReactNode }) {
+function Stat({
+  label,
+  value,
+  to,
+  sub,
+  icon: Icon,
+  tone = 'accent',
+  i,
+}: {
+  label: string
+  value: React.ReactNode
+  to?: string
+  sub?: React.ReactNode
+  icon: LucideIcon
+  tone?: 'accent' | 'gold' | 'ok' | 'warning'
+  i: number
+}) {
+  const chip = {
+    accent: 'bg-accent-soft text-accent',
+    gold: 'bg-gold-soft text-gold-ink',
+    ok: 'bg-ok-soft text-ok',
+    warning: 'bg-warning-soft text-warning',
+  }[tone]
   const body = (
     <>
-      <div className="text-2xl font-semibold leading-8">{value}</div>
+      <div className="flex items-start justify-between gap-3">
+        <span className={cn('grid h-10 w-10 place-items-center rounded-lg', chip)}>
+          <Icon size={20} aria-hidden />
+        </span>
+        {to && (
+          <ArrowUpRight
+            size={18}
+            className="text-faint transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+            aria-hidden
+          />
+        )}
+      </div>
+      <div className="mt-4 font-display text-3xl font-semibold leading-9 tracking-tight">{value}</div>
       <div className="mt-1 text-sm text-muted">{label}</div>
       {sub && <div className="text-xs text-faint">{sub}</div>}
     </>
   )
-  return (
-    <div className="min-w-0 px-5 py-4 first:pl-0 tablet:px-4 tablet:first:pl-4">
-      {to ? (
-        <Link to={to} className="block rounded-sm hover:[&>div:first-child]:text-accent">
-          {body}
-        </Link>
-      ) : (
-        body
-      )}
+  const cls = 'card enter group block min-w-0 p-5'
+  return to ? (
+    <Link to={to} className={cn(cls, 'card-hover')} style={{ '--i': i } as React.CSSProperties}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls} style={{ '--i': i } as React.CSSProperties}>
+      {body}
     </div>
+  )
+}
+
+function CountNum({ value, digits = 0 }: { value: number | null; digits?: number }) {
+  const { n, ref } = useCountUp(value == null ? null : value * 10 ** digits, 900)
+  return (
+    <span ref={ref as React.RefObject<HTMLSpanElement>}>
+      {value == null ? '—' : num(n / 10 ** digits, digits)}
+    </span>
   )
 }
 
@@ -47,39 +96,78 @@ export default function HerdPage() {
     <>
       <PageHeader
         title="Картина стада"
-        sub={d ? `Состояние на ${date(d.as_of)}. Клик по числу открывает список животных.` : 'Состояние стада на дату данных'}
+        sub={
+          d
+            ? `Состояние на ${date(d.as_of)}. Клик по числу открывает список животных.`
+            : 'Состояние стада на дату данных'
+        }
       />
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.isPending && <Skeleton className="h-[480px] w-full" />}
       {d && (
         <div className="space-y-6">
-          <div className="grid grid-cols-4 divide-x divide-border border-y border-border tablet:grid-cols-2 tablet:divide-x-0 tablet:[&>*]:border-b tablet:[&>*]:border-border">
-            <Stat label="голов в стаде" value={num(d.totals.in_herd)} to="/animals" />
-            <Stat label="дойных коров" value={num(d.totals.lactating)} />
+          <div className="grid grid-cols-4 gap-4 tablet:grid-cols-2 phone:gap-3">
             <Stat
-              label="средний удой, контрольная дойка"
-              value={kg(d.totals.avg_milk_last_test)}
+              i={0}
+              icon={Beef}
+              label="голов в стаде"
+              value={<CountNum value={d.totals.in_herd} />}
+              to="/animals"
+            />
+            <Stat
+              i={1}
+              icon={Milk}
+              tone="ok"
+              label="дойных коров"
+              value={<CountNum value={d.totals.lactating} />}
+            />
+            <Stat
+              i={2}
+              icon={Droplets}
+              tone="gold"
+              label="средний удой, кг · контрольная дойка"
+              value={<CountNum value={d.totals.avg_milk_last_test} digits={1} />}
               sub={d.totals.last_test_month ? monthLong(d.totals.last_test_month) : null}
             />
-            <Stat label="с неполной историей" value={num(d.totals.with_gaps)} to="/herd/gaps" />
+            <Stat
+              i={3}
+              icon={FileWarning}
+              tone="warning"
+              label="с неполной историей"
+              value={<CountNum value={d.totals.with_gaps} />}
+              to="/herd/gaps"
+            />
           </div>
 
           {(d.totals.alarms > 0 || d.totals.milk_withhold > 0) && (
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-base">
+            <div className="flex flex-wrap gap-2 text-base">
               {d.totals.milk_withhold > 0 && (
-                <Link to="/animals?milk_withhold=1" className="hover:underline">
-                  <Flag tone="danger">Молоко не сдавать: {count(d.totals.milk_withhold, 'корова', 'коровы', 'коров')}</Flag>
+                <Link
+                  to="/animals?milk_withhold=1"
+                  className="rounded-full border border-[#f1c9c4] bg-danger-soft px-3.5 py-1.5 transition-transform hover:-translate-y-0.5"
+                >
+                  <Flag tone="danger">
+                    Молоко не сдавать: {count(d.totals.milk_withhold, 'корова', 'коровы', 'коров')}
+                  </Flag>
                 </Link>
               )}
               {d.totals.alarms > 0 && (
-                <Link to="/animals?alarm=1" className="hover:underline">
-                  <Flag tone="danger">Лейкоз, положительный результат: {count(d.totals.alarms, 'голова', 'головы', 'голов')}</Flag>
+                <Link
+                  to="/animals?alarm=1"
+                  className="rounded-full border border-[#f1c9c4] bg-danger-soft px-3.5 py-1.5 transition-transform hover:-translate-y-0.5"
+                >
+                  <Flag tone="danger">
+                    Лейкоз, положительный результат: {count(d.totals.alarms, 'голова', 'головы', 'голов')}
+                  </Flag>
                 </Link>
               )}
             </div>
           )}
 
-          <Section title="Группы и состояние" aside={<span className="text-sm text-muted">в производственном порядке</span>}>
+          <Section
+            title="Группы и состояние"
+            aside={<span className="text-sm text-muted">в производственном порядке</span>}
+          >
             <Table>
               <THead>
                 <tr>
@@ -111,7 +199,11 @@ export default function HerdPage() {
                             <button
                               type="button"
                               onClick={() => nav(`/animals?group=${encodeURIComponent(g.name)}&${c.filter}`)}
-                              className={cn('block w-full rounded-sm text-right hover:underline', c.key === 'with_gaps' && 'text-warning', c.key === 'on_treatment' && 'text-danger')}
+                              className={cn(
+                                'block w-full rounded-sm text-right hover:underline',
+                                c.key === 'with_gaps' && 'text-warning',
+                                c.key === 'on_treatment' && 'text-danger',
+                              )}
                               aria-label={`${g.name}: ${c.title.toLowerCase()} — ${v}`}
                             >
                               {num(v)}
@@ -141,14 +233,24 @@ export default function HerdPage() {
           </Section>
 
           <div className="grid grid-cols-2 gap-6 tablet:grid-cols-1">
-            <Section title="Средний удой на корову по месяцам" aside={<span className="text-sm text-muted">кг, контрольные дойки</span>}>
+            <Section
+              title="Средний удой на корову по месяцам"
+              aside={<span className="text-sm text-muted">кг, контрольные дойки</span>}
+            >
               <div className="px-2 pb-2 pt-3">
                 <MonthlyMilkChart data={d.monthly_milk} />
               </div>
             </Section>
-            <Section title="Причины выбытия за 12 месяцев" aside={<span className="text-sm text-muted">без продажи бычков и племмолодняка</span>}>
+            <Section
+              title="Причины выбытия за 12 месяцев"
+              aside={<span className="text-sm text-muted">без продажи бычков и племмолодняка</span>}
+            >
               <div className="px-4 py-3">
-                {d.disposal_reasons.length ? <DisposalReasonsChart data={d.disposal_reasons} /> : <p className="text-muted">За 12 месяцев выбраковки не было</p>}
+                {d.disposal_reasons.length ? (
+                  <DisposalReasonsChart data={d.disposal_reasons} />
+                ) : (
+                  <p className="text-muted">За 12 месяцев выбраковки не было</p>
+                )}
               </div>
             </Section>
           </div>

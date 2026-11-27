@@ -30,7 +30,11 @@ const TYPES: { type: EventType; label: string; icon: LucideIcon; perm?: 'repro:r
   { type: 'milk_test', label: 'Контрольные дойки', icon: Droplets },
   { type: 'disposal', label: 'Выбытие', icon: LogOut },
 ]
-const ICON: Partial<Record<EventType, LucideIcon>> = { birth: Baby, arrival: Truck, ...Object.fromEntries(TYPES.map((t) => [t.type, t.icon])) }
+const ICON: Partial<Record<EventType, LucideIcon>> = {
+  birth: Baby,
+  arrival: Truck,
+  ...Object.fromEntries(TYPES.map((t) => [t.type, t.icon])),
+}
 
 function Row({ e }: { e: TimelineEvent }) {
   const Icon = ICON[e.type] ?? MoveRight
@@ -43,17 +47,31 @@ function Row({ e }: { e: TimelineEvent }) {
         {e.title}
       </span>
       <span className="min-w-0 tablet:col-start-2">
-        <span className={cn(e.tone === 'danger' && 'text-danger', e.tone === 'warning' && 'text-warning', e.tone === 'ok' && 'text-ok')}>{e.summary}</span>
+        <span
+          className={cn(
+            e.tone === 'danger' && 'text-danger',
+            e.tone === 'warning' && 'text-warning',
+            e.tone === 'ok' && 'text-ok',
+          )}
+        >
+          {e.summary}
+        </span>
         {(src || e.match === 'inferred' || e.match === 'manual') && (
           <span className="mt-0.5 flex flex-wrap gap-x-3">
-            {e.match === 'manual' ? <SourceNote>внесено в BoviID</SourceNote> : src && <SourceNote>{src}</SourceNote>}
-            {e.match === 'inferred' && <SourceNote className="text-warning">{e.type === 'treatment' ? 'привязано по кличке' : 'восстановлено при импорте'}</SourceNote>}
+            {e.match === 'manual' ? (
+              <SourceNote>внесено в BoviID</SourceNote>
+            ) : (
+              src && <SourceNote>{src}</SourceNote>
+            )}
+            {e.match === 'inferred' && (
+              <SourceNote className="text-warning">
+                {e.type === 'treatment' ? 'привязано по кличке' : 'восстановлено при импорте'}
+              </SourceNote>
+            )}
           </span>
         )}
       </span>
-      <span className="text-right text-sm text-muted tablet:col-start-2 tablet:text-left">
-        {e.actor}
-      </span>
+      <span className="text-right text-sm text-muted tablet:col-start-2 tablet:text-left">{e.actor}</span>
     </li>
   )
 }
@@ -61,7 +79,9 @@ function Row({ e }: { e: TimelineEvent }) {
 export function TimelineTab({ id }: { id: string }) {
   const { can } = useAuth()
   const available = TYPES.filter((t) => !t.perm || can(t.perm))
-  const [on, setOn] = useState<Set<EventType>>(() => new Set(available.filter((t) => t.type !== 'milk_test').map((t) => t.type)))
+  const [on, setOn] = useState<Set<EventType>>(
+    () => new Set(available.filter((t) => t.type !== 'milk_test').map((t) => t.type)),
+  )
   const q = useTimeline(id)
   const shown = (q.data ?? []).filter((e) => e.type === 'birth' || e.type === 'arrival' || on.has(e.type))
 
@@ -89,21 +109,21 @@ export function TimelineTab({ id }: { id: string }) {
         ))}
       </fieldset>
       {q.isPending && (
-        <div className="space-y-3 rounded border border-border bg-surface p-4">
+        <div className="space-y-3 card p-4">
           {Array.from({ length: 8 }, (_, i) => (
             <Skeleton key={i} className="h-3" />
           ))}
         </div>
       )}
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
-      {q.data && !shown.length && <Empty className="rounded border border-border bg-surface">Нет событий выбранных типов</Empty>}
+      {q.data && !shown.length && <Empty className="card">Нет событий выбранных типов</Empty>}
       <div className="space-y-5">
         {[...years.entries()].map(([y, list]) => (
           <section key={y} aria-label={`${y} год`}>
             <h3 className="mb-2 flex items-baseline gap-2 text-lg">
               {y} <span className="text-sm font-normal text-faint">{list.length}</span>
             </h3>
-            <ol className="rounded border border-border bg-surface">
+            <ol className="card">
               {list.map((e) => (
                 <Row key={e.id} e={e} />
               ))}

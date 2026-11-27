@@ -1,12 +1,27 @@
 import type { ReactNode } from 'react'
 import { ApiError } from '@/api/client'
 import { Button } from './Button'
+import { Horn } from './brand'
 import { cn } from '@/lib/cn'
 
-/** Empty: one line explaining what the emptiness means + optional action. */
-export function Empty({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
+/** Empty: one line explaining what the emptiness means + optional action, with a quiet horn. */
+export function Empty({
+  children,
+  action,
+  className,
+}: {
+  children: ReactNode
+  action?: ReactNode
+  className?: string
+}) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-4 text-base text-muted', className)}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-6 text-md text-muted enter-fade',
+        className,
+      )}
+    >
+      <Horn className="h-4 w-8 shrink-0 text-gold" strokeWidth={3.4} />
       <span>{children}</span>
       {action}
     </div>
@@ -14,13 +29,24 @@ export function Empty({ children, action, className }: { children: ReactNode; ac
 }
 
 /** Error: what happened in plain words + «Повторить». No stack traces. */
-export function ErrorState({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
-  const msg =
-    error instanceof ApiError
-      ? error.message
-      : 'Не удалось загрузить данные.'
+export function ErrorState({
+  error,
+  onRetry,
+  className,
+}: {
+  error: unknown
+  onRetry?: () => void
+  className?: string
+}) {
+  const msg = error instanceof ApiError ? error.message : 'Не удалось загрузить данные.'
   return (
-    <div role="alert" className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 border-l-[3px] border-danger bg-danger-soft px-4 py-3', className)}>
+    <div
+      role="alert"
+      className={cn(
+        'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[#f1c9c4] bg-danger-soft px-4 py-3 enter-fade',
+        className,
+      )}
+    >
       <span className="text-ink">{msg}</span>
       {onRetry && (
         <Button size="sm" onClick={onRetry}>
@@ -33,8 +59,9 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
 
 export function NoAccess({ who }: { who: string }) {
   return (
-    <div className="px-1 py-10">
-      <h1 className="text-xl">Нет доступа</h1>
+    <div className="card mx-auto mt-10 max-w-md p-8 text-center page-enter">
+      <Horn className="mx-auto h-6 w-12 text-gold" />
+      <h1 className="mt-4 text-xl">Нет доступа</h1>
       <p className="mt-2 text-muted">Этот раздел доступен {who}.</p>
     </div>
   )
@@ -45,24 +72,48 @@ export function Skeleton({ className }: { className?: string }) {
 }
 
 /** Page header: one dominant title, quiet supporting line, actions on the right. */
-export function PageHeader({ title, sub, actions, eyebrow }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
+export function PageHeader({
+  title,
+  sub,
+  actions,
+  eyebrow,
+}: {
+  title: ReactNode
+  sub?: ReactNode
+  actions?: ReactNode
+  eyebrow?: ReactNode
+}) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 phone:mb-5">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-sm text-muted">{eyebrow}</div>}
-        <h1 className="text-2xl">{title}</h1>
-        {sub && <p className="mt-1 text-base text-muted">{sub}</p>}
+        {eyebrow && <div className="mb-1.5 text-sm text-muted">{eyebrow}</div>}
+        <h1 className="text-3xl phone:text-2xl">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-[72ch] text-md text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   )
 }
 
-/** Section with a hairline header row. */
-export function Section({ title, aside, children, className, id }: { title: ReactNode; aside?: ReactNode; children: ReactNode; className?: string; id?: string }) {
+/** Card section with a header row. */
+export function Section({
+  title,
+  aside,
+  children,
+  className,
+  id,
+  style,
+}: {
+  title: ReactNode
+  aside?: ReactNode
+  children: ReactNode
+  className?: string
+  id?: string
+  style?: React.CSSProperties
+}) {
   return (
-    <section id={id} className={cn('rounded border border-border bg-surface', className)}>
-      <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2">
+    <section id={id} style={style} className={cn('card overflow-hidden', className)}>
+      <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-3">
         <h2 className="text-lg">{title}</h2>
         {aside}
       </div>

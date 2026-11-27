@@ -35,14 +35,29 @@ export function HealthTab({ id }: { id: string }) {
                   <Td>{t.diagnosis_raw}</Td>
                   <Td>
                     {t.drug}
-                    {(t.dose || t.route) && <div className="text-xs text-muted">{[t.dose, t.route].filter(Boolean).join(', ')}</div>}
+                    {(t.dose || t.route) && (
+                      <div className="text-xs text-muted">{[t.dose, t.route].filter(Boolean).join(', ')}</div>
+                    )}
                   </Td>
                   <Td numeric>{t.course_days ? `${t.course_days} дн.` : '—'}</Td>
-                  <Td>{t.milk_withdrawal_days ? <span>{date(t.milk_ok_from)} <span className="text-xs text-muted">ожидание {t.milk_withdrawal_days} дн.</span></span> : <span className="text-faint">без ограничений</span>}</Td>
+                  <Td>
+                    {t.milk_withdrawal_days ? (
+                      <span>
+                        {date(t.milk_ok_from)}{' '}
+                        <span className="text-xs text-muted">ожидание {t.milk_withdrawal_days} дн.</span>
+                      </span>
+                    ) : (
+                      <span className="text-faint">без ограничений</span>
+                    )}
+                  </Td>
                   <Td className="text-muted">{t.vet ?? '—'}</Td>
                   <Td>
                     <SourceNote>{sourceRef(t.source) ?? 'внесено в BoviID'}</SourceNote>
-                    {t.match === 'inferred' && <div><SourceNote className="text-warning">привязано по кличке</SourceNote></div>}
+                    {t.match === 'inferred' && (
+                      <div>
+                        <SourceNote className="text-warning">привязано по кличке</SourceNote>
+                      </div>
+                    )}
                   </Td>
                 </Tr>
               ))}
@@ -53,7 +68,10 @@ export function HealthTab({ id }: { id: string }) {
         )}
       </Section>
 
-      <Section title="Исследования" aside={<span className="text-sm text-muted">туберкулёз, бруцеллёз, лейкоз</span>}>
+      <Section
+        title="Исследования"
+        aside={<span className="text-sm text-muted">туберкулёз, бруцеллёз, лейкоз</span>}
+      >
         {tests.length ? (
           <Table>
             <THead sticky={false}>
@@ -71,8 +89,18 @@ export function HealthTab({ id }: { id: string }) {
                   <Td>{date(p.date)}</Td>
                   <Td>{p.procedure}</Td>
                   <Td className="text-muted">{p.product}</Td>
-                  <Td>{p.result === 'positive' ? <Tag tone="danger">положительно</Tag> : p.result === 'negative' ? <Tag tone="ok">отр.</Tag> : '—'}</Td>
-                  <Td><SourceNote>{sourceRef(p.source) ?? 'внесено в BoviID'}</SourceNote></Td>
+                  <Td>
+                    {p.result === 'positive' ? (
+                      <Tag tone="danger">положительно</Tag>
+                    ) : p.result === 'negative' ? (
+                      <Tag tone="ok">отр.</Tag>
+                    ) : (
+                      '—'
+                    )}
+                  </Td>
+                  <Td>
+                    <SourceNote>{sourceRef(p.source) ?? 'внесено в BoviID'}</SourceNote>
+                  </Td>
                 </Tr>
               ))}
             </tbody>
@@ -101,7 +129,9 @@ export function HealthTab({ id }: { id: string }) {
                   <Td>{p.procedure}</Td>
                   <Td className="text-muted">{p.product}</Td>
                   <Td mono>{p.batch_no ?? '—'}</Td>
-                  <Td><SourceNote>{sourceRef(p.source) ?? 'внесено в BoviID'}</SourceNote></Td>
+                  <Td>
+                    <SourceNote>{sourceRef(p.source) ?? 'внесено в BoviID'}</SourceNote>
+                  </Td>
                 </Tr>
               ))}
             </tbody>
