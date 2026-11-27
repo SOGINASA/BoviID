@@ -40,7 +40,7 @@ interface Overview {
   milk_tests: number
   vet_procedures: number
   treatments: number
-  period_from: string
+  period_from: string | null
   period_to: string
   from_calving_log: number
   milk_withhold_now: number
