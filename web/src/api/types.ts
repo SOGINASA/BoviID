@@ -1,0 +1,540 @@
+/**
+ * API contract for /api/v1 (spec tab «Архитектура → API»).
+ * Hand-written until the Go API publishes OpenAPI; then replaced by
+ * `openapi-typescript` output in schema.d.ts. Keep field names identical
+ * to the Go DTOs.
+ */
+
+export type Role = 'zootech' | 'vet' | 'operator' | 'manager' | 'admin'
+
+export type Permission =
+  | 'registry:write'
+  | 'repro:read'
+  | 'repro:write'
+  | 'calvings:write'
+  | 'milk:write'
+  | 'vet:read'
+  | 'vet:write'
+  | 'vet:withhold'
+  | 'movements:write'
+  | 'disposal:read'
+  | 'disposal:write'
+  | 'imports:read'
+  | 'imports:write'
+  | 'users:write'
+  | 'audit:read'
+
+export interface User {
+  id: string
+  login: string
+  full_name: string
+  role: Role
+  active: boolean
+}
+
+export interface Me {
+  user: User
+  permissions: Permission[]
+  as_of_date: string
+}
+
+export interface ApiErrorBody {
+  code: string
+  message: string
+  details?: Record<string, string>
+}
+
+export interface Page<T> {
+  items: T[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export type Sex = 'female' | 'male'
+export type AnimalStatus = 'in_herd' | 'sold' | 'culled' | 'died' | 'disposed'
+export type Origin = 'own' | 'import' | 'purchase'
+export type MatchConfidence = 'exact' | 'normalized' | 'inferred' | 'manual'
+/** Physiological state on AS_OF_DATE */
+export type PhysState =
+  | 'pregnant'
+  | 'open'
+  | 'inseminated'
+  | 'dry'
+  | 'calf'
+  | 'young'
+  | 'bull_calf'
+  | 'disposed'
+
+export interface SourceRef {
+  sheet: string
+  row: number
+}
+
+export interface MilkWithhold {
+  until: string
+  drug: string
+  diagnosis: string
+  treatment_id: string
+}
+
+export interface Alarm {
+  code: 'leukosis_positive' | 'milk_withhold'
+  date: string
+  text: string
+}
+
+export interface Gap {
+  code: GapCode
+  text: string
+  month?: string
+}
+
+export type GapCode =
+  | 'no_inzh'
+  | 'no_dam'
+  | 'no_sire'
+  | 'no_vet_events'
+  | 'overdue_test'
+  | 'calving_no_insemination'
+  | 'lactation_no_milk_tests'
+  | 'unresolved_records'
+  | 'group_mismatch'
+  | 'missed_milk_test_month'
+
+export interface AnimalListItem {
+  id: string
+  inv: number | null
+  inzh: string | null
+  name: string | null
+  sex: Sex
+  birth_date: string | null
+  breed: string | null
+  group: string | null
+  status: AnimalStatus
+  phys: PhysState
+  repro_days: number | null
+  lactation_no: number
+  dim: number | null
+  last_milk_kg: number | null
+  milk_withhold_until: string | null
+  gaps_count: number
+  has_alarm: boolean
+}
+
+export interface SearchHit {
+  id: string
+  inv: number | null
+  inzh: string | null
+  name: string | null
+  group: string | null
+  status: AnimalStatus
+  matched: 'inv' | 'inzh' | 'name'
+}
+
+export interface Identifier {
+  kind: 'inzh' | 'inventory'
+  value: string
+  valid_from: string | null
+  valid_to: string | null
+  note: string | null
+}
+
+export interface Bull {
+  id: string
+  code: string
+  name: string
+  breed: string
+  supplier: string | null
+  country: string | null
+}
+
+export interface PedigreeAnimal {
+  id: string
+  inv: number | null
+  inzh: string | null
+  name: string | null
+  birth_date: string | null
+  breed: string | null
+}
+
+export interface PedigreeNode {
+  animal: PedigreeAnimal | null
+  bull: Bull | null
+  raw: string | null
+  dam: PedigreeNode | null
+  sire: PedigreeNode | null
+}
+
+export interface ReproState {
+  state: 'pregnant' | 'open' | 'inseminated'
+  since: string | null
+  days?: number
+  expected_calving?: string
+  attempts: number
+  consecutive_open: number
+}
+
+export interface AnimalState {
+  group: string | null
+  phys: PhysState
+  lactation_no: number
+  dim: number | null
+  repro: ReproState | null
+  milk_withhold: MilkWithhold | null
+  on_treatment: boolean
+  last_milk: { date: string; kg: number; scc_k: number | null } | null
+}
+
+export interface Disposal {
+  date: string
+  kind: 'sale' | 'breeding_sale' | 'cull_sale' | 'forced_cull' | 'death'
+  reason: string | null
+  live_weight_kg: number | null
+  act_no: string | null
+}
+
+export interface AnimalDetail {
+  id: string
+  inv: number | null
+  inzh: string | null
+  name: string | null
+  sex: Sex
+  birth_date: string | null
+  breed: string | null
+  origin: Origin
+  origin_country: string | null
+  foreign_id: string | null
+  arrival_date: string | null
+  status: AnimalStatus
+  created_from: 'registry' | 'calving_log' | 'manual'
+  identifiers: Identifier[]
+  /** The inventory number was earlier carried by another animal */
+  previous_holders: { id: string; name: string | null; until: string | null }[]
+  pedigree: PedigreeNode
+  state: AnimalState
+  gaps: Gap[]
+  alarms: Alarm[]
+  disposal: Disposal | null
+  source: SourceRef | null
+  offspring_count: number
+}
+
+export type EventType =
+  | 'birth'
+  | 'arrival'
+  | 'insemination'
+  | 'pregnancy_check'
+  | 'calving'
+  | 'milk_test'
+  | 'treatment'
+  | 'vet_procedure'
+  | 'movement'
+  | 'disposal'
+
+export interface TimelineEvent {
+  id: string
+  type: EventType
+  date: string
+  title: string
+  summary: string
+  actor: string | null
+  actor_role: string | null
+  source: SourceRef | null
+  match: MatchConfidence
+  tone?: 'danger' | 'warning' | 'ok' | null
+  created_at?: string | null
+}
+
+export interface MilkTestPoint {
+  date: string
+  dim: number
+  milk_kg: number | null
+  fat_pct: number | null
+  protein_pct: number | null
+  scc_k: number | null
+  suspect: boolean
+}
+
+export interface Lactation {
+  id: string
+  number: number
+  start_date: string
+  end_date: string | null
+  days: number
+  yield_305: number | null
+  complete_305: boolean
+  peak_kg: number | null
+  avg_fat: number | null
+  avg_protein: number | null
+  tests: MilkTestPoint[]
+}
+
+export interface Insemination {
+  id: string
+  date: string
+  bull: string | null
+  bull_code: string | null
+  sexed: boolean
+  technician: string | null
+  heat_detection: 'observation' | 'synchronization'
+  check_date: string | null
+  check_result: 'pregnant' | 'open' | null
+  source: SourceRef | null
+}
+
+export interface Calving {
+  id: string
+  date: string
+  lactation_no: number
+  ease: 'easy' | 'assisted' | 'difficult'
+  twins: boolean
+  retained_placenta: boolean
+  calves: {
+    animal_id: string | null
+    inv: number | null
+    sex: Sex | null
+    weight_kg: number | null
+    alive: boolean
+  }[]
+  source: SourceRef | null
+}
+
+export interface Treatment {
+  id: string
+  date: string
+  diagnosis: string
+  diagnosis_raw: string
+  category: string
+  drug: string
+  dose: string | null
+  route: string | null
+  course_days: number
+  milk_withdrawal_days: number
+  milk_ok_from: string | null
+  vet: string | null
+  match: MatchConfidence
+  source: SourceRef | null
+}
+
+export interface VetProcedure {
+  id: string
+  date: string
+  procedure: string
+  code: string
+  kind: 'vaccination' | 'test'
+  product: string | null
+  batch_no: string | null
+  result: 'negative' | 'positive' | null
+  source: SourceRef | null
+}
+
+export interface Movement {
+  id: string
+  date: string
+  from_group: string | null
+  to_group: string | null
+  reason: string | null
+  inferred: boolean
+  source: SourceRef | null
+}
+
+export interface ChangeLogEntry {
+  id: string
+  at: string
+  has_time: boolean
+  who: string
+  who_role: string | null
+  what: string
+  source: SourceRef | null
+  kind: 'event' | 'gap'
+}
+
+export interface Offspring {
+  id: string
+  inv: number | null
+  name: string | null
+  sex: Sex
+  birth_date: string | null
+  status: AnimalStatus
+}
+
+export interface Certificate {
+  generated_at: string
+  animal: AnimalDetail
+  tests: VetProcedure[]
+  vaccinations: VetProcedure[]
+  diseases_12m: Treatment[]
+  calvings: Calving[]
+  productivity: { lactations: number; avg_305: number | null; last_305: number | null }
+  public_token: string | null
+}
+
+export interface HerdGroupRow {
+  name: string
+  kind: string
+  total: number
+  pregnant: number
+  open: number
+  inseminated: number
+  on_treatment: number
+  with_gaps: number
+}
+
+export interface HerdSummary {
+  as_of: string
+  totals: {
+    in_herd: number
+    lactating: number
+    avg_milk_last_test: number | null
+    last_test_month: string | null
+    with_gaps: number
+    alarms: number
+    milk_withhold: number
+  }
+  groups: HerdGroupRow[]
+  monthly_milk: { month: string; avg_kg: number; n: number }[]
+  disposal_reasons: { reason: string; count: number }[]
+}
+
+export interface GapCodeSummary {
+  code: GapCode
+  title: string
+  count: number
+}
+
+export interface GapAnimal extends AnimalListItem {
+  gaps: Gap[]
+}
+
+export interface TodayRow {
+  animal_id: string
+  inv: number | null
+  name: string | null
+  group: string | null
+  cells: Record<string, string | number | null>
+}
+
+export interface TodayList {
+  key: 'milk_withhold' | 'preg_check' | 'calvings' | 'repeat_breeders' | 'high_scc' | 'overdue_tests'
+  title: string
+  empty: string
+  total: number
+  columns: { key: string; title: string; numeric?: boolean; mono?: boolean }[]
+  rows: TodayRow[]
+}
+
+export interface Today {
+  as_of: string
+  lists: TodayList[]
+}
+
+export interface ImportRuleFix {
+  rule: string
+  title: string
+  count: number
+  examples: [string, string][]
+}
+
+export interface ImportSheetReport {
+  sheet: string
+  rows: number
+  accepted: number
+  fixed: number
+  review: number
+  rejected: number
+  issues: number
+  fixes: ImportRuleFix[]
+}
+
+export interface ImportBatch {
+  id: string
+  file_name: string
+  file_sha256: string
+  started_at: string
+  finished_at: string | null
+  status: 'queued' | 'running' | 'done' | 'failed'
+  user: string | null
+  totals: { rows: number; accepted: number; fixed: number; review: number; rejected: number }
+  sheets: ImportSheetReport[]
+  new_calves_from_calving_log: number
+}
+
+export interface IssueCandidate {
+  animal: AnimalListItem
+  reasons: string[]
+}
+
+export interface ImportIssue {
+  id: string
+  batch_id: string
+  sheet: string
+  row: number
+  code: string
+  severity: 'info' | 'warning' | 'error'
+  message: string
+  raw: Record<string, string | number | null>
+  candidates: IssueCandidate[]
+  linked_animal: AnimalListItem | null
+  status: 'open' | 'resolved' | 'ignored'
+  resolution: string | null
+}
+
+export interface IssueCounts {
+  total_open: number
+  by_sheet: { sheet: string; count: number }[]
+  by_code: { code: string; title: string; count: number }[]
+}
+
+export interface AuditEntry {
+  id: string
+  at: string
+  user: string
+  role: Role
+  entity: string
+  entity_id: string
+  animal_id: string | null
+  action: 'create' | 'update' | 'delete' | 'resolve'
+  summary: string
+}
+
+export interface Dictionaries {
+  groups: { name: string; kind: string }[]
+  bulls: Bull[]
+  diagnoses: { name: string; category: string }[]
+  drugs: { name: string; course_days: number; milk_withdrawal_days: number; route: string | null; dose: string | null }[]
+  procedures: { name: string; kind: 'vaccination' | 'test'; product: string }[]
+  technicians: string[]
+  vets: string[]
+  disposal_reasons: string[]
+}
+
+export interface PublicVerify {
+  inzh: string | null
+  inv: number | null
+  sex: Sex
+  breed: string | null
+  birth_date: string | null
+  status: AnimalStatus
+  dam: string | null
+  sire: string | null
+  procedures_12m: { date: string; procedure: string; result: 'negative' | 'positive' | null; batch_no: string | null }[]
+  generated_at: string
+}
+
+export type NewEventType =
+  | 'insemination'
+  | 'pregnancy-check'
+  | 'calving'
+  | 'treatment'
+  | 'vet-procedure'
+  | 'movement'
+  | 'disposal'
+
+export interface EventCreated {
+  id: string
+  animal_id: string
+  message: string
+  milk_ok_from?: string | null
+  calf_id?: string | null
+}
