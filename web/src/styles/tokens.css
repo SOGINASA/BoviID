@@ -1,0 +1,47 @@
+/* BoviID design tokens (spec tab «Дизайн»). Tailwind only references these. */
+:root {
+  /* поверхности */
+  --bg: #f6f4ef; /* тёплая бумага, фон приложения */
+  --surface: #ffffff; /* таблицы, формы, панели */
+  --surface-sunken: #efece5; /* шапки таблиц, выделенные строки */
+  --border: #dad5cb;
+  --border-strong: #b9b2a5;
+  /* текст */
+  --ink: #1f2421; /* зеленовато-чёрный */
+  --ink-muted: #5e645f;
+  --ink-faint: #6b706a; /* было #8A8F89 (3.0:1) — затемнено до AA, см. docs/decisions.md */
+  /* акцент: тёмно-зелёный полевой */
+  --accent: #2f5d3a;
+  --accent-hover: #264d30;
+  --accent-soft: #e3ece3;
+  /* смысловые */
+  --danger: #b3261e;
+  --danger-soft: #f7e4e1; /* молоко не сдавать, полож. тест */
+  --warning: #8f5b00;
+  --warning-soft: #f6ebd3; /* пробелы, разбор, просрочка */
+  --ok: #2f6b3f;
+  --ok-soft: #e1eee2; /* стельная, отрицательно */
+  --info: #2e5a7a;
+  --info-soft: #e2ebf2; /* импорт, справка */
+  /* графики: приглушённые категории */
+  --chart-1: #2f5d3a;
+  --chart-2: #b07a1f;
+  --chart-3: #2e5a7a;
+  --chart-4: #8c4a3c;
+  --chart-5: #6b6b2e;
+  --chart-6: #5b4e7a;
+  /* типографика */
+  --font-sans: 'IBM Plex Sans', 'PT Root UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* форма */
+  --space: 4px;
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --shadow-pop: 0 6px 20px rgba(31, 36, 33, 0.1); /* только поповеры и меню */
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  /* каркас */
+  --sidebar-w: 224px;
+  --topbar-h: 56px;
+  --bottombar-h: 64px;
+}
