@@ -1,0 +1,8 @@
+# Exact versions the current conception artifact was trained with (joblib pickles
+# must be loaded by the same scikit-learn). Update together with `make train`.
+numpy==2.4.6
+pandas==2.2.3
+scikit-learn==1.9.0
+scipy==1.15.3
+joblib==1.5.2
+threadpoolctl==3.6.0

@@ -8,6 +8,7 @@ import logging
 import os
 import threading
 
+from . import serving
 from .integration import CONTRACT_VERSION, evaluate_snapshot
 
 MAX_BODY = 16 * 1024 * 1024
@@ -48,20 +49,35 @@ def make_server(host, port, token):
             self.end_headers()
             self.wfile.write(raw)
 
+        def authorized(self):
+            supplied = self.headers.get("Authorization", "").encode()
+            if not hmac.compare_digest(supplied, ("Bearer " + token).encode()):
+                self.reply(401, {"code": "unauthorized"})
+                return False
+            return True
+
         def do_GET(self):
             if self.path == "/health":
                 self.reply(200, {"ok": True, "contract_version": CONTRACT_VERSION})
+            elif self.path == "/v1/models":
+                if not self.authorized():
+                    return
+                try:
+                    self.reply(200, serving.models())
+                except Exception:
+                    logging.exception("Model metadata failed")
+                    self.reply(500, {"code": "models_failed"})
             else:
                 self.reply(404, {"code": "not_found"})
 
         def do_POST(self):
             self.close_connection = True
-            if self.path != "/v1/evaluate":
+            routes = {"/v1/evaluate": evaluate_snapshot, "/v1/predict/conception": serving.predict_conception}
+            handler = routes.get(self.path)
+            if handler is None:
                 self.reply(404, {"code": "not_found"})
                 return
-            supplied = self.headers.get("Authorization", "").encode()
-            if not hmac.compare_digest(supplied, ("Bearer " + token).encode()):
-                self.reply(401, {"code": "unauthorized"})
+            if not self.authorized():
                 return
             if self.headers.get("Transfer-Encoding"):
                 self.reply(400, {"code": "invalid_transfer_encoding"})
@@ -84,8 +100,10 @@ def make_server(host, port, token):
                 if len(raw) != size:
                     raise ValueError("Неполное тело запроса")
                 request = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object, parse_constant=reject_constant)
-                result = evaluate_snapshot(request)
+                result = handler(request)
                 self.reply(200, result)
+            except serving.ModelNotReady:
+                self.reply(503, {"code": "model_not_ready", "message": "Модель прогноза ещё не обучена"})
             except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
                 self.reply(422, {"code": "invalid_snapshot", "message": "Проверьте контракт снимка данных"})
             except (TimeoutError, ConnectionError):
@@ -105,6 +123,11 @@ def main():
     parser.add_argument("--port", type=int, default=8090)
     args = parser.parse_args()
     server = make_server(args.host, args.port, os.environ.get("ML_SERVICE_TOKEN", ""))
+    try:
+        bundle = serving.load_conception()
+        logging.warning("conception model: %s", bundle["metadata"]["model_version"] if bundle else "not configured")
+    except serving.ModelNotReady as error:
+        logging.warning("conception model unavailable: %s", error)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

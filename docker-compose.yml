@@ -23,6 +23,11 @@ services:
       dockerfile: ml/Dockerfile
     environment:
       ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:?Set ML_SERVICE_TOKEN in .env}
+      ML_ARTIFACTS_DIR: /app/artifacts
+    # Trained models are derived from the customer workbook and never baked into the
+    # image: `make train` writes them to ml/artifacts, the service reads them read-only.
+    volumes:
+      - ./ml/artifacts:/app/artifacts:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=3)"]
       interval: 15s
