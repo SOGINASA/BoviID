@@ -2,15 +2,35 @@
 
 ## Запуск и владение схемой
 
-Go 1.23 сервис использует Gin, GORM с PostgreSQL и goose для SQL-миграций. Только миграции в `api/migrations` меняют схему; `AutoMigrate` не используется. Docker Compose собирает frontend и API в отдельных образах; frontend-контейнер раздаёт статические файлы и проксирует `/api/*` к API по внутренней сети Compose. При `RUN_MIGRATIONS=1` API применяет накопленные миграции перед открытием HTTP-порта.
+Go 1.26 сервис использует Gin, GORM с PostgreSQL и goose для SQL-миграций. Только миграции в `api/migrations` меняют схему; `AutoMigrate` не используется. Docker Compose собирает frontend и API в отдельных образах; frontend-контейнер раздаёт статические файлы и проксирует `/api/*` к API по внутренней сети Compose. При `RUN_MIGRATIONS=1` API применяет накопленные миграции перед открытием HTTP-порта.
 
 `DATABASE_URL` и `JWT_SECRET` обязательны. JWT выдаётся на 12 часов в HttpOnly cookie `boviid_sid`, проверяется по алгоритму HS256, issuer `boviid` и audience `boviid-web`. Логин и публичная проверка ограничены по частоте на экземпляр приложения. При нескольких репликах лимит нужно вынести в общий gateway или общее хранилище.
+
+## Структура кода
+
+```text
+api/
+  cmd/api/              точка входа: конфиг → БД → миграции → роутер; openapi.json и swagger.html встраиваются
+  cmd/cli/              boviid-cli seed-users --demo
+  internal/config/      переменные окружения, читаются один раз при старте
+  internal/db/          подключение к PostgreSQL и goose-миграции
+  internal/model/       GORM-модели таблиц
+  internal/auth/        матрица прав ролей, JWT-сессии, bcrypt, шифрование токена публичной ссылки
+  internal/http/
+    middleware/         request id, access log, rate limit, проверка сессии, проверка прав
+    respond/            единый формат ошибки {code, message, details}
+    handler/            обработчики /api/v1 по разделам: animals, passport, history, events,
+                        events_undo, events_bulk, herd, today, public, imports, issues, users, audit
+  migrations/           SQL-миграции — единственный способ менять схему
+```
+
+Обработчики получают зависимости через структуру `handler.Handler` (БД, конфиг, логгер, бизнес-дата), глобального состояния нет. CI проверяет `gofmt`, `go vet` и `go test ./...`.
 
 ## Контракт и доступ
 
 Маршруты фронта находятся под `/api/v1`. Ответ ошибки имеет поля `code`, `message` и необязательный `details`. Пагинация ограничена 200 строками. Сервер повторно проверяет права для чтения воспроизводства, ветеринарии, импорта, управления пользователями и аудита; скрытие элементов во фронте не считается контролем доступа.
 
-OpenAPI 3.0.3 спецификация встроена в API из `api/cmd/api/openapi.json`. Swagger UI доступен на `/api/docs/`, JSON — на `/api/docs/swagger.json` и `/api/openapi.json`. Редактируйте JSON-файл как источник истины и сверяйте его с `registerRoutes` при изменении маршрутов; Swagger UI подгружает frontend-ресурсы с unpkg CDN, а сам JSON endpoint не зависит от CDN.
+OpenAPI 3.0.3 спецификация встроена в API из `api/cmd/api/openapi.json`. Swagger UI доступен на `/api/docs/`, JSON — на `/api/docs/swagger.json` и `/api/openapi.json`. Редактируйте JSON-файл как источник истины и сверяйте его с `handler.Register` (`internal/http/handler/routes.go`) при изменении маршрутов; тест `TestRegisterExposesTheWholeContract` фиксирует полный список маршрутов; Swagger UI подгружает frontend-ресурсы с unpkg CDN, а сам JSON endpoint не зависит от CDN.
 
 Публичная главная страница получает только агрегаты с `GET /api/v1/public/overview`. Ответ считается из `animals`, `animal_state`, `animal_events` и последнего завершённого импорта; персональные данные животных не выдаются. При пустой базе счётчики равны нулю, даты импортного периода пусты, демо-значения не подставляются.
 

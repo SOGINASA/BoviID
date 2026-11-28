@@ -6,99 +6,2214 @@
     "description": "HTTP API цифрового паспорта КРС. Основной контракт обслуживается по /api/v1. Авторизация — HttpOnly cookie boviid_sid, которую устанавливает POST /auth/login. Доступ к операциям дополнительно ограничивается ролью пользователя. Даты передаются как YYYY-MM-DD; пагинация ограничена 200 строками."
   },
   "servers": [
-    { "url": "/api/v1", "description": "Текущий сервер" }
+    {
+      "url": "/api/v1",
+      "description": "Текущий сервер"
+    }
   ],
   "tags": [
-    { "name": "Health", "description": "Состояние сервиса" },
-    { "name": "Auth", "description": "Вход и сессия" },
-    { "name": "Animals", "description": "Реестр и паспорта животных" },
-    { "name": "Events", "description": "История и ручные события" },
-    { "name": "Herd", "description": "Сводки, задачи и справочники" },
-    { "name": "Imports", "description": "Импорты и разбор ошибок данных" },
-    { "name": "Users", "description": "Управление пользователями" },
-    { "name": "Audit", "description": "Журнал изменений" },
-    { "name": "Public", "description": "Публичная проверка по QR" }
+    {
+      "name": "Health",
+      "description": "Состояние сервиса"
+    },
+    {
+      "name": "Auth",
+      "description": "Вход и сессия"
+    },
+    {
+      "name": "Animals",
+      "description": "Реестр и паспорта животных"
+    },
+    {
+      "name": "Events",
+      "description": "История и ручные события"
+    },
+    {
+      "name": "Herd",
+      "description": "Сводки, задачи и справочники"
+    },
+    {
+      "name": "Imports",
+      "description": "Импорты и разбор ошибок данных"
+    },
+    {
+      "name": "Users",
+      "description": "Управление пользователями"
+    },
+    {
+      "name": "Audit",
+      "description": "Журнал изменений"
+    },
+    {
+      "name": "Public",
+      "description": "Публичная проверка по QR"
+    }
   ],
   "paths": {
-    "/health": { "get": { "tags": ["Health"], "summary": "Проверить доступность API", "security": [], "responses": { "200": { "$ref": "#/components/responses/JsonObject" } } } },
-    "/auth/login": { "post": { "tags": ["Auth"], "summary": "Войти и установить сессию", "description": "Устанавливает HttpOnly cookie boviid_sid сроком на 12 часов. Не более 10 попыток с одного IP в минуту.", "security": [], "requestBody": { "$ref": "#/components/requestBodies/Login" }, "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" }, "429": { "$ref": "#/components/responses/Error" } } } },
-    "/auth/logout": { "post": { "tags": ["Auth"], "summary": "Завершить сессию", "security": [], "responses": { "200": { "$ref": "#/components/responses/JsonObject" } } } },
-    "/auth/demo-accounts": { "get": { "tags": ["Auth"], "summary": "Получить включённые демо-учётки", "description": "По умолчанию возвращает пустой список. Для публикации демо-пароля должны быть включены DEMO_MODE и DEMO_PASSWORD.", "security": [], "responses": { "200": { "$ref": "#/components/responses/JsonArray" } } } },
-    "/auth/me": { "get": { "tags": ["Auth"], "summary": "Получить текущего пользователя и его права", "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/search": { "get": { "tags": ["Animals"], "summary": "Найти животное по ИНЖ, инвентарному номеру или имени", "parameters": [{ "$ref": "#/components/parameters/SearchQuery" }], "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/animals": { "get": { "tags": ["Animals"], "summary": "Получить страницу реестра животных", "parameters": [{ "$ref": "#/components/parameters/PageLimit" }, { "$ref": "#/components/parameters/PageOffset" }, { "name": "status", "in": "query", "schema": { "type": "string", "default": "in_herd", "enum": ["in_herd", "disposed", "sold", "culled", "died", "all"] } }, { "name": "sex", "in": "query", "schema": { "type": "string", "enum": ["female", "male"] } }, { "name": "group", "in": "query", "schema": { "type": "string" } }, { "name": "milk_withhold", "in": "query", "schema": { "type": "integer", "enum": [1] } }, { "name": "gaps", "in": "query", "schema": { "type": "integer", "enum": [1] } }, { "name": "gap", "in": "query", "schema": { "type": "string" } }, { "name": "alarm", "in": "query", "schema": { "type": "integer", "enum": [1] } }, { "name": "phys", "in": "query", "schema": { "type": "string" } }, { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["inv", "name", "birth_date", "group", "dim", "last_milk_kg", "gaps_count"] } }, { "name": "dir", "in": "query", "schema": { "type": "string", "enum": ["asc", "desc"] } }], "responses": { "200": { "description": "Страница реестра", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/AnimalListItem" } }, "total": { "type": "integer" }, "limit": { "type": "integer" }, "offset": { "type": "integer" } } } } } }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}": { "get": { "tags": ["Animals"], "summary": "Получить паспорт животного", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "description": "Паспорт животного", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AnimalDetail" } } } }, "401": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/timeline": { "get": { "tags": ["Events"], "summary": "Получить историю событий", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }, { "name": "types", "in": "query", "description": "Типы событий через запятую", "schema": { "type": "string" } }], "responses": { "200": { "description": "События по убыванию даты", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/TimelineEvent" } } } } }, "401": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/lactations": { "get": { "tags": ["Animals"], "summary": "Получить лактации и контрольные дойки", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/reproduction": { "get": { "tags": ["Animals"], "summary": "Получить осеменения и отёлы", "description": "Требуется право repro:read.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/health": { "get": { "tags": ["Animals"], "summary": "Получить лечения и ветмероприятия", "description": "Требуется право vet:read.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/movements": { "get": { "tags": ["Events"], "summary": "Получить историю перемещений", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" } } }, "post": { "tags": ["Events"], "summary": "Переместить животное в группу", "description": "Требуется право movements:write.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/offspring": { "get": { "tags": ["Animals"], "summary": "Получить потомство животного", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/changelog": { "get": { "tags": ["Events"], "summary": "Получить журнал изменений животного", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/certificate": { "get": { "tags": ["Animals"], "summary": "Получить данные сертификата животного", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/public-link": { "post": { "tags": ["Public"], "summary": "Создать публичную ссылку проверки", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "409": { "$ref": "#/components/responses/Error" } } }, "delete": { "tags": ["Public"], "summary": "Отозвать публичную ссылку проверки", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/inseminations": { "post": { "tags": ["Events"], "summary": "Записать осеменение", "description": "Требуется право repro:write.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/pregnancy-checks": { "post": { "tags": ["Events"], "summary": "Записать результат проверки стельности", "description": "Требуется право repro:write.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/calvings": { "get": { "tags": ["Events"], "summary": "Получить список отёлов", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" } } }, "post": { "tags": ["Events"], "summary": "Записать отёл и добавить живого телёнка в реестр", "description": "Требуется право calvings:write.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/treatments": { "post": { "tags": ["Events"], "summary": "Записать лечение и срок ожидания по молоку", "description": "Требуется право vet:write. Срок молока рассчитывает сервер.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/vet-procedures": { "post": { "tags": ["Events"], "summary": "Записать ветеринарное мероприятие", "description": "Требуется право vet:write.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/animals/{id}/disposal": { "post": { "tags": ["Events"], "summary": "Зарегистрировать выбытие животного", "description": "Требуется право disposal:write.", "parameters": [{ "$ref": "#/components/parameters/AnimalId" }], "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/events/{id}": { "delete": { "tags": ["Events"], "summary": "Отменить недавно созданное событие", "description": "Мягкое удаление с аудитом. Не позднее 15 минут после создания; отменить может автор события или администратор. Отмена может быть отклонена, если у созданного при отёле телёнка уже есть события.", "parameters": [{ "$ref": "#/components/parameters/EventId" }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" }, "409": { "$ref": "#/components/responses/Error" } } } },
-    "/vet-procedures/bulk": { "post": { "tags": ["Events"], "summary": "Записать мероприятие группе животных", "description": "Требуется право vet:write. Передайте group либо список animal_ids; максимум 1000 животных за запрос.", "requestBody": { "$ref": "#/components/requestBodies/Event" }, "responses": { "201": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/herd/summary": { "get": { "tags": ["Herd"], "summary": "Получить сводку по стаду", "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/herd/gaps": { "get": { "tags": ["Herd"], "summary": "Получить список пробелов в данных", "parameters": [{ "$ref": "#/components/parameters/PageLimit" }, { "$ref": "#/components/parameters/PageOffset" }, { "name": "code", "in": "query", "schema": { "type": "string" } }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/today": { "get": { "tags": ["Herd"], "summary": "Получить рабочие списки на бизнес-дату", "responses": { "200": { "description": "Списки на выбранную бизнес-дату", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Today" } } } }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/dictionaries": { "get": { "tags": ["Herd"], "summary": "Получить справочники форм ввода", "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" } } } },
-    "/imports": { "get": { "tags": ["Imports"], "summary": "Получить историю импортов", "description": "Требуется imports:read.", "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } }, "post": { "tags": ["Imports"], "summary": "Загрузить книгу Excel", "description": "Требуется imports:write. Принимает multipart/form-data, поле file, формат .xlsx, лимит UPLOAD_MAX_BYTES. Excel-обработчик пока не подключён; для нового файла ответ 503 и изменения в БД не выполняются.", "requestBody": { "required": true, "content": { "multipart/form-data": { "schema": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string", "format": "binary" } } } } } }, "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "400": { "$ref": "#/components/responses/Error" }, "413": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" }, "503": { "$ref": "#/components/responses/Error" } } } },
-    "/imports/{id}": { "get": { "tags": ["Imports"], "summary": "Получить детали импорта", "parameters": [{ "$ref": "#/components/parameters/BatchId" }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" } } } },
-    "/import-issues/counts": { "get": { "tags": ["Imports"], "summary": "Получить счётчики проблем импорта", "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } } },
-    "/import-issues": { "get": { "tags": ["Imports"], "summary": "Получить очередь проблем импорта", "parameters": [{ "$ref": "#/components/parameters/PageLimit" }, { "$ref": "#/components/parameters/PageOffset" }, { "name": "status", "in": "query", "schema": { "type": "string", "default": "open", "enum": ["open", "resolved", "ignored", "all"] } }, { "name": "sheet", "in": "query", "schema": { "type": "string" } }, { "name": "code", "in": "query", "schema": { "type": "string" } }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } } },
-    "/import-issues/{id}/resolve": { "post": { "tags": ["Imports"], "summary": "Разобрать проблему импорта", "description": "Доступны действия link, set_inzh, accept, ignore. Действие create пока не реализовано.", "parameters": [{ "$ref": "#/components/parameters/IssueId" }], "requestBody": { "$ref": "#/components/requestBodies/IssueResolution" }, "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "409": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" }, "501": { "$ref": "#/components/responses/Error" } } } },
-    "/users": { "get": { "tags": ["Users"], "summary": "Получить пользователей", "description": "Требуется users:write.", "responses": { "200": { "$ref": "#/components/responses/JsonArray" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } } },
-    "/users/{id}": { "patch": { "tags": ["Users"], "summary": "Изменить роль или активность пользователя", "parameters": [{ "$ref": "#/components/parameters/UserId" }], "requestBody": { "$ref": "#/components/requestBodies/UserPatch" }, "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "404": { "$ref": "#/components/responses/Error" }, "422": { "$ref": "#/components/responses/Error" } } } },
-    "/audit": { "get": { "tags": ["Audit"], "summary": "Получить журнал аудита", "description": "Требуется audit:read.", "parameters": [{ "$ref": "#/components/parameters/PageLimit" }, { "$ref": "#/components/parameters/PageOffset" }], "responses": { "200": { "$ref": "#/components/responses/Page" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" } } } },
-    "/public/verify/{token}": { "get": { "tags": ["Public"], "summary": "Проверить паспорт по токену QR", "description": "Публично возвращает ограниченные сведения: идентификаторы, пол, породу, дату рождения, статус, родителей и ветмероприятия за год. Не более 30 запросов с одного IP в минуту.", "security": [], "parameters": [{ "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "$ref": "#/components/responses/JsonObject" }, "404": { "$ref": "#/components/responses/Error" }, "429": { "$ref": "#/components/responses/Error" } } } },
-    "/public/overview": { "get": { "tags": ["Public"], "summary": "Получить агрегаты для публичной главной страницы", "description": "Возвращает только сводные числа без данных отдельных животных. Ограничено 60 запросами с одного IP в минуту.", "security": [], "responses": { "200": { "description": "Публичные агрегаты фермы", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PublicOverview" } } } }, "429": { "$ref": "#/components/responses/Error" }, "500": { "$ref": "#/components/responses/Error" } } } }
-  },
-  "components": {
-    "securitySchemes": { "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "boviid_sid", "description": "Cookie устанавливает POST /auth/login. Для защищённых запросов передавайте cookie той же сессии." } },
-    "parameters": {
-      "AnimalId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
-      "EventId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
-      "BatchId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
-      "IssueId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
-      "UserId": { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
-      "PageLimit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 } },
-      "PageOffset": { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
-      "SearchQuery": { "name": "q", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 100 } }
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Проверить доступность API",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          }
+        }
+      }
     },
-    "requestBodies": {
-      "Login": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["login", "password"], "properties": { "login": { "type": "string" }, "password": { "type": "string", "format": "password" } } } } } },
-      "Event": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["date"], "properties": { "date": { "type": "string", "format": "date" }, "bull_id": { "type": "string", "format": "uuid" }, "technician": { "type": "string" }, "heat_detection": { "type": "string", "enum": ["observation", "synchronization"] }, "result": { "type": "string", "enum": ["pregnant", "open"] }, "calf_alive": { "type": "boolean" }, "calf_sex": { "type": "string", "enum": ["female", "male"] }, "diagnosis": { "type": "string" }, "drug": { "type": "string" }, "course_days": { "type": "integer", "minimum": 0, "maximum": 60 }, "milk_withdrawal_days": { "type": "integer", "minimum": 0, "maximum": 60 }, "kind": { "type": "string" }, "procedure": { "type": "string" }, "to_group": { "type": "string" } }, "additionalProperties": true } } } },
-      "JsonObject": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } },
-      "IssueResolution": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["action"], "properties": { "action": { "type": "string", "enum": ["link", "set_inzh", "accept", "ignore", "create"] }, "animal_id": { "type": "string", "format": "uuid" }, "value": { "type": "string", "description": "ИНЖ при action=set_inzh" } } } } } },
-      "UserPatch": { "required": true, "content": { "application/json": { "schema": { "type": "object", "minProperties": 1, "properties": { "active": { "type": "boolean" }, "role": { "type": "string", "enum": ["zootech", "vet", "operator", "manager", "admin"] } } } } } }
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Войти и установить сессию",
+        "description": "Устанавливает HttpOnly cookie boviid_sid сроком на 12 часов. Не более 10 попыток с одного IP в минуту.",
+        "security": [],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Login"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     },
-    "responses": {
-      "JsonObject": { "description": "Успешный ответ JSON", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } },
-      "JsonArray": { "description": "Успешный ответ JSON-массив", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "additionalProperties": true } } } } },
-      "Page": { "description": "Страница результата", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Page" } } } },
-      "Error": { "description": "Ошибка API", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Завершить сессию",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          }
+        }
+      }
     },
-    "schemas": {
-      "ApiError": { "type": "object", "required": ["code", "message"], "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "details": { "type": "object", "additionalProperties": { "type": "string" } } } },
-      "Page": { "type": "object", "required": ["items", "total", "limit", "offset"], "properties": { "items": { "type": "array", "items": { "type": "object", "additionalProperties": true } }, "total": { "type": "integer" }, "limit": { "type": "integer", "maximum": 200 }, "offset": { "type": "integer" } } },
-      "User": { "type": "object", "required": ["id", "login", "full_name", "role", "active"], "properties": { "id": { "type": "string", "format": "uuid" }, "login": { "type": "string" }, "full_name": { "type": "string" }, "role": { "type": "string", "enum": ["zootech", "vet", "operator", "manager", "admin"] }, "active": { "type": "boolean" } } },
-      "AnimalListItem": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "inv": { "type": "integer", "nullable": true }, "inzh": { "type": "string", "nullable": true, "pattern": "^KZT[0-9]{9}$" }, "name": { "type": "string", "nullable": true }, "sex": { "type": "string", "enum": ["female", "male"] }, "birth_date": { "type": "string", "format": "date", "nullable": true }, "breed": { "type": "string", "nullable": true }, "group": { "type": "string", "nullable": true }, "status": { "type": "string", "enum": ["in_herd", "sold", "culled", "died", "disposed"] }, "phys": { "type": "string" }, "repro_days": { "type": "integer", "nullable": true }, "lactation_no": { "type": "integer" }, "dim": { "type": "integer", "nullable": true }, "last_milk_kg": { "type": "number", "nullable": true }, "milk_withhold_until": { "type": "string", "format": "date", "nullable": true }, "gaps_count": { "type": "integer" }, "has_alarm": { "type": "boolean" } } },
-      "AnimalDetail": { "allOf": [{ "$ref": "#/components/schemas/AnimalListItem" }, { "type": "object", "properties": { "origin": { "type": "string", "enum": ["own", "import", "purchase"] }, "origin_country": { "type": "string", "nullable": true }, "foreign_id": { "type": "string", "nullable": true }, "arrival_date": { "type": "string", "format": "date", "nullable": true }, "created_from": { "type": "string", "enum": ["registry", "calving_log", "manual"] }, "identifiers": { "type": "array", "items": { "$ref": "#/components/schemas/Identifier" } }, "previous_holders": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string", "nullable": true }, "until": { "type": "string", "format": "date", "nullable": true } } } }, "pedigree": { "type": "object", "description": "Родословная животного и предков до двух поколений." }, "state": { "type": "object", "description": "Физиологическое состояние, воспроизводство, срок молока и последняя дойка." }, "gaps": { "type": "array", "items": { "type": "object" } }, "alarms": { "type": "array", "items": { "type": "object" } }, "disposal": { "type": "object", "nullable": true }, "source": { "$ref": "#/components/schemas/SourceRef", "nullable": true }, "offspring_count": { "type": "integer" } } }] },
-      "Identifier": { "type": "object", "properties": { "kind": { "type": "string", "enum": ["inzh", "inventory"] }, "value": { "type": "string" }, "valid_from": { "type": "string", "format": "date", "nullable": true }, "valid_to": { "type": "string", "format": "date", "nullable": true }, "note": { "type": "string", "nullable": true } } },
-      "SourceRef": { "type": "object", "required": ["sheet", "row"], "properties": { "sheet": { "type": "string" }, "row": { "type": "integer" } } },
-      "TimelineEvent": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "type": { "type": "string" }, "date": { "type": "string", "format": "date" }, "title": { "type": "string" }, "summary": { "type": "string" }, "actor": { "type": "string", "nullable": true }, "actor_role": { "type": "string", "nullable": true }, "source": { "$ref": "#/components/schemas/SourceRef", "nullable": true }, "match": { "type": "string", "enum": ["exact", "normalized", "inferred", "manual"] }, "created_at": { "type": "string", "format": "date-time" } } },
-      "Today": { "type": "object", "properties": { "as_of": { "type": "string", "format": "date" }, "lists": { "type": "array", "items": { "type": "object", "properties": { "key": { "type": "string" }, "title": { "type": "string" }, "empty": { "type": "string" }, "total": { "type": "integer" }, "columns": { "type": "array", "items": { "type": "object" } }, "rows": { "type": "array", "items": { "type": "object", "properties": { "animal_id": { "type": "string", "format": "uuid" }, "inv": { "type": "integer", "nullable": true }, "name": { "type": "string", "nullable": true }, "group": { "type": "string", "nullable": true }, "cells": { "type": "object", "additionalProperties": true } } } } } } } } },
-      "ImportBatch": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "file_name": { "type": "string" }, "file_sha256": { "type": "string" }, "started_at": { "type": "string", "format": "date-time" }, "finished_at": { "type": "string", "format": "date-time", "nullable": true }, "status": { "type": "string", "enum": ["queued", "running", "done", "failed"] }, "user": { "type": "string", "nullable": true }, "totals": { "type": "object", "additionalProperties": true }, "sheets": { "type": "array", "items": { "type": "object" } }, "new_calves_from_calving_log": { "type": "integer" } } },
-      "PublicOverview": { "type": "object", "required": ["animals", "in_herd", "lactating", "sheets", "rows", "fixed", "review", "accepted", "events", "milk_tests", "vet_procedures", "treatments", "period_from", "period_to", "from_calving_log", "milk_withhold_now", "milk_withhold_drugs", "pregnant_by_group"], "properties": { "animals": { "type": "integer" }, "in_herd": { "type": "integer" }, "lactating": { "type": "integer" }, "sheets": { "type": "integer" }, "rows": { "type": "integer" }, "fixed": { "type": "integer" }, "review": { "type": "integer" }, "accepted": { "type": "integer" }, "events": { "type": "integer" }, "milk_tests": { "type": "integer" }, "vet_procedures": { "type": "integer" }, "treatments": { "type": "integer" }, "period_from": { "type": "string", "format": "date", "nullable": true }, "period_to": { "type": "string", "format": "date" }, "from_calving_log": { "type": "integer" }, "milk_withhold_now": { "type": "integer" }, "milk_withhold_drugs": { "type": "array", "items": { "type": "string" } }, "pregnant_by_group": { "type": "array", "items": { "type": "object", "required": ["group", "total", "pregnant"], "properties": { "group": { "type": "string" }, "total": { "type": "integer" }, "pregnant": { "type": "integer" } } } } } },
-      "EventCreated": { "type": "object", "required": ["id", "animal_id", "message"], "properties": { "id": { "type": "string", "format": "uuid" }, "animal_id": { "type": "string", "format": "uuid" }, "message": { "type": "string" }, "milk_ok_from": { "type": "string", "format": "date", "nullable": true }, "calf_id": { "type": "string", "format": "uuid", "nullable": true } } }
+    "/auth/demo-accounts": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Получить включённые демо-учётки",
+        "description": "По умолчанию возвращает пустой список. Для публикации демо-пароля должны быть включены DEMO_MODE и DEMO_PASSWORD.",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Получить текущего пользователя и его права",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Найти животное по ИНЖ, инвентарному номеру или имени",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить страницу реестра животных",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageLimit"
+          },
+          {
+            "$ref": "#/components/parameters/PageOffset"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "in_herd",
+              "enum": [
+                "in_herd",
+                "disposed",
+                "sold",
+                "culled",
+                "died",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "sex",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "female",
+                "male"
+              ]
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "milk_withhold",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            }
+          },
+          {
+            "name": "gaps",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            }
+          },
+          {
+            "name": "gap",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alarm",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1
+              ]
+            }
+          },
+          {
+            "name": "phys",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inv",
+                "name",
+                "birth_date",
+                "group",
+                "dim",
+                "last_milk_kg",
+                "gaps_count"
+              ]
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница реестра",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AnimalListItem"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "offset": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить паспорт животного",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Паспорт животного",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimalDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/timeline": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Получить историю событий",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "description": "Типы событий через запятую",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "События по убыванию даты",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimelineEvent"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/lactations": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить лактации и контрольные дойки",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/reproduction": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить осеменения и отёлы",
+        "description": "Требуется право repro:read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/health": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить лечения и ветмероприятия",
+        "description": "Требуется право vet:read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/movements": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Получить историю перемещений",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Переместить животное в группу",
+        "description": "Требуется право movements:write.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/offspring": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить потомство животного",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/changelog": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Получить журнал изменений животного",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/certificate": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить данные сертификата животного",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/public-link": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Создать публичную ссылку проверки",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Отозвать публичную ссылку проверки",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/inseminations": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Записать осеменение",
+        "description": "Требуется право repro:write.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/pregnancy-checks": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Записать результат проверки стельности",
+        "description": "Требуется право repro:write.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/calvings": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Получить список отёлов",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Записать отёл и добавить живого телёнка в реестр",
+        "description": "Требуется право calvings:write.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/treatments": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Записать лечение и срок ожидания по молоку",
+        "description": "Требуется право vet:write. Срок молока рассчитывает сервер.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/vet-procedures": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Записать ветеринарное мероприятие",
+        "description": "Требуется право vet:write.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/disposal": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Зарегистрировать выбытие животного",
+        "description": "Требуется право disposal:write.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/events/{id}": {
+      "delete": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Отменить недавно созданное событие",
+        "description": "Мягкое удаление с аудитом. Не позднее 15 минут после создания; отменить может автор события или администратор. Отмена может быть отклонена, если у созданного при отёле телёнка уже есть события.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EventId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/vet-procedures/bulk": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Записать мероприятие группе животных",
+        "description": "Требуется право vet:write. Передайте group либо список animal_ids; максимум 1000 животных за запрос.",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/Event"
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/herd/summary": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Получить сводку по стаду",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/herd/gaps": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Получить список пробелов в данных",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageLimit"
+          },
+          {
+            "$ref": "#/components/parameters/PageOffset"
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/today": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Получить рабочие списки на бизнес-дату",
+        "responses": {
+          "200": {
+            "description": "Списки на выбранную бизнес-дату",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Today"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/dictionaries": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Получить справочники форм ввода",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/imports": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Получить историю импортов",
+        "description": "Требуется imports:read.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Загрузить книгу Excel",
+        "description": "Требуется imports:write. Принимает multipart/form-data, поле file, формат .xlsx, лимит UPLOAD_MAX_BYTES. Excel-обработчик пока не подключён; для нового файла ответ 503 и изменения в БД не выполняются.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/imports/{id}": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Получить детали импорта",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BatchId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/import-issues/counts": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Получить счётчики проблем импорта",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/import-issues": {
+      "get": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Получить очередь проблем импорта",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageLimit"
+          },
+          {
+            "$ref": "#/components/parameters/PageOffset"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "open",
+              "enum": [
+                "open",
+                "resolved",
+                "ignored",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "sheet",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/import-issues/{id}/resolve": {
+      "post": {
+        "tags": [
+          "Imports"
+        ],
+        "summary": "Разобрать проблему импорта",
+        "description": "Доступны действия link, set_inzh, accept, ignore. Действие create пока не реализовано.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IssueId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/IssueResolution"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "501": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Получить пользователей",
+        "description": "Требуется users:write.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "patch": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Изменить роль или активность пользователя",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/UserId"
+          }
+        ],
+        "requestBody": {
+          "$ref": "#/components/requestBodies/UserPatch"
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/audit": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Получить журнал аудита",
+        "description": "Требуется audit:read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageLimit"
+          },
+          {
+            "$ref": "#/components/parameters/PageOffset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Page"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/public/verify/{token}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Проверить паспорт по токену QR",
+        "description": "Публично возвращает ограниченные сведения: идентификаторы, пол, породу, дату рождения, статус, родителей и ветмероприятия за год. Не более 30 запросов с одного IP в минуту.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/public/overview": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Получить агрегаты для публичной главной страницы",
+        "description": "Возвращает только сводные числа без данных отдельных животных. Ограничено 60 запросами с одного IP в минуту.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Публичные агрегаты фермы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicOverview"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
     }
   },
-  "security": [{ "sessionCookie": [] }]
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "boviid_sid",
+        "description": "Cookie устанавливает POST /auth/login. Для защищённых запросов передавайте cookie той же сессии."
+      }
+    },
+    "parameters": {
+      "AnimalId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "EventId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "BatchId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "IssueId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "UserId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "PageLimit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "PageOffset": {
+        "name": "offset",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "SearchQuery": {
+        "name": "q",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "maxLength": 100
+        }
+      }
+    },
+    "requestBodies": {
+      "Login": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "login",
+                "password"
+              ],
+              "properties": {
+                "login": {
+                  "type": "string"
+                },
+                "password": {
+                  "type": "string",
+                  "format": "password"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Event": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "date"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "bull_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "technician": {
+                  "type": "string"
+                },
+                "heat_detection": {
+                  "type": "string",
+                  "enum": [
+                    "observation",
+                    "synchronization"
+                  ]
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "pregnant",
+                    "open"
+                  ]
+                },
+                "calf_alive": {
+                  "type": "boolean"
+                },
+                "calf_sex": {
+                  "type": "string",
+                  "enum": [
+                    "female",
+                    "male"
+                  ]
+                },
+                "diagnosis": {
+                  "type": "string"
+                },
+                "drug": {
+                  "type": "string"
+                },
+                "course_days": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "milk_withdrawal_days": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "procedure": {
+                  "type": "string"
+                },
+                "to_group": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "JsonObject": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "IssueResolution": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "action"
+              ],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "link",
+                    "set_inzh",
+                    "accept",
+                    "ignore",
+                    "create"
+                  ]
+                },
+                "animal_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "ИНЖ при action=set_inzh"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UserPatch": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "minProperties": 1,
+              "properties": {
+                "active": {
+                  "type": "boolean"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "zootech",
+                    "vet",
+                    "operator",
+                    "manager",
+                    "admin"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "JsonObject": {
+        "description": "Успешный ответ JSON",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "JsonArray": {
+        "description": "Успешный ответ JSON-массив",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      },
+      "Page": {
+        "description": "Страница результата",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Page"
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "Ошибка API",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiError"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200
+          },
+          "offset": {
+            "type": "integer"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "login",
+          "full_name",
+          "role",
+          "active"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "login": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "zootech",
+              "vet",
+              "operator",
+              "manager",
+              "admin"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnimalListItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inv": {
+            "type": "integer",
+            "nullable": true
+          },
+          "inzh": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^KZT[0-9]{9}$"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male"
+            ]
+          },
+          "birth_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "breed": {
+            "type": "string",
+            "nullable": true
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_herd",
+              "sold",
+              "culled",
+              "died",
+              "disposed"
+            ]
+          },
+          "phys": {
+            "type": "string"
+          },
+          "repro_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "lactation_no": {
+            "type": "integer"
+          },
+          "dim": {
+            "type": "integer",
+            "nullable": true
+          },
+          "last_milk_kg": {
+            "type": "number",
+            "nullable": true
+          },
+          "milk_withhold_until": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gaps_count": {
+            "type": "integer"
+          },
+          "has_alarm": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnimalDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AnimalListItem"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "own",
+                  "import",
+                  "purchase"
+                ]
+              },
+              "origin_country": {
+                "type": "string",
+                "nullable": true
+              },
+              "foreign_id": {
+                "type": "string",
+                "nullable": true
+              },
+              "arrival_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              },
+              "created_from": {
+                "type": "string",
+                "enum": [
+                  "registry",
+                  "calving_log",
+                  "manual"
+                ]
+              },
+              "identifiers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Identifier"
+                }
+              },
+              "previous_holders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "until": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    }
+                  }
+                }
+              },
+              "pedigree": {
+                "type": "object",
+                "description": "Родословная животного и предков до двух поколений."
+              },
+              "state": {
+                "type": "object",
+                "description": "Физиологическое состояние, воспроизводство, срок молока и последняя дойка."
+              },
+              "gaps": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "alarms": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              "disposal": {
+                "type": "object",
+                "nullable": true
+              },
+              "source": {
+                "$ref": "#/components/schemas/SourceRef",
+                "nullable": true
+              },
+              "offspring_count": {
+                "type": "integer"
+              }
+            }
+          }
+        ]
+      },
+      "Identifier": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "inzh",
+              "inventory"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SourceRef": {
+        "type": "object",
+        "required": [
+          "sheet",
+          "row"
+        ],
+        "properties": {
+          "sheet": {
+            "type": "string"
+          },
+          "row": {
+            "type": "integer"
+          }
+        }
+      },
+      "TimelineEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "nullable": true
+          },
+          "actor_role": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceRef",
+            "nullable": true
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "normalized",
+              "inferred",
+              "manual"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Today": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "lists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "animal_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "inv": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "name": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "group": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "cells": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ImportBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_sha256": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "user": {
+            "type": "string",
+            "nullable": true
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "sheets": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "new_calves_from_calving_log": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicOverview": {
+        "type": "object",
+        "required": [
+          "animals",
+          "in_herd",
+          "lactating",
+          "sheets",
+          "rows",
+          "fixed",
+          "review",
+          "accepted",
+          "events",
+          "milk_tests",
+          "vet_procedures",
+          "treatments",
+          "period_from",
+          "period_to",
+          "from_calving_log",
+          "milk_withhold_now",
+          "milk_withhold_drugs",
+          "pregnant_by_group"
+        ],
+        "properties": {
+          "animals": {
+            "type": "integer"
+          },
+          "in_herd": {
+            "type": "integer"
+          },
+          "lactating": {
+            "type": "integer"
+          },
+          "sheets": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "integer"
+          },
+          "fixed": {
+            "type": "integer"
+          },
+          "review": {
+            "type": "integer"
+          },
+          "accepted": {
+            "type": "integer"
+          },
+          "events": {
+            "type": "integer"
+          },
+          "milk_tests": {
+            "type": "integer"
+          },
+          "vet_procedures": {
+            "type": "integer"
+          },
+          "treatments": {
+            "type": "integer"
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date"
+          },
+          "from_calving_log": {
+            "type": "integer"
+          },
+          "milk_withhold_now": {
+            "type": "integer"
+          },
+          "milk_withhold_drugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pregnant_by_group": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "group",
+                "total",
+                "pregnant"
+              ],
+              "properties": {
+                "group": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "pregnant": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "EventCreated": {
+        "type": "object",
+        "required": [
+          "id",
+          "animal_id",
+          "message"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "message": {
+            "type": "string"
+          },
+          "milk_ok_from": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "calf_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "sessionCookie": []
+    }
+  ]
 }

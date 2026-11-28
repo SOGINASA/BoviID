@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/boviid/boviid/api/internal/auth"
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -44,10 +44,21 @@ func main() {
 		{"manager", "Руководитель", "manager"},
 	}
 	for _, account := range accounts {
-		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-		if err != nil { log.Fatal("password hashing failed") }
-		u := user{ID: uuid.NewString(), Login: account.login, FullName: account.name, PasswordHash: string(hash), Role: account.role, Active: true}
-		if err := db.Where("login = ?", u.Login).Assign(user{FullName: u.FullName, PasswordHash: u.PasswordHash, Role: u.Role, Active: true}).FirstOrCreate(&u).Error; err != nil {
+		hash, err := auth.HashPassword(password)
+		if err != nil {
+			log.Fatal("password hashing failed")
+		}
+		u := user{
+			ID:           uuid.NewString(),
+			Login:        account.login,
+			FullName:     account.name,
+			PasswordHash: hash,
+			Role:         account.role,
+			Active:       true,
+		}
+		// Existing accounts get the new password, name and role; missing ones are created.
+		update := user{FullName: u.FullName, PasswordHash: u.PasswordHash, Role: u.Role, Active: true}
+		if err := db.Where("login = ?", u.Login).Assign(update).FirstOrCreate(&u).Error; err != nil {
 			log.Fatalf("could not seed account %s: %v", account.login, err)
 		}
 	}
