@@ -18,6 +18,7 @@ services:
     restart: unless-stopped
 
   rules:
+    image: ${BOVIID_RULES_IMAGE:-boviid-rules:local}
     build:
       context: .
       dockerfile: ml/Dockerfile
@@ -84,7 +85,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3

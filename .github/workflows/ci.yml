@@ -94,6 +94,7 @@ jobs:
     outputs:
       api_tags: ${{ steps.meta-api.outputs.tags }}
       web_tags: ${{ steps.meta-web.outputs.tags }}
+      rules_tags: ${{ steps.meta-rules.outputs.tags }}
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-buildx-action@v3
@@ -122,6 +123,15 @@ jobs:
             type=raw,value=main,enable={{is_default_branch}}
             type=ref,event=tag
             type=sha,prefix=sha-
+      - name: Set rules image tags
+        id: meta-rules
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-rules
+          tags: |
+            type=raw,value=main,enable={{is_default_branch}}
+            type=ref,event=tag
+            type=sha,prefix=sha-
       - name: Build and publish API image
         uses: docker/build-push-action@v6
         with:
@@ -142,6 +152,16 @@ jobs:
           labels: ${{ steps.meta-web.outputs.labels }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
+      - name: Build and publish rules image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ml/Dockerfile
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta-rules.outputs.tags }}
+          labels: ${{ steps.meta-rules.outputs.labels }}
+          cache-from: type=gha,scope=rules
+          cache-to: type=gha,scope=rules,mode=max
 
   deploy:
     name: Deploy with Docker Compose over SSH
@@ -149,8 +169,17 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
     env:
-      GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/boviid' }}
     steps:
       - uses: actions/checkout@v6
       - name: Prepare SSH
@@ -163,37 +192,48 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/boviid_deploy"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/boviid_deploy" "$HOME/.ssh/known_hosts"
-      - name: Log in to GHCR on the host (only for a private package)
-        if: env.GHCR_READ_TOKEN != ''
+          cat > "$HOME/.ssh/config" <<EOF
+          Host deploy
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_PORT
+            IdentityFile $HOME/.ssh/boviid_deploy
+            IdentitiesOnly yes
+          EOF
+      - name: Log in to GHCR on the host
         shell: bash
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          # A long-lived read:packages PAT is optional; the job token works for the pull below.
+          GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || github.token }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME || github.actor }}
         run: |
-          printf '%s' "$GHCR_READ_TOKEN" | ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" "docker login ghcr.io --username '$GHCR_USERNAME' --password-stdin"
+          printf '%s' "$GHCR_TOKEN" | ssh deploy "docker login ghcr.io --username '$GHCR_USERNAME' --password-stdin"
       - name: Copy Compose file
         shell: bash
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
-          scp -P "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.yml"
+          ssh deploy "mkdir -p '$DEPLOY_PATH' && test -f '$DEPLOY_PATH/.env'"
+          scp docker-compose.yml "deploy:$DEPLOY_PATH/docker-compose.yml"
       - name: Pull and start containers
         shell: bash
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           API_TAGS: ${{ needs.image.outputs.api_tags }}
           WEB_TAGS: ${{ needs.image.outputs.web_tags }}
+          RULES_TAGS: ${{ needs.image.outputs.rules_tags }}
         run: |
-          api_image="$(printf '%s\n' "$API_TAGS" | grep ':sha-' | head -n 1)"
-          web_image="$(printf '%s\n' "$WEB_TAGS" | grep ':sha-' | head -n 1)"
-          test -n "$api_image" && test -n "$web_image"
-          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && export BOVIID_API_IMAGE='$api_image' BOVIID_WEB_IMAGE='$web_image' && docker compose pull api web && docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180 && docker compose ps"
+          pick() { printf '%s\n' "$1" | grep ':sha-' | head -n 1; }
+          api_image="$(pick "$API_TAGS")"; web_image="$(pick "$WEB_TAGS")"; rules_image="$(pick "$RULES_TAGS")"
+          test -n "$api_image" && test -n "$web_image" && test -n "$rules_image"
+          ssh deploy bash -s -- "$DEPLOY_PATH" "$api_image" "$web_image" "$rules_image" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          # Pin the deployed tags in .env so a manual `docker compose up -d` keeps the same images.
+          for kv in "BOVIID_API_IMAGE=$2" "BOVIID_WEB_IMAGE=$3" "BOVIID_RULES_IMAGE=$4"; do
+            key="${kv%%=*}"
+            if grep -q "^$key=" .env; then sed -i "s|^$key=.*|$kv|" .env; else printf '%s\n' "$kv" >> .env; fi
+          done
+          docker compose pull api web rules
+          docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180
+          docker compose ps
+          docker image prune -f
+          docker logout ghcr.io
+          REMOTE
