@@ -10,9 +10,12 @@ import {
   useCreateEvent,
   useDictionaries,
   usePredictInsemination,
+  type InseminationPlanExtra,
   useUndoEvent,
 } from '@/api/queries'
 import { PredictionPending, PredictionView } from '@/features/passport/PredictionCard'
+import { isModelNotReady } from '@/api/predictions'
+import { ErrorState } from '@/ui/States'
 import type { AnimalDetail, NewEventType, SearchHit } from '@/api/types'
 import { useAuth } from '@/app/auth'
 import { Button } from '@/ui/Button'
@@ -193,14 +196,17 @@ function ConceptionHint({
   animalId,
   bullId,
   date: d,
+  extra,
 }: {
   animalId: string | null
   bullId: string
   date: string
+  extra?: InseminationPlanExtra
 }) {
-  const q = usePredictInsemination(animalId, bullId, d)
+  const q = usePredictInsemination(animalId, bullId, d, extra)
   if (!animalId || !bullId) return null
   if (q.isFetching && !q.data) return <div className="skeleton h-10 w-full rounded-lg" aria-hidden />
+  if (q.error && !isModelNotReady(q.error)) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   if (q.data)
     return (
       <div className="rounded-lg border border-border bg-raised px-4 py-3">
@@ -466,6 +472,11 @@ function InseminationForm({ initial, asOf }: { initial: string | null; asOf: str
         animalId={sel.hit?.id ?? null}
         bullId={form.watch('bull_id')}
         date={form.watch('date')}
+        extra={{
+          sexed: form.watch('sexed'),
+          heat_detection: form.watch('heat_detection'),
+          technician: form.watch('technician'),
+        }}
       />
       <Field label="Как выявили охоту">
         {() => (

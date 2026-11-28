@@ -1045,17 +1045,108 @@ route('GET', '/analytics/reproduction', ({ req, query }) => {
   return res
 })
 
-// Predictions are served by the ML service (XGBoost + SHAP). Until models are trained
-// the API honestly reports that — the mock never computes or invents scores.
-route('GET', '/animals/:id/predictions', ({ req, params }) => {
-  need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
-  requireAnimal(params.id)
-  const res: T.Predictions = { models_ready: false, conception: null, cull_risk_90d: null }
-  return res
+// Predictions are served by the ML service (docs/ML.md): set ML_SERVICE_URL and
+// ML_SERVICE_TOKEN before `npm run dev:mock`. Without it the mock honestly reports
+// that no model is connected — it never computes or invents scores.
+const ML_URL = (process.env.ML_SERVICE_URL ?? '').replace(/\/+$/, '')
+const ML_TOKEN = process.env.ML_SERVICE_TOKEN ?? ''
+const ML_UNAVAILABLE = () => new HttpError(502, 'prediction_unavailable', 'Сервис прогнозов недоступен. Повторите позже')
+
+async function ml(pathname: string, body?: unknown): Promise<{ status: number; json: Raw }> {
+  if (!ML_URL) return { status: 503, json: { code: 'model_not_ready' } }
+  try {
+    const res = await fetch(ML_URL + pathname, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { Authorization: `Bearer ${ML_TOKEN}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    })
+    return { status: res.status, json: await res.json().catch(() => null) }
+  } catch {
+    throw ML_UNAVAILABLE()
+  }
+}
+
+/** Same snapshot the Go API sends: the animal and its stored events up to the as-of date. */
+function conceptionRequest(a: Raw, plan: Record<string, unknown>) {
+  const events = ['insemination', 'calving', 'milk_test', 'treatment'].flatMap((type) =>
+    ev(a.id, type)
+      .filter((e) => e.date && e.date <= asOf())
+      .map((e) => ({ id: String(e.id), animal_id: a.id, type, event_date: e.date, payload: e, review_required: e.match === 'inferred' })),
+  )
+  return {
+    contract_version: 1,
+    as_of: asOf(),
+    animal: { id: a.id, birth_date: a.birth_date ?? null, arrival_date: a.arrival_date ?? null, breed: a.breed ?? null },
+    plan,
+    events,
+  }
+}
+
+const toPrediction = (p: Raw): T.Prediction => ({
+  score: p.score,
+  herd_avg: p.herd_avg,
+  factors: (p.factors ?? []).map((f: Raw) => ({ text: f.text, delta_pp: f.delta_pp })),
+  model: p.model,
+  model_version: p.model_version,
+  computed_at: p.computed_at,
 })
-route('POST', '/predict/insemination', ({ req }) => {
+
+route('GET', '/animals/:id/predictions', async ({ req, params }) => {
   need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
-  throw new HttpError(503, 'model_not_ready', 'Модель ещё не обучена')
+  const a = requireAnimal(params.id)
+  const notReady: T.Predictions = { models_ready: false, conception: null, cull_risk_90d: null }
+  if (a.sex !== 'female' || a.status !== 'in_herd' || db.states[a.id]?.phys === 'pregnant') {
+    const reg = await ml('/v1/models')
+    const ready = reg.status === 200 && (reg.json?.models ?? []).some((m: Raw) => m.model === 'conception' && m.ready_for_live_predictions)
+    return { ...notReady, models_ready: ready }
+  }
+  const r = await ml('/v1/predict/conception', conceptionRequest(a, { date: asOf() }))
+  if (r.status === 200) return { models_ready: true, conception: toPrediction(r.json), cull_risk_90d: null }
+  if (r.status === 503 && r.json?.code === 'model_not_ready') return notReady
+  if (r.status === 422) return { ...notReady, models_ready: true }
+  throw ML_UNAVAILABLE()
+})
+route('POST', '/predict/insemination', async ({ req, body }) => {
+  need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
+  if (!body?.animal_id || !body?.bull_id || !body?.date) throw new HttpError(422, 'validation', 'Выберите животное, быка и дату')
+  const animal = requireAnimal(body.animal_id)
+  if (animal.sex !== 'female' || animal.status !== 'in_herd') throw new HttpError(422, 'invalid_state', 'Прогноз доступен для самки в стаде')
+  validateDate(body.date, animal)
+  const bull = bullById.get(body.bull_id)
+  if (!bull) throw new HttpError(404, 'not_found', 'Бык не найден')
+  if (body.heat_detection != null && body.heat_detection !== 'observation' && body.heat_detection !== 'synchronization')
+    throw new HttpError(422, 'validation', 'Проверьте способ выявления охоты')
+  const plan = {
+    date: body.date,
+    bull_code: bull.code || undefined,
+    bull_name: bull.name || undefined,
+    sexed: typeof body.sexed === 'boolean' ? body.sexed : undefined,
+    technician: typeof body.technician === 'string' && body.technician ? body.technician : undefined,
+    heat_detection: body.heat_detection ?? undefined,
+  }
+  const r = await ml('/v1/predict/conception', conceptionRequest(animal, plan))
+  if (r.status === 200) return toPrediction(r.json)
+  if (r.status === 503 && r.json?.code === 'model_not_ready') throw new HttpError(503, 'model_not_ready', 'Модель ещё не обучена')
+  if (r.status === 422)
+    throw new HttpError(422, 'validation', 'Для этой даты или истории животного прогноз недоступен', { date: 'Модель проверена для осеменений с 01.01.2026' })
+  throw ML_UNAVAILABLE()
+})
+
+route('GET', '/ml/models', async ({ req }) => {
+  currentUser(req)
+  const r = await ml('/v1/models')
+  if (!ML_URL) return { models: [] }
+  if (r.status !== 200 || !Array.isArray(r.json?.models)) throw ML_UNAVAILABLE()
+  return r.json
+})
+
+route('GET', '/herd/predictions', ({ req, query }) => {
+  need(currentUser(req), 'disposal:read', 'зоотехнику, ветврачу и руководителю')
+  const limit = Math.min(200, Math.max(1, Number(query.get('limit')) || 10))
+  const offset = Math.max(0, Number(query.get('offset')) || 0)
+  const result: T.HerdPredictions = { models_ready: false, as_of: asOf(), threshold: null, total: 0, limit, offset, items: [] }
+  return result
 })
 
 /** Camera scan → animal: verify-QR link from the printout, INZH (any spelling) or inventory number. */
@@ -1247,7 +1338,7 @@ export function mockApi(): Plugin {
           const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]))
           const body = req.method === 'GET' ? {} : await readBody(req)
           await new Promise((ok) => setTimeout(ok, 120 + Math.random() * 180)) // realistic latency
-          const out = r.fn({ req, params, query: url.searchParams, body }) as Raw
+          const out = (await r.fn({ req, params, query: url.searchParams, body })) as Raw
           if (out && typeof out === 'object' && '__cookie' in out) send(res, 200, out.body, out.__cookie)
           else send(res, 200, out)
         } catch (e) {

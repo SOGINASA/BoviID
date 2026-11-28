@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePredictions, useReproduction } from '@/api/queries'
 import { PredictionPending, PredictionView } from '../PredictionCard'
+import { isModelNotReady } from '@/api/predictions'
 import type { AnimalDetail } from '@/api/types'
 import { Empty, ErrorState, Section, Skeleton, SourceNote } from '@/ui/States'
 import { Table, Td, Th, THead, Tr } from '@/ui/Table'
@@ -9,7 +10,8 @@ import { date, daysBetween, EASE_TITLE, inv, num, sourceRef } from '@/lib/format
 
 export function ReproTab({ a }: { a: AnimalDetail }) {
   const q = useReproduction(a.id)
-  const pred = usePredictions(a.id)
+  const eligible = a.sex === 'female' && a.status === 'in_herd'
+  const pred = usePredictions(a.id, eligible)
   const r = a.state.repro
   if (q.isPending) return <Skeleton className="h-64 w-full" />
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
@@ -18,10 +20,23 @@ export function ReproTab({ a }: { a: AnimalDetail }) {
   const conception = pred.data?.conception
   return (
     <div className="space-y-6">
-      {a.sex === 'female' && a.status === 'in_herd' && (
+      {eligible && (
         <section aria-label="Прогноз оплодотворения" className="card">
-          {conception ? (
+          {pred.isPending ? (
+            <div role="status" className="p-5">
+              <span className="sr-only">Загрузка прогноза</span>
+              <Skeleton className="h-24" />
+            </div>
+          ) : pred.error && !isModelNotReady(pred.error) ? (
+            <ErrorState error={pred.error} onRetry={() => pred.refetch()} className="m-4" />
+          ) : conception ? (
             <PredictionView p={conception} title="Шанс оплодотворения" />
+          ) : pred.data?.models_ready ? (
+            <p className="px-5 py-4 text-sm text-muted">
+              {r?.state === 'pregnant'
+                ? 'Стельная — прогноз оплодотворения понадобится после отёла.'
+                : 'Для этого животного прогноз оплодотворения пока не рассчитан.'}
+            </p>
           ) : (
             <PredictionPending
               what="Прогноз шанса оплодотворения с объяснением причин"

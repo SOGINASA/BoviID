@@ -416,7 +416,15 @@ export interface TodayRow {
 }
 
 export interface TodayList {
-  key: 'milk_withhold' | 'dry_off' | 'preg_check' | 'calvings' | 'repeat_breeders' | 'high_scc' | 'overdue_tests' | 'data_review'
+  key:
+    | 'milk_withhold'
+    | 'dry_off'
+    | 'preg_check'
+    | 'calvings'
+    | 'repeat_breeders'
+    | 'high_scc'
+    | 'overdue_tests'
+    | 'data_review'
   title: string
   empty: string
   total: number
@@ -596,6 +604,23 @@ export interface Predictions {
   models_ready: boolean
   conception: Prediction | null
   cull_risk_90d: Prediction | null
+}
+
+/** GET /herd/predictions: model-selected risk threshold; scores are not computed in the UI. */
+export interface HerdPredictions {
+  models_ready: boolean
+  as_of: string
+  threshold: number | null
+  total: number
+  limit: number
+  offset: number
+  items: {
+    animal_id: string
+    inv: number | null
+    name: string | null
+    group: string | null
+    prediction: Prediction
+  }[]
 }
 
 /** GET /scan/resolve?code= — camera scan of a printout QR or an ear-tag barcode. */
