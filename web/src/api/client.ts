@@ -45,7 +45,8 @@ async function request<T>(
   try {
     res = await fetch(API_BASE + path + qs(opts.query), {
       method,
-      credentials: 'same-origin',
+      // include: in local Docker the API is on another port (:8080), see CORS_ALLOWED_ORIGINS.
+      credentials: 'include',
       headers: opts.form
         ? undefined
         : opts.body !== undefined

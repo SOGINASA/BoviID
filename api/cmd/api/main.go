@@ -59,7 +59,7 @@ func run(logger *slog.Logger) error {
 	}
 
 	r := gin.New()
-	r.Use(middleware.RequestID(), gin.Recovery(), middleware.AccessLog(logger))
+	r.Use(middleware.RequestID(), gin.Recovery(), middleware.AccessLog(logger), middleware.CORS(cfg.CORSAllowedOrigins))
 	h := handler.New(database, cfg, asOfDate, logger, docs, rules)
 	h.Register(r)
 	h.StartPredictionWorker()

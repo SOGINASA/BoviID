@@ -34,6 +34,10 @@ type Config struct {
 	// MLServiceToken is a separate shared secret; JWT_SECRET is never reused for it.
 	MLServiceURL   string
 	MLServiceToken string
+
+	// CORSAllowedOrigins are browser origins allowed to call the API cross-origin
+	// with credentials (comma-separated CORS_ALLOWED_ORIGINS). Empty disables CORS.
+	CORSAllowedOrigins []string
 }
 
 // Load reads and validates the environment.
@@ -53,6 +57,8 @@ func Load() (Config, error) {
 		UploadMaxBytes: int64(envInt("UPLOAD_MAX_BYTES", 20<<20)),
 		MLServiceURL:   strings.TrimSpace(os.Getenv("ML_SERVICE_URL")),
 		MLServiceToken: os.Getenv("ML_SERVICE_TOKEN"),
+
+		CORSAllowedOrigins: envList("CORS_ALLOWED_ORIGINS"),
 	}
 
 	if cfg.DatabaseURL == "" {
@@ -79,6 +85,16 @@ func envString(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func envList(key string) []string {
+	var out []string
+	for _, v := range strings.Split(os.Getenv(key), ",") {
+		if v = strings.TrimRight(strings.TrimSpace(v), "/"); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func envInt(key string, fallback int) int {
