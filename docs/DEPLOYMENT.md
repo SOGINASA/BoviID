@@ -7,9 +7,11 @@ Workflow `.github/workflows/ci.yml` проверяет web, API и Python-пак
 - Web: `127.0.0.1:3000` на хосте → порт `8080` в контейнере.
 - API: `127.0.0.1:8080` на хосте → порт `8080` в контейнере.
 - PostgreSQL: порт не опубликован, доступен только внутри Compose-сети.
-- Web отправляет `/api/*` на `API_UPSTREAM=http://api:8080` через внутреннюю сеть Docker. Это адрес контейнера API, браузеру он не нужен.
+- Web-контейнер раздаёт статический фронтенд. Браузер обращается к API напрямую по `REACT_APP_API_URL` из серверного `.env`; приложение добавляет к этому адресу `/v1`.
 
-Хостовый Nginx должен будет проксировать публичный домен к `http://127.0.0.1:3000`. Конфигурация хостового Nginx здесь не задаётся. Для другого внутреннего адреса API значение `API_UPSTREAM` можно поменять в `.env` на сервере; web-контейнер подхватит его при перезапуске.
+Хостовая маршрутизация должна направлять сайт на `http://127.0.0.1:3000`, а запросы к публичному URL API — на API-сервис. Web-контейнер не проксирует API: браузер вызывает `REACT_APP_API_URL` напрямую. Настройка маршрутизации хоста в проект не входит.
+
+Если `REACT_APP_API_URL=https://foodtrack.beast-inside.kz/bovi/api`, приложение вызывает `https://foodtrack.beast-inside.kz/bovi/api/v1/...`. Этот адрес должен вести к Go API, который обслуживает `/api/v1/...`.
 
 Оба опубликованных порта по умолчанию привязаны к localhost, чтобы доступ к ним шёл через хостовый reverse proxy. Для локальной проверки `docker compose up --build -d` откройте `http://localhost:3000`; прямой health endpoint API — `http://localhost:8080/api/v1/health`.
 
@@ -35,7 +37,7 @@ JWT_SECRET=<random-string-at-least-32-characters>
 BIND_ADDRESS=127.0.0.1
 WEB_PORT=3000
 API_PORT=8080
-API_UPSTREAM=http://api:8080
+REACT_APP_API_URL=https://foodtrack.beast-inside.kz/bovi/api
 COOKIE_SECURE=true
 ```
 

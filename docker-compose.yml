@@ -76,8 +76,8 @@ services:
       context: .
       dockerfile: web/Dockerfile
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-http://api:8080}
-      NGINX_ENVSUBST_FILTER: ^API_UPSTREAM$
+      REACT_APP_API_URL: ${REACT_APP_API_URL:-http://localhost:8080/api}
+      NGINX_ENVSUBST_FILTER: ^REACT_APP_API_URL$
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-3000}:8080"
     depends_on:

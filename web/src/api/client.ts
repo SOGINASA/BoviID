@@ -1,6 +1,15 @@
 import type { ApiErrorBody } from './types'
 
-export const API_BASE = '/api/v1'
+declare global {
+  interface Window {
+    __BOVIID_CONFIG__?: { REACT_APP_API_URL?: string }
+  }
+}
+
+const configuredApiBase =
+  typeof window !== 'undefined' ? window.__BOVIID_CONFIG__?.REACT_APP_API_URL?.replace(/\/+$/, '') : ''
+
+export const API_BASE = configuredApiBase ? `${configuredApiBase}/v1` : '/api/v1'
 
 export class ApiError extends Error {
   constructor(

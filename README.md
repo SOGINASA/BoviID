@@ -18,7 +18,7 @@
 
 ## Docker и GitHub Actions
 
-`docker compose up --build -d` запускает PostgreSQL, Go API и отдельный контейнер web. Web доступен на `127.0.0.1:3000`, API — на `127.0.0.1:8080`; PostgreSQL не публикует порт. Web проксирует `/api/*` к API внутри Compose-сети через `API_UPSTREAM` (`http://api:8080` по умолчанию). Данные PostgreSQL сохраняются в именованном томе `postgres_data`. Для остановки используйте `docker compose down`; не добавляйте `-v`, если хотите сохранить базу.
+`docker compose up --build -d` запускает PostgreSQL, Go API и отдельный контейнер web. Web доступен на `127.0.0.1:3000`, API — на `127.0.0.1:8080`; PostgreSQL не публикует порт. Браузер обращается к API напрямую по `REACT_APP_API_URL` из `.env`; к адресу добавляется `/v1`. Данные PostgreSQL сохраняются в именованном томе `postgres_data`. Для остановки используйте `docker compose down`; не добавляйте `-v`, если хотите сохранить базу.
 
 Workflow `.github/workflows/ci.yml` на pull request запускает проверки web, API и Python-пакета, затем собирает два Docker-образа. Push в `main` или тег `v*` публикует web и API образы в GHCR. При настроенном SSH-доступе push в `main` также может обновлять Compose на сервере. Для настройки см. [инструкцию по GitHub Actions и запуску](docs/DEPLOYMENT.md).
 
