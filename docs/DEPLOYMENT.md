@@ -83,3 +83,24 @@ docker compose ps
 Для остановки без удаления данных выполните `docker compose down`. Команда `docker compose down -v` удалит именованный том PostgreSQL.
 
 Для ручного отката укажите прежние теги `sha-...` в переменных `BOVIID_API_IMAGE` и `BOVIID_WEB_IMAGE` при запуске `docker compose pull api web` и `docker compose up -d --no-build`. Не меняйте `POSTGRES_PASSWORD` и `JWT_SECRET`: смена последнего делает уже выпущенные публичные ссылки нечитаемыми.
+
+## Демо-данные из Excel заказчика
+
+Excel и производные файлы в git не попадают, поэтому база на сервере после деплоя пустая. Загрузка — один раз (и повторно с `--replace` после обновления Excel):
+
+```powershell
+# локально: Excel в data/
+cd web; npm run fixtures            # → web/mock/.data/db.json
+scp web/mock/.data/db.json <user>@<host>:<DEPLOY_PATH>/db.json
+```
+
+На хосте в `DEPLOY_PATH` (образ API должен содержать новую команду `load-fixtures`, т. е. после деплоя этого коммита):
+
+```sh
+docker compose run --rm --no-deps --entrypoint boviid-cli -v "$PWD/db.json:/seed/db.json:ro" api load-fixtures /seed/db.json
+docker compose run --rm --no-deps --entrypoint boviid-cli api seed-users --demo   # если демо-входов ещё нет; нужен DEMO_PASSWORD в .env
+docker compose restart api                                            # дата «на сегодня» берётся из данных при старте
+rm db.json
+```
+
+Для входов на странице `/login` в `.env` должны быть `DEMO_MODE=true` и `DEMO_PASSWORD` (не короче 12 символов).

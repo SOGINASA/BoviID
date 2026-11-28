@@ -23,19 +23,49 @@ type user struct {
 
 func (user) TableName() string { return "users" }
 
+const usage = `usage:
+  boviid-cli seed-users --demo
+  boviid-cli load-fixtures [--replace] <db.json>`
+
 func main() {
-	if len(os.Args) != 3 || os.Args[1] != "seed-users" || os.Args[2] != "--demo" {
-		fmt.Fprintln(os.Stderr, "usage: boviid-cli seed-users --demo")
+	args := os.Args[1:]
+	switch {
+	case len(args) == 2 && args[0] == "seed-users" && args[1] == "--demo":
+		seedUsers(openDB())
+	case len(args) >= 2 && args[0] == "load-fixtures":
+		replace := len(args) == 3 && args[1] == "--replace"
+		if len(args) == 3 && !replace {
+			fmt.Fprintln(os.Stderr, usage)
+			os.Exit(2)
+		}
+		path := args[len(args)-1]
+		fmt.Printf("Загрузка %s\n", path)
+		if err := loadFixtures(openDB(), path, replace); err != nil {
+			log.Fatalf("load-fixtures: %v", err)
+		}
+		fmt.Println("Готово. Перезапустите API, чтобы дата «на сегодня» взялась из данных: docker compose restart api")
+	default:
+		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
+}
+
+func openDB() *gorm.DB {
 	dsn := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	password := os.Getenv("DEMO_PASSWORD")
-	if dsn == "" || len(password) < 12 {
-		log.Fatal("DATABASE_URL is required and DEMO_PASSWORD must be at least 12 characters")
+	if dsn == "" {
+		log.Fatal("DATABASE_URL is required")
 	}
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{TranslateError: true})
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{TranslateError: true, CreateBatchSize: 1000})
 	if err != nil {
 		log.Fatal("database connection failed")
+	}
+	return db
+}
+
+func seedUsers(db *gorm.DB) {
+	password := os.Getenv("DEMO_PASSWORD")
+	if len(password) < 12 {
+		log.Fatal("DEMO_PASSWORD must be at least 12 characters")
 	}
 	accounts := []struct{ login, name, role string }{
 		{"zootech", "Зоотехник", "zootech"},
