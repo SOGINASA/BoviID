@@ -13,6 +13,7 @@ const TodayPage = lazy(() => import('@/features/today/TodayPage'))
 const HerdPage = lazy(() => import('@/features/herd/HerdPage'))
 const GapsPage = lazy(() => import('@/features/herd/GapsPage'))
 const ReproAnalyticsPage = lazy(() => import('@/features/herd/ReproAnalyticsPage'))
+const ModelPage = lazy(() => import('@/features/herd/ModelPage'))
 const AnimalsPage = lazy(() => import('@/features/animals/AnimalsPage'))
 const PassportPage = lazy(() => import('@/features/passport/PassportPage'))
 const PrintPage = lazy(() => import('@/features/passport/PrintPage'))
@@ -145,6 +146,14 @@ export const router = createBrowserRouter([
             <RequirePermission any={['repro:read']} who="зоотехнику, ветврачу и руководителю">
               <ReproAnalyticsPage />
             </RequirePermission>
+          </S>
+        ),
+      },
+      {
+        path: '/herd/model',
+        element: (
+          <S>
+            <ModelPage />
           </S>
         ),
       },

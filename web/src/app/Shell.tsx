@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import * as DM from '@radix-ui/react-dropdown-menu'
 import {
+  Sigma,
   CalendarCheck,
   HeartPulse,
   ChevronDown,
@@ -42,6 +43,7 @@ function useNav(): { main: NavItem[]; admin: NavItem[] } {
   if (can('imports:read'))
     main.push({ to: '/imports', label: 'Импорт', icon: FileUp, count: issues.data?.total_open ?? null })
   if (can('repro:read')) main.push({ to: '/herd/reproduction', label: 'Быки и техники', icon: HeartPulse })
+  if (can('repro:read')) main.push({ to: '/herd/model', label: 'Модель прогноза', icon: Sigma })
   const admin: NavItem[] = []
   if (can('users:write')) admin.push({ to: '/admin/users', label: 'Пользователи', icon: Users })
   if (can('audit:read')) admin.push({ to: '/admin/audit', label: 'Журнал изменений', icon: ScrollText })

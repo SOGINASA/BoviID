@@ -306,3 +306,11 @@ export function useUndoEvent() {
     onSuccess: (r) => invalidate(r.animal_id),
   })
 }
+
+/** Served models with validation metrics (Go proxies the ML service registry). */
+export const useMlModels = () =>
+  useQuery({
+    queryKey: ['ml', 'models'],
+    queryFn: () => api.get<T.ModelRegistry>('/ml/models'),
+    staleTime: 10 * 60_000,
+  })

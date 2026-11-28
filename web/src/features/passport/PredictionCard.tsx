@@ -3,6 +3,7 @@ import type { Prediction } from '@/api/types'
 import { cn } from '@/lib/cn'
 import { date, num, pct } from '@/lib/format'
 import { Horn } from '@/ui/brand'
+import { Link } from 'react-router-dom'
 
 const fmtPp = (x: number) => `${x === 0 ? '' : x > 0 ? '+ ' : '− '}${num(Math.abs(x), 1)} п.п.`
 
@@ -77,7 +78,10 @@ export function PredictionView({
       )}
       <p className="mt-4 text-xs text-faint">
         Подсказка модели от {date(p.computed_at.slice(0, 10))}, решение принимает специалист. Версия:{' '}
-        {p.model_version}.
+        {p.model_version}.{' '}
+        <Link to="/herd/model" className="underline hover:text-ink">
+          Как работает модель
+        </Link>
       </p>
     </div>
   )
