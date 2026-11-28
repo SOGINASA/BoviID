@@ -72,7 +72,8 @@ def make_server(host, port, token):
 
         def do_POST(self):
             self.close_connection = True
-            routes = {"/v1/evaluate": evaluate_snapshot, "/v1/predict/conception": serving.predict_conception}
+            routes = {"/v1/evaluate": evaluate_snapshot, "/v1/predict/conception": serving.predict_conception,
+                      "/v1/predict/batch": serving.predict_batch}
             handler = routes.get(self.path)
             if handler is None:
                 self.reply(404, {"code": "not_found"})

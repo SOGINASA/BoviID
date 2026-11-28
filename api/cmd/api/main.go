@@ -100,6 +100,7 @@ func main() {
 	if asOfDate != "" { if _,err:=time.Parse("2006-01-02",asOfDate);err!=nil { logger.Error("AS_OF_DATE must use YYYY-MM-DD"); os.Exit(1) } }
 	if asOfDate == "" { var latest *time.Time; database.Raw("SELECT max(event_date) FROM animal_events WHERE deleted_at IS NULL").Scan(&latest); if latest != nil { asOfDate = latest.Format("2006-01-02") } else { loc,err:=time.LoadLocation("Asia/Qyzylorda"); if err!=nil { loc=time.UTC }; asOfDate = time.Now().In(loc).Format("2006-01-02") } }
 	if err:=configureRules();err!=nil{logger.Error("rules configuration invalid","error",err);os.Exit(1)}
+	startPredictionWorker()
 	r := gin.New(); r.Use(requestID(), gin.Recovery(), accessLog())
 	r.GET("/api/v1/health", func(c *gin.Context) { c.JSON(200, gin.H{"ok":true,"mode":"api","as_of":asOfDate}) })
 	registerRoutes(r)
@@ -138,6 +139,7 @@ func registerRoutes(r *gin.Engine) {
 	secured.POST("/predict/insemination", require("repro:read"), predictInsemination)
 	secured.GET("/herd/predictions", require("disposal:read"), herdPredictions)
 	secured.GET("/ml/models", mlModels)
+	secured.POST("/ml/recompute", require("imports:write"), recomputeNow)
 	secured.GET("/animals/:id/calvings", eventList("calving")); secured.GET("/animals/:id/health", require("vet:read"), health); secured.GET("/animals/:id/movements", eventList("movement"))
 	secured.GET("/animals/:id/offspring", offspring); secured.GET("/animals/:id/changelog", animalChanges); secured.GET("/animals/:id/certificate", certificate)
 	secured.POST("/animals/:id/public-link", createPublicLink); secured.DELETE("/animals/:id/public-link", revokePublicLink); api.GET("/public/verify/:token", rateLimit("public-verify",30,time.Minute), publicVerify)

@@ -87,24 +87,95 @@ const ROLE_TITLE: Record<T.Role, string> = {
 }
 
 const PERMISSIONS: Record<T.Role, T.Permission[]> = {
-  zootech: ['registry:write', 'repro:read', 'repro:write', 'calvings:write', 'milk:write', 'vet:read', 'vet:withhold', 'movements:write', 'disposal:read', 'imports:read', 'imports:write'],
-  vet: ['repro:read', 'vet:read', 'vet:write', 'vet:withhold', 'disposal:read', 'imports:read', 'imports:write'],
+  zootech: [
+    'registry:write',
+    'repro:read',
+    'repro:write',
+    'calvings:write',
+    'milk:write',
+    'vet:read',
+    'vet:withhold',
+    'movements:write',
+    'disposal:read',
+    'imports:read',
+    'imports:write',
+  ],
+  vet: [
+    'repro:read',
+    'vet:read',
+    'vet:write',
+    'vet:withhold',
+    'disposal:read',
+    'imports:read',
+    'imports:write',
+  ],
   operator: ['calvings:write', 'vet:withhold', 'movements:write'],
-  manager: ['repro:read', 'vet:read', 'vet:withhold', 'disposal:read', 'disposal:write', 'imports:read', 'users:write', 'audit:read'],
-  admin: ['registry:write', 'repro:read', 'repro:write', 'calvings:write', 'milk:write', 'vet:read', 'vet:write', 'vet:withhold', 'movements:write', 'disposal:read', 'disposal:write', 'imports:read', 'imports:write', 'users:write', 'audit:read'],
+  manager: [
+    'repro:read',
+    'vet:read',
+    'vet:withhold',
+    'disposal:read',
+    'disposal:write',
+    'imports:read',
+    'users:write',
+    'audit:read',
+  ],
+  admin: [
+    'registry:write',
+    'repro:read',
+    'repro:write',
+    'calvings:write',
+    'milk:write',
+    'vet:read',
+    'vet:write',
+    'vet:withhold',
+    'movements:write',
+    'disposal:read',
+    'disposal:write',
+    'imports:read',
+    'imports:write',
+    'users:write',
+    'audit:read',
+  ],
 }
 
 /** Demo credentials (dev mock only; real ones are seeded by `cli seed-users --demo`). */
 const users: (T.User & { password: string })[] = [
-  { id: 'u1', login: 'zootech', password: 'demo2026', full_name: 'Ахметова А.', role: 'zootech', active: true },
+  {
+    id: 'u1',
+    login: 'zootech',
+    password: 'demo2026',
+    full_name: 'Ахметова А.',
+    role: 'zootech',
+    active: true,
+  },
   { id: 'u2', login: 'vet', password: 'demo2026', full_name: 'Нурланова Д.', role: 'vet', active: true },
-  { id: 'u3', login: 'operator', password: 'demo2026', full_name: 'Иванова Т.', role: 'operator', active: true },
-  { id: 'u4', login: 'manager', password: 'demo2026', full_name: 'Сагындыков Р.', role: 'manager', active: true },
+  {
+    id: 'u3',
+    login: 'operator',
+    password: 'demo2026',
+    full_name: 'Иванова Т.',
+    role: 'operator',
+    active: true,
+  },
+  {
+    id: 'u4',
+    login: 'manager',
+    password: 'demo2026',
+    full_name: 'Сагындыков Р.',
+    role: 'manager',
+    active: true,
+  },
 ]
 const sessions = new Map<string, string>() // sid -> user id
 
 class HttpError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: Record<string, string>) {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details?: Record<string, string>,
+  ) {
     super(message)
   }
 }
@@ -124,9 +195,12 @@ function need(u: T.User, p: T.Permission, who: string) {
 
 // ------------------------------------------------------------------ format (server-side text)
 
-const fmtDate = (d: string | null | undefined) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '—')
+const fmtDate = (d: string | null | undefined) =>
+  d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}` : '—'
 const fmtNum = (n: number | null | undefined, digits = 1) =>
-  n == null ? '—' : n.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  n == null
+    ? '—'
+    : n.toLocaleString('ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 const addDays = (d: string, n: number) => {
   const x = new Date(d + 'T00:00:00Z')
   x.setUTCDate(x.getUTCDate() + n)
@@ -157,7 +231,7 @@ function listItem(a: Raw): T.AnimalListItem {
     sex: a.sex,
     birth_date: a.birth_date,
     breed: a.breed,
-    group: a.status === 'in_herd' ? s.group ?? a.current_group : null,
+    group: a.status === 'in_herd' ? (s.group ?? a.current_group) : null,
     status: a.status,
     phys: s.phys ?? 'young',
     repro_days: s.repro?.days ?? null,
@@ -176,17 +250,27 @@ function pedAnimal(a: Raw): T.PedigreeAnimal {
 
 function pedigree(a: Raw, depth: number): T.PedigreeNode {
   const dam = a.dam_id ? byId.get(a.dam_id) : null
-  const sire = a.sire_bull_id ? bullById.get(a.sire_bull_id) ?? null : null
+  const sire = a.sire_bull_id ? (bullById.get(a.sire_bull_id) ?? null) : null
   return {
     animal: pedAnimal(a),
     bull: null,
     raw: null,
-    dam: depth > 0
-      ? dam
-        ? pedigree(dam, depth - 1)
-        : { animal: null, bull: null, raw: a.dam_raw != null ? String(a.dam_raw) : null, dam: null, sire: null }
-      : null,
-    sire: depth > 0 ? { animal: null, bull: sire, raw: sire ? null : a.sire_raw ?? null, dam: null, sire: null } : null,
+    dam:
+      depth > 0
+        ? dam
+          ? pedigree(dam, depth - 1)
+          : {
+              animal: null,
+              bull: null,
+              raw: a.dam_raw != null ? String(a.dam_raw) : null,
+              dam: null,
+              sire: null,
+            }
+        : null,
+    sire:
+      depth > 0
+        ? { animal: null, bull: sire, raw: sire ? null : (a.sire_raw ?? null), dam: null, sire: null }
+        : null,
   }
 }
 
@@ -195,9 +279,29 @@ function detail(a: Raw, u: T.User): T.AnimalDetail {
   const identifiers: T.Identifier[] = []
   const end = a.disposal_date ?? null
   if (a.inv != null)
-    identifiers.push({ kind: 'inventory', value: String(a.inv), valid_from: a.birth_date ?? a.arrival_date, valid_to: end, note: null })
-  if (a.inzh) identifiers.push({ kind: 'inzh', value: a.inzh, valid_from: a.birth_date, valid_to: null, note: a.inzh_raw && a.inzh_raw !== a.inzh ? `в источнике: ${a.inzh_raw}` : null })
-  else if (a.inzh_raw) identifiers.push({ kind: 'inzh', value: a.inzh_raw, valid_from: null, valid_to: null, note: 'не прошёл проверку формата' })
+    identifiers.push({
+      kind: 'inventory',
+      value: String(a.inv),
+      valid_from: a.birth_date ?? a.arrival_date,
+      valid_to: end,
+      note: null,
+    })
+  if (a.inzh)
+    identifiers.push({
+      kind: 'inzh',
+      value: a.inzh,
+      valid_from: a.birth_date,
+      valid_to: null,
+      note: a.inzh_raw && a.inzh_raw !== a.inzh ? `в источнике: ${a.inzh_raw}` : null,
+    })
+  else if (a.inzh_raw)
+    identifiers.push({
+      kind: 'inzh',
+      value: a.inzh_raw,
+      valid_from: null,
+      valid_to: null,
+      note: 'не прошёл проверку формата',
+    })
   const prev = (invIndex.get(a.inv) ?? [])
     .filter((id) => id !== a.id)
     .map((id) => byId.get(id))
@@ -205,7 +309,7 @@ function detail(a: Raw, u: T.User): T.AnimalDetail {
     .map((o) => ({ id: o.id, name: o.name, until: o.disposal_date ?? null }))
   const disp = ev(a.id, 'disposal')[0]
   const alarms: T.Alarm[] = [...(s.alarms ?? [])]
-  const withhold = can(u, 'vet:withhold') ? s.milk_withhold ?? null : null
+  const withhold = can(u, 'vet:withhold') ? (s.milk_withhold ?? null) : null
   return {
     id: a.id,
     inv: a.inv,
@@ -224,11 +328,11 @@ function detail(a: Raw, u: T.User): T.AnimalDetail {
     previous_holders: prev,
     pedigree: pedigree(a, 2),
     state: {
-      group: a.status === 'in_herd' ? s.group ?? null : null,
+      group: a.status === 'in_herd' ? (s.group ?? null) : null,
       phys: s.phys ?? 'young',
       lactation_no: s.lactation_no ?? 0,
       dim: s.dim ?? null,
-      repro: can(u, 'repro:read') || u.role === 'operator' ? s.repro ?? null : null,
+      repro: can(u, 'repro:read') || u.role === 'operator' ? (s.repro ?? null) : null,
       milk_withhold: withhold,
       on_treatment: !!s.on_treatment,
       last_milk: s.last_milk ?? null,
@@ -236,7 +340,13 @@ function detail(a: Raw, u: T.User): T.AnimalDetail {
     gaps: db.gaps[a.id] ?? [],
     alarms,
     disposal: disp
-      ? { date: disp.date, kind: disp.kind, reason: disp.reason, live_weight_kg: disp.live_weight_kg, act_no: disp.act_no }
+      ? {
+          date: disp.date,
+          kind: disp.kind,
+          reason: disp.reason,
+          live_weight_kg: disp.live_weight_kg,
+          act_no: disp.act_no,
+        }
       : null,
     source: a.source ?? null,
     offspring_count: (offspring.get(a.id) ?? []).length,
@@ -251,39 +361,199 @@ function timeline(a: Raw, u: T.User, types: string[] | null): T.TimelineEvent[] 
   const out: T.TimelineEvent[] = []
   const want = (t: T.EventType) => !types || types.includes(t)
   if (want('birth') && a.birth_date && a.origin === 'own')
-    out.push({ id: `birth-${a.id}`, type: 'birth', date: a.birth_date, title: 'Рождение', summary: [a.sex === 'female' ? 'тёлочка' : 'бычок', a.weight_kg ? `${fmtNum(a.weight_kg, 0)} кг` : null].filter(Boolean).join(' · '), actor: null, actor_role: null, source: a.source ?? null, match: 'exact' })
+    out.push({
+      id: `birth-${a.id}`,
+      type: 'birth',
+      date: a.birth_date,
+      title: 'Рождение',
+      summary: [a.sex === 'female' ? 'тёлочка' : 'бычок', a.weight_kg ? `${fmtNum(a.weight_kg, 0)} кг` : null]
+        .filter(Boolean)
+        .join(' · '),
+      actor: null,
+      actor_role: null,
+      source: a.source ?? null,
+      match: 'exact',
+    })
   if (want('arrival') && a.arrival_date && a.origin !== 'own')
-    out.push({ id: `arr-${a.id}`, type: 'arrival', date: a.arrival_date, title: 'Поступление', summary: [a.origin === 'import' ? 'импорт' : 'покупка', a.origin_country, a.foreign_id].filter(Boolean).join(' · '), actor: null, actor_role: null, source: a.source ?? null, match: 'exact' })
+    out.push({
+      id: `arr-${a.id}`,
+      type: 'arrival',
+      date: a.arrival_date,
+      title: 'Поступление',
+      summary: [a.origin === 'import' ? 'импорт' : 'покупка', a.origin_country, a.foreign_id]
+        .filter(Boolean)
+        .join(' · '),
+      actor: null,
+      actor_role: null,
+      source: a.source ?? null,
+      match: 'exact',
+    })
   if (can(u, 'repro:read') && (want('insemination') || want('pregnancy_check'))) {
     for (const e of ev(a.id, 'insemination')) {
       const bull = e.bull_id ? bullById.get(e.bull_id) : null
       if (want('insemination'))
-        out.push({ id: e.id, type: 'insemination', date: e.date, title: 'Осеменение', summary: [bull ? `${bull.name} (${bull.code})` : e.bull_raw ?? 'бык не указан', e.heat_detection === 'synchronization' ? 'синхронизация' : 'по охоте', e.sexed ? 'сексированное семя' : null].filter(Boolean).join(' · '), actor: e.technician, actor_role: 'техник-осеменатор', source: src(e), match: e.match ?? 'exact', created_at: e.created_at ?? null })
+        out.push({
+          id: e.id,
+          type: 'insemination',
+          date: e.date,
+          title: 'Осеменение',
+          summary: [
+            bull ? `${bull.name} (${bull.code})` : (e.bull_raw ?? 'бык не указан'),
+            e.heat_detection === 'synchronization' ? 'синхронизация' : 'по охоте',
+            e.sexed ? 'сексированное семя' : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          actor: e.technician,
+          actor_role: 'техник-осеменатор',
+          source: src(e),
+          match: e.match ?? 'exact',
+          created_at: e.created_at ?? null,
+        })
       if (want('pregnancy_check') && e.check_date)
-        out.push({ id: `${e.id}-us`, type: 'pregnancy_check', date: e.check_date, title: 'УЗИ', summary: e.check_result === 'pregnant' ? `стельная, осеменение ${fmtDate(e.date)}` : `яловая, осеменение ${fmtDate(e.date)}`, actor: e.technician, actor_role: 'техник-осеменатор', source: src(e), match: e.match ?? 'exact', tone: e.check_result === 'pregnant' ? 'ok' : null })
+        out.push({
+          id: `${e.id}-us`,
+          type: 'pregnancy_check',
+          date: e.check_date,
+          title: 'УЗИ',
+          summary:
+            e.check_result === 'pregnant'
+              ? `стельная, осеменение ${fmtDate(e.date)}`
+              : `яловая, осеменение ${fmtDate(e.date)}`,
+          actor: e.technician,
+          actor_role: 'техник-осеменатор',
+          source: src(e),
+          match: e.match ?? 'exact',
+          tone: e.check_result === 'pregnant' ? 'ok' : null,
+        })
     }
   }
   if (want('calving'))
     for (const e of ev(a.id, 'calving')) {
       const c = e.calves?.[0]
-      const calf = c ? (c.alive ? `${c.sex === 'female' ? 'тёлочка' : c.sex === 'male' ? 'бычок' : 'телёнок'}${c.weight_kg ? ` ${fmtNum(c.weight_kg, 0)} кг` : ''}${c.inv ? `, инв. № ${c.inv}` : ''}` : 'телёнок не выжил') : ''
-      out.push({ id: e.id, type: 'calving', date: e.date, title: `Отёл, лактация ${e.lactation_no}`, summary: [calf, EASE[e.ease], e.twins ? 'двойня' : null, e.retained_placenta ? 'задержание последа' : null].filter(Boolean).join(' · '), actor: e.created_by ?? null, actor_role: e.created_by ? null : 'оператор родильного', source: src(e), match: e.match ?? 'exact', tone: e.ease === 'difficult' ? 'warning' : null, created_at: e.created_at ?? null })
+      const calf = c
+        ? c.alive
+          ? `${c.sex === 'female' ? 'тёлочка' : c.sex === 'male' ? 'бычок' : 'телёнок'}${c.weight_kg ? ` ${fmtNum(c.weight_kg, 0)} кг` : ''}${c.inv ? `, инв. № ${c.inv}` : ''}`
+          : 'телёнок не выжил'
+        : ''
+      out.push({
+        id: e.id,
+        type: 'calving',
+        date: e.date,
+        title: `Отёл, лактация ${e.lactation_no}`,
+        summary: [
+          calf,
+          EASE[e.ease],
+          e.twins ? 'двойня' : null,
+          e.retained_placenta ? 'задержание последа' : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        actor: e.created_by ?? null,
+        actor_role: e.created_by ? null : 'оператор родильного',
+        source: src(e),
+        match: e.match ?? 'exact',
+        tone: e.ease === 'difficult' ? 'warning' : null,
+        created_at: e.created_at ?? null,
+      })
     }
   if (want('milk_test'))
     for (const e of ev(a.id, 'milk_test'))
-      out.push({ id: e.id, type: 'milk_test', date: e.date, title: 'Контрольная дойка', summary: [`${fmtNum(e.milk_kg)} кг${e.suspect ? ' (сомнительный замер)' : ''}`, e.fat_pct != null ? `жир ${fmtNum(e.fat_pct, 2)}` : null, e.protein_pct != null ? `белок ${fmtNum(e.protein_pct, 2)}` : null, e.scc_k != null ? `сом. кл. ${fmtNum(e.scc_k, 0)}` : null].filter(Boolean).join(' · '), actor: null, actor_role: 'система доения', source: src(e), match: 'exact', tone: e.scc_k > db.meta.config.scc_threshold_k ? 'warning' : null })
-  if (want('treatment') && (can(u, 'vet:read')))
+      out.push({
+        id: e.id,
+        type: 'milk_test',
+        date: e.date,
+        title: 'Контрольная дойка',
+        summary: [
+          `${fmtNum(e.milk_kg)} кг${e.suspect ? ' (сомнительный замер)' : ''}`,
+          e.fat_pct != null ? `жир ${fmtNum(e.fat_pct, 2)}` : null,
+          e.protein_pct != null ? `белок ${fmtNum(e.protein_pct, 2)}` : null,
+          e.scc_k != null ? `сом. кл. ${fmtNum(e.scc_k, 0)}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        actor: null,
+        actor_role: 'система доения',
+        source: src(e),
+        match: 'exact',
+        tone: e.scc_k > db.meta.config.scc_threshold_k ? 'warning' : null,
+      })
+  if (want('treatment') && can(u, 'vet:read'))
     for (const e of ev(a.id, 'treatment'))
-      out.push({ id: e.id, type: 'treatment', date: e.date, title: 'Лечение', summary: [e.diagnosis_raw, `${e.drug}${e.course_days ? `, ${e.course_days} дн.` : ''}`, e.milk_withdrawal_days ? `молоко не сдавать до ${fmtDate(e.milk_ok_from)}` : null].filter(Boolean).join(' · '), actor: e.vet, actor_role: 'ветврач', source: src(e), match: e.match ?? 'exact', tone: e.milk_withdrawal_days ? 'danger' : null, created_at: e.created_at ?? null })
+      out.push({
+        id: e.id,
+        type: 'treatment',
+        date: e.date,
+        title: 'Лечение',
+        summary: [
+          e.diagnosis_raw,
+          `${e.drug}${e.course_days ? `, ${e.course_days} дн.` : ''}`,
+          e.milk_withdrawal_days ? `молоко не сдавать до ${fmtDate(e.milk_ok_from)}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        actor: e.vet,
+        actor_role: 'ветврач',
+        source: src(e),
+        match: e.match ?? 'exact',
+        tone: e.milk_withdrawal_days ? 'danger' : null,
+        created_at: e.created_at ?? null,
+      })
   if (want('vet_procedure') && can(u, 'vet:read'))
     for (const e of ev(a.id, 'vet_procedure'))
-      out.push({ id: e.id, type: 'vet_procedure', date: e.date, title: e.procedure, summary: [e.product, e.batch_no ? `серия ${e.batch_no}` : null, e.result === 'positive' ? 'ПОЛОЖИТЕЛЬНО' : e.result === 'negative' ? 'отр.' : null].filter(Boolean).join(' · '), actor: e.created_by ?? null, actor_role: 'ветслужба', source: src(e), match: e.match ?? 'exact', tone: e.result === 'positive' ? 'danger' : null, created_at: e.created_at ?? null })
+      out.push({
+        id: e.id,
+        type: 'vet_procedure',
+        date: e.date,
+        title: e.procedure,
+        summary: [
+          e.product,
+          e.batch_no ? `серия ${e.batch_no}` : null,
+          e.result === 'positive' ? 'ПОЛОЖИТЕЛЬНО' : e.result === 'negative' ? 'отр.' : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        actor: e.created_by ?? null,
+        actor_role: 'ветслужба',
+        source: src(e),
+        match: e.match ?? 'exact',
+        tone: e.result === 'positive' ? 'danger' : null,
+        created_at: e.created_at ?? null,
+      })
   if (want('movement'))
     for (const e of ev(a.id, 'movement'))
-      out.push({ id: e.id, type: 'movement', date: e.date, title: 'Перемещение', summary: `${e.from_group ?? '—'} → ${e.to_group ?? '—'}${e.reason ? ` · ${e.reason}` : ''}${e.inferred ? ' · группа «Куда» восстановлена' : ''}`, actor: e.created_by ?? null, actor_role: 'бригадир', source: src(e), match: e.inferred ? 'inferred' : 'exact', created_at: e.created_at ?? null })
+      out.push({
+        id: e.id,
+        type: 'movement',
+        date: e.date,
+        title: 'Перемещение',
+        summary: `${e.from_group ?? '—'} → ${e.to_group ?? '—'}${e.reason ? ` · ${e.reason}` : ''}${e.inferred ? ' · группа «Куда» восстановлена' : ''}`,
+        actor: e.created_by ?? null,
+        actor_role: 'бригадир',
+        source: src(e),
+        match: e.inferred ? 'inferred' : 'exact',
+        created_at: e.created_at ?? null,
+      })
   if (want('disposal'))
     for (const e of ev(a.id, 'disposal'))
-      out.push({ id: e.id, type: 'disposal', date: e.date, title: `Выбытие: ${DISPOSAL_KIND[e.kind] ?? e.kind}`, summary: [e.reason, e.live_weight_kg ? `${fmtNum(e.live_weight_kg, 0)} кг` : null, e.act_no ? `акт № ${e.act_no}` : null].filter(Boolean).join(' · '), actor: e.created_by ?? null, actor_role: 'бухгалтерия', source: src(e), match: e.match ?? 'exact', created_at: e.created_at ?? null })
+      out.push({
+        id: e.id,
+        type: 'disposal',
+        date: e.date,
+        title: `Выбытие: ${DISPOSAL_KIND[e.kind] ?? e.kind}`,
+        summary: [
+          e.reason,
+          e.live_weight_kg ? `${fmtNum(e.live_weight_kg, 0)} кг` : null,
+          e.act_no ? `акт № ${e.act_no}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        actor: e.created_by ?? null,
+        actor_role: 'бухгалтерия',
+        source: src(e),
+        match: e.match ?? 'exact',
+        created_at: e.created_at ?? null,
+      })
   return out.sort((x, y) => cmp(y.date, x.date) || cmp(y.id, x.id))
 }
 
@@ -292,7 +562,17 @@ function timeline(a: Raw, u: T.User, types: string[] | null): T.TimelineEvent[] 
 function herdSummary(): T.HerdSummary {
   const live = db.animals.filter((a) => a.status === 'in_herd')
   const rows = new Map<string, T.HerdGroupRow>()
-  for (const g of db.groups) rows.set(g.name, { name: g.name, kind: g.kind, total: 0, pregnant: 0, open: 0, inseminated: 0, on_treatment: 0, with_gaps: 0 })
+  for (const g of db.groups)
+    rows.set(g.name, {
+      name: g.name,
+      kind: g.kind,
+      total: 0,
+      pregnant: 0,
+      open: 0,
+      inseminated: 0,
+      on_treatment: 0,
+      with_gaps: 0,
+    })
   let lactating = 0
   let withGaps = 0
   let alarms = 0
@@ -300,7 +580,17 @@ function herdSummary(): T.HerdSummary {
   for (const a of live) {
     const s = db.states[a.id] ?? {}
     const name = s.group ?? 'Без группы'
-    if (!rows.has(name)) rows.set(name, { name, kind: 'none', total: 0, pregnant: 0, open: 0, inseminated: 0, on_treatment: 0, with_gaps: 0 })
+    if (!rows.has(name))
+      rows.set(name, {
+        name,
+        kind: 'none',
+        total: 0,
+        pregnant: 0,
+        open: 0,
+        inseminated: 0,
+        on_treatment: 0,
+        with_gaps: 0,
+      })
     const r = rows.get(name)!
     r.total++
     if (s.phys === 'pregnant') r.pregnant++
@@ -324,7 +614,9 @@ function herdSummary(): T.HerdSummary {
     x.n++
     monthly.set(m, x)
   }
-  const monthly_milk = [...monthly.entries()].sort(([a], [b]) => cmp(a, b)).map(([month, x]) => ({ month, avg_kg: Math.round((x.s / x.n) * 10) / 10, n: x.n }))
+  const monthly_milk = [...monthly.entries()]
+    .sort(([a], [b]) => cmp(a, b))
+    .map(([month, x]) => ({ month, avg_kg: Math.round((x.s / x.n) * 10) / 10, n: x.n }))
   const last = monthly_milk.at(-1)
   const from = addDays(asOf(), -365)
   const reasons = new Map<string, number>()
@@ -335,10 +627,22 @@ function herdSummary(): T.HerdSummary {
   }
   return {
     as_of: asOf(),
-    totals: { in_herd: live.length, lactating, avg_milk_last_test: last?.avg_kg ?? null, last_test_month: last?.month ?? null, with_gaps: withGaps, alarms, milk_withhold: withhold },
-    groups: [...rows.values()].filter((r) => r.total > 0).sort((a, b) => (groupSort.get(a.name) ?? 99) - (groupSort.get(b.name) ?? 99)),
+    totals: {
+      in_herd: live.length,
+      lactating,
+      avg_milk_last_test: last?.avg_kg ?? null,
+      last_test_month: last?.month ?? null,
+      with_gaps: withGaps,
+      alarms,
+      milk_withhold: withhold,
+    },
+    groups: [...rows.values()]
+      .filter((r) => r.total > 0)
+      .sort((a, b) => (groupSort.get(a.name) ?? 99) - (groupSort.get(b.name) ?? 99)),
     monthly_milk,
-    disposal_reasons: [...reasons.entries()].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+    disposal_reasons: [...reasons.entries()]
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count),
   }
 }
 
@@ -360,14 +664,40 @@ const GAP_TITLE: Record<T.GapCode, string> = {
 function todayFor(u: T.User): T.Today {
   const cfg = db.meta.config
   const live = db.animals.filter((a) => a.status === 'in_herd')
-  const row = (a: Raw, cells: T.TodayRow['cells']): T.TodayRow => ({ animal_id: a.id, inv: a.inv, name: a.name, group: db.states[a.id]?.group ?? null, cells })
+  const row = (a: Raw, cells: T.TodayRow['cells']): T.TodayRow => ({
+    animal_id: a.id,
+    inv: a.inv,
+    name: a.name,
+    group: db.states[a.id]?.group ?? null,
+    cells,
+  })
   const lists: T.TodayList[] = []
 
-  const milk = live.filter((a) => db.states[a.id]?.milk_withhold).map((a) => {
-    const w = db.states[a.id].milk_withhold
-    return row(a, { drug: w.drug, diagnosis: w.diagnosis, until: w.until, left: daysBetween(asOf(), w.until) })
-  }).sort((x, y) => cmp(String(x.group), String(y.group)) || (x.inv ?? 0) - (y.inv ?? 0))
-  lists.push({ key: 'milk_withhold', title: 'Молоко не сдавать', empty: 'Сегодня нет коров с ограничением по молоку', total: milk.length, columns: [{ key: 'drug', title: 'Препарат' }, { key: 'diagnosis', title: 'Диагноз' }, { key: 'until', title: 'Можно сдавать с' }, { key: 'left', title: 'Осталось, дн.', numeric: true }], rows: milk })
+  const milk = live
+    .filter((a) => db.states[a.id]?.milk_withhold)
+    .map((a) => {
+      const w = db.states[a.id].milk_withhold
+      return row(a, {
+        drug: w.drug,
+        diagnosis: w.diagnosis,
+        until: w.until,
+        left: daysBetween(asOf(), w.until),
+      })
+    })
+    .sort((x, y) => cmp(String(x.group), String(y.group)) || (x.inv ?? 0) - (y.inv ?? 0))
+  lists.push({
+    key: 'milk_withhold',
+    title: 'Молоко не сдавать',
+    empty: 'Сегодня нет коров с ограничением по молоку',
+    total: milk.length,
+    columns: [
+      { key: 'drug', title: 'Препарат' },
+      { key: 'diagnosis', title: 'Диагноз' },
+      { key: 'until', title: 'Можно сдавать с' },
+      { key: 'left', title: 'Осталось, дн.', numeric: true },
+    ],
+    rows: milk,
+  })
 
   // Запуск: стельная дойная корова, до отёла ≈ dry_off_days — пора переводить в сухостой
   if (can(u, 'repro:read') || can(u, 'movements:write')) {
@@ -378,14 +708,29 @@ function todayFor(u: T.User): T.Today {
       const s = db.states[a.id]
       const r = s?.repro
       // calving date already passed → it is «перехаживает» in the calvings list, too late to dry off
-      if (!r || r.state !== 'pregnant' || !r.expected_calving || r.expected_calving <= asOf() || s.dim == null) continue
+      if (
+        !r ||
+        r.state !== 'pregnant' ||
+        !r.expected_calving ||
+        r.expected_calving <= asOf() ||
+        s.dim == null
+      )
+        continue
       const kind = groupKind.get(s.group)
       if (kind !== 'lactating') continue
       const dryOn = addDays(r.expected_calving, -dryDays)
       const left = daysBetween(asOf(), dryOn)
       if (left > lead) continue
       const lastMilk = s.last_milk?.kg ?? null
-      dry.push(row(a, { dry_on: dryOn, left, calving: r.expected_calving, milk: lastMilk, note: left < 0 ? `просрочен на ${-left} дн.` : left === 0 ? 'сегодня' : null }))
+      dry.push(
+        row(a, {
+          dry_on: dryOn,
+          left,
+          calving: r.expected_calving,
+          milk: lastMilk,
+          note: left < 0 ? `просрочен на ${-left} дн.` : left === 0 ? 'сегодня' : null,
+        }),
+      )
     }
     dry.sort((x, y) => Number(x.cells.left) - Number(y.cells.left))
     lists.push({
@@ -414,30 +759,92 @@ function todayFor(u: T.User): T.Today {
       if (!r) continue
       if (r.state === 'inseminated' && r.days >= cfg.preg_check_from_days) {
         const last = ev(a.id, 'insemination').at(-1)
-        checks.push(row(a, { inseminated: r.since, days: r.days, bull: last?.bull_id ? bullById.get(last.bull_id)?.name ?? null : null, overdue: r.days > cfg.preg_check_to_days ? 'просрочено' : null }))
+        checks.push(
+          row(a, {
+            inseminated: r.since,
+            days: r.days,
+            bull: last?.bull_id ? (bullById.get(last.bull_id)?.name ?? null) : null,
+            overdue: r.days > cfg.preg_check_to_days ? 'просрочено' : null,
+          }),
+        )
       }
       const left = r.expected_calving ? daysBetween(asOf(), r.expected_calving) : null
       if (r.state === 'pregnant' && left != null && left <= cfg.calving_horizon_days && left >= -14)
-        calvings.push(row(a, { expected: r.expected_calving, left, lactation: s.lactation_no ? s.lactation_no + 1 : 1, note: left < 0 ? 'перехаживает' : null }))
+        calvings.push(
+          row(a, {
+            expected: r.expected_calving,
+            left,
+            lactation: s.lactation_no ? s.lactation_no + 1 : 1,
+            note: left < 0 ? 'перехаживает' : null,
+          }),
+        )
       if (r.consecutive_open >= cfg.repeat_breeder_attempts && r.state !== 'pregnant')
         repeat.push(row(a, { attempts: r.consecutive_open, last: r.since, dim: s.dim }))
     }
     checks.sort((x, y) => Number(y.cells.days) - Number(x.cells.days))
     calvings.sort((x, y) => Number(x.cells.left) - Number(y.cells.left))
     repeat.sort((x, y) => Number(y.cells.attempts) - Number(x.cells.attempts))
-    lists.push({ key: 'preg_check', title: 'УЗИ к проведению', empty: 'Нет осеменённых коров, которым пора на УЗИ', total: checks.length, columns: [{ key: 'inseminated', title: 'Осеменение' }, { key: 'days', title: 'Дней', numeric: true }, { key: 'bull', title: 'Бык' }, { key: 'overdue', title: '' }], rows: checks })
-    lists.push({ key: 'calvings', title: `Ожидаемые отёлы, ${cfg.calving_horizon_days} дней`, empty: 'В ближайший месяц отёлов не ожидается', total: calvings.length, columns: [{ key: 'expected', title: 'Ожидаемая дата' }, { key: 'left', title: 'Через, дн.', numeric: true }, { key: 'lactation', title: 'Лактация', numeric: true }, { key: 'note', title: '' }], rows: calvings })
-    lists.push({ key: 'repeat_breeders', title: `${cfg.repeat_breeder_attempts}+ неудачных осеменения подряд`, empty: 'Нет коров с повторными неудачными осеменениями', total: repeat.length, columns: [{ key: 'attempts', title: 'Неудач подряд', numeric: true }, { key: 'last', title: 'Последнее УЗИ' }, { key: 'dim', title: 'Дней доения', numeric: true }], rows: repeat })
+    lists.push({
+      key: 'preg_check',
+      title: 'УЗИ к проведению',
+      empty: 'Нет осеменённых коров, которым пора на УЗИ',
+      total: checks.length,
+      columns: [
+        { key: 'inseminated', title: 'Осеменение' },
+        { key: 'days', title: 'Дней', numeric: true },
+        { key: 'bull', title: 'Бык' },
+        { key: 'overdue', title: '' },
+      ],
+      rows: checks,
+    })
+    lists.push({
+      key: 'calvings',
+      title: `Ожидаемые отёлы, ${cfg.calving_horizon_days} дней`,
+      empty: 'В ближайший месяц отёлов не ожидается',
+      total: calvings.length,
+      columns: [
+        { key: 'expected', title: 'Ожидаемая дата' },
+        { key: 'left', title: 'Через, дн.', numeric: true },
+        { key: 'lactation', title: 'Лактация', numeric: true },
+        { key: 'note', title: '' },
+      ],
+      rows: calvings,
+    })
+    lists.push({
+      key: 'repeat_breeders',
+      title: `${cfg.repeat_breeder_attempts}+ неудачных осеменения подряд`,
+      empty: 'Нет коров с повторными неудачными осеменениями',
+      total: repeat.length,
+      columns: [
+        { key: 'attempts', title: 'Неудач подряд', numeric: true },
+        { key: 'last', title: 'Последнее УЗИ' },
+        { key: 'dim', title: 'Дней доения', numeric: true },
+      ],
+      rows: repeat,
+    })
   } else if (can(u, 'calvings:write')) {
-    const calvings = live.filter((a) => {
-      const r = db.states[a.id]?.repro
-      const left = r?.expected_calving ? daysBetween(asOf(), r.expected_calving) : null
-      return r?.state === 'pregnant' && left != null && left <= cfg.calving_horizon_days && left >= -14
-    }).map((a) => {
-      const r = db.states[a.id].repro
-      return row(a, { expected: r.expected_calving, left: daysBetween(asOf(), r.expected_calving) })
-    }).sort((x, y) => Number(x.cells.left) - Number(y.cells.left))
-    lists.push({ key: 'calvings', title: `Ожидаемые отёлы, ${cfg.calving_horizon_days} дней`, empty: 'В ближайший месяц отёлов не ожидается', total: calvings.length, columns: [{ key: 'expected', title: 'Ожидаемая дата' }, { key: 'left', title: 'Через, дн.', numeric: true }], rows: calvings })
+    const calvings = live
+      .filter((a) => {
+        const r = db.states[a.id]?.repro
+        const left = r?.expected_calving ? daysBetween(asOf(), r.expected_calving) : null
+        return r?.state === 'pregnant' && left != null && left <= cfg.calving_horizon_days && left >= -14
+      })
+      .map((a) => {
+        const r = db.states[a.id].repro
+        return row(a, { expected: r.expected_calving, left: daysBetween(asOf(), r.expected_calving) })
+      })
+      .sort((x, y) => Number(x.cells.left) - Number(y.cells.left))
+    lists.push({
+      key: 'calvings',
+      title: `Ожидаемые отёлы, ${cfg.calving_horizon_days} дней`,
+      empty: 'В ближайший месяц отёлов не ожидается',
+      total: calvings.length,
+      columns: [
+        { key: 'expected', title: 'Ожидаемая дата' },
+        { key: 'left', title: 'Через, дн.', numeric: true },
+      ],
+      rows: calvings,
+    })
   }
 
   if (u.role !== 'operator') {
@@ -447,17 +854,47 @@ function todayFor(u: T.User): T.Today {
       if (s?.dim == null) continue
       const tests = ev(a.id, 'milk_test').filter((t) => !t.suspect && t.scc_k != null)
       const lastN = tests.slice(-cfg.scc_consecutive)
-      if (lastN.length === cfg.scc_consecutive && lastN.every((t) => t.scc_k > cfg.scc_threshold_k) && lastN.at(-1).date >= addDays(asOf(), -45))
+      if (
+        lastN.length === cfg.scc_consecutive &&
+        lastN.every((t) => t.scc_k > cfg.scc_threshold_k) &&
+        lastN.at(-1).date >= addDays(asOf(), -45)
+      )
         scc.push(row(a, { prev: lastN[0].scc_k, last: lastN.at(-1).scc_k, date: lastN.at(-1).date }))
     }
     scc.sort((x, y) => Number(y.cells.last) - Number(x.cells.last))
-    lists.push({ key: 'high_scc', title: `Сом. клетки выше ${cfg.scc_threshold_k} тыс./мл две дойки подряд`, empty: 'Нет коров с ростом соматических клеток', total: scc.length, columns: [{ key: 'prev', title: 'Предыдущая', numeric: true }, { key: 'last', title: 'Последняя', numeric: true }, { key: 'date', title: 'Дата дойки' }], rows: scc })
+    lists.push({
+      key: 'high_scc',
+      title: `Сом. клетки выше ${cfg.scc_threshold_k} тыс./мл две дойки подряд`,
+      empty: 'Нет коров с ростом соматических клеток',
+      total: scc.length,
+      columns: [
+        { key: 'prev', title: 'Предыдущая', numeric: true },
+        { key: 'last', title: 'Последняя', numeric: true },
+        { key: 'date', title: 'Дата дойки' },
+      ],
+      rows: scc,
+    })
   }
 
   if (can(u, 'vet:write') || u.role === 'manager') {
-    const overdue = live.filter((a) => (db.gaps[a.id] ?? []).some((g) => g.code === 'overdue_test')).map((a) =>
-      row(a, { what: (db.gaps[a.id] ?? []).filter((g) => g.code === 'overdue_test').map((g) => g.text.replace('Исследование на ', '').replace(' просрочено', '')).join('; ') }))
-    lists.push({ key: 'overdue_tests', title: 'Просроченные исследования', empty: 'Все исследования в срок', total: overdue.length, columns: [{ key: 'what', title: 'Что просрочено' }], rows: overdue })
+    const overdue = live
+      .filter((a) => (db.gaps[a.id] ?? []).some((g) => g.code === 'overdue_test'))
+      .map((a) =>
+        row(a, {
+          what: (db.gaps[a.id] ?? [])
+            .filter((g) => g.code === 'overdue_test')
+            .map((g) => g.text.replace('Исследование на ', '').replace(' просрочено', ''))
+            .join('; '),
+        }),
+      )
+    lists.push({
+      key: 'overdue_tests',
+      title: 'Просроченные исследования',
+      empty: 'Все исследования в срок',
+      total: overdue.length,
+      columns: [{ key: 'what', title: 'Что просрочено' }],
+      rows: overdue,
+    })
   }
   return { as_of: asOf(), lists }
 }
@@ -467,13 +904,32 @@ function todayFor(u: T.User): T.Today {
 function changeLog(a: Raw, u: T.User): T.ChangeLogEntry[] {
   const out: T.ChangeLogEntry[] = []
   for (const e of timeline(a, u, null)) {
-    if (e.type === 'milk_test' || e.type === 'birth' || e.type === 'arrival' || e.type === 'pregnancy_check') continue
+    if (e.type === 'milk_test' || e.type === 'birth' || e.type === 'arrival' || e.type === 'pregnancy_check')
+      continue
     const service = e.actor_role ? e.actor_role.charAt(0).toUpperCase() + e.actor_role.slice(1) : 'Импорт'
-    out.push({ id: e.id, at: e.created_at ?? e.date, has_time: !!e.created_at, who: e.actor ?? service, who_role: e.actor ? e.actor_role : 'журнал службы, без ФИО', what: `${e.title}${e.summary ? ` — ${e.summary}` : ''}`, source: e.source, kind: 'event' })
+    out.push({
+      id: e.id,
+      at: e.created_at ?? e.date,
+      has_time: !!e.created_at,
+      who: e.actor ?? service,
+      who_role: e.actor ? e.actor_role : 'журнал службы, без ФИО',
+      what: `${e.title}${e.summary ? ` — ${e.summary}` : ''}`,
+      source: e.source,
+      kind: 'event',
+    })
   }
   for (const g of db.gaps[a.id] ?? []) {
     if (g.code !== 'missed_milk_test_month' || !g.month) continue
-    out.push({ id: `gap-${g.month}`, at: `${g.month}-28`, has_time: false, who: '', who_role: null, what: g.text, source: null, kind: 'gap' })
+    out.push({
+      id: `gap-${g.month}`,
+      at: `${g.month}-28`,
+      has_time: false,
+      who: '',
+      who_role: null,
+      what: g.text,
+      source: null,
+      kind: 'gap',
+    })
   }
   return out.sort((x, y) => cmp(y.at, x.at))
 }
@@ -485,18 +941,29 @@ function dictionaries(): T.Dictionaries {
   const diagnoses = new Map<string, string>()
   const vets = new Set<string>()
   for (const t of db.events.treatment) {
-    if (!drugs.has(t.drug)) drugs.set(t.drug, { name: t.drug, course_days: t.course_days, milk_withdrawal_days: t.milk_withdrawal_days, route: t.route, dose: t.dose })
+    if (!drugs.has(t.drug))
+      drugs.set(t.drug, {
+        name: t.drug,
+        course_days: t.course_days,
+        milk_withdrawal_days: t.milk_withdrawal_days,
+        route: t.route,
+        dose: t.dose,
+      })
     diagnoses.set(t.diagnosis, t.category)
     if (t.vet) vets.add(t.vet)
   }
   const procedures = new Map<string, T.Dictionaries['procedures'][number]>()
-  for (const p of db.events.vet_procedure) if (!procedures.has(p.procedure)) procedures.set(p.procedure, { name: p.procedure, kind: p.kind, product: p.product })
+  for (const p of db.events.vet_procedure)
+    if (!procedures.has(p.procedure))
+      procedures.set(p.procedure, { name: p.procedure, kind: p.kind, product: p.product })
   const techs = new Set<string>(db.events.insemination.map((e) => e.technician).filter(Boolean))
   const reasons = new Set<string>(db.events.disposal.map((e) => e.reason).filter(Boolean))
   return {
     groups: db.groups.map((g) => ({ name: g.name, kind: g.kind })),
     bulls: db.bulls,
-    diagnoses: [...diagnoses.entries()].map(([name, category]) => ({ name, category })).sort((a, b) => a.name.localeCompare(b.name, 'ru')),
+    diagnoses: [...diagnoses.entries()]
+      .map(([name, category]) => ({ name, category }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ru')),
     drugs: [...drugs.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru')),
     procedures: [...procedures.values()],
     technicians: [...techs].sort(),
@@ -524,13 +991,36 @@ const ISSUE_TITLE: Record<string, string> = {
 }
 
 /** Queue order: matches a human can settle fastest and that block history first. */
-const ISSUE_ORDER = ['name_only_inferred', 'name_only', 'name_mismatch', 'animal_not_found', 'inzh_duplicate', 'inzh_missing', 'inzh_invalid', 'status_mismatch', 'pregnant_no_calving', 'lactation_zero', 'twins_incomplete']
+const ISSUE_ORDER = [
+  'name_only_inferred',
+  'name_only',
+  'name_mismatch',
+  'animal_not_found',
+  'inzh_duplicate',
+  'inzh_missing',
+  'inzh_invalid',
+  'status_mismatch',
+  'pregnant_no_calving',
+  'lactation_zero',
+  'twins_incomplete',
+]
 
 function batch(): T.ImportBatch {
   const im = db.import
   const totals = { rows: 0, accepted: 0, fixed: 0, review: 0, rejected: 0 }
   for (const s of im.sheets) for (const k of Object.keys(totals) as (keyof typeof totals)[]) totals[k] += s[k]
-  return { id: im.id, file_name: im.file_name, file_sha256: im.file_sha256, started_at: im.started_at, finished_at: im.started_at, status: 'done', user: 'Ахметова А.', totals, sheets: im.sheets, new_calves_from_calving_log: im.new_calves_from_calving_log }
+  return {
+    id: im.id,
+    file_name: im.file_name,
+    file_sha256: im.file_sha256,
+    started_at: im.started_at,
+    finished_at: im.started_at,
+    status: 'done',
+    user: 'Ахметова А.',
+    totals,
+    sheets: im.sheets,
+    new_calves_from_calving_log: im.new_calves_from_calving_log,
+  }
 }
 
 function issueDto(i: Raw): T.ImportIssue {
@@ -543,7 +1033,12 @@ function issueDto(i: Raw): T.ImportIssue {
     severity: i.severity,
     message: i.message,
     raw: i.raw,
-    candidates: (i.candidates ?? []).map((c: Raw) => byId.get(c.animal_id) && { animal: listItem(byId.get(c.animal_id)), reasons: c.reasons ?? [] }).filter(Boolean),
+    candidates: (i.candidates ?? [])
+      .map(
+        (c: Raw) =>
+          byId.get(c.animal_id) && { animal: listItem(byId.get(c.animal_id)), reasons: c.reasons ?? [] },
+      )
+      .filter(Boolean),
     linked_animal: i.animal_id && byId.get(i.animal_id) ? listItem(byId.get(i.animal_id)) : null,
     status: i.status,
     resolution: i.resolution ?? null,
@@ -555,8 +1050,25 @@ function issueDto(i: Raw): T.ImportIssue {
 let seq = 1
 const nowIso = () => new Date().toISOString()
 
-function logAudit(u: T.User, entity: string, entityId: string, animalId: string | null, action: T.AuditEntry['action'], summary: string) {
-  audit.unshift({ id: `au-${audit.length + 1}`, at: nowIso(), user: u.full_name, role: u.role, entity, entity_id: entityId, animal_id: animalId, action, summary })
+function logAudit(
+  u: T.User,
+  entity: string,
+  entityId: string,
+  animalId: string | null,
+  action: T.AuditEntry['action'],
+  summary: string,
+) {
+  audit.unshift({
+    id: `au-${audit.length + 1}`,
+    at: nowIso(),
+    user: u.full_name,
+    role: u.role,
+    entity,
+    entity_id: entityId,
+    animal_id: animalId,
+    action,
+    summary,
+  })
 }
 
 function requireAnimal(id: string): Raw {
@@ -566,16 +1078,29 @@ function requireAnimal(id: string): Raw {
 }
 
 function validateDate(d: string | undefined, a: Raw, field = 'date') {
-  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new HttpError(422, 'validation', 'Проверьте поля', { [field]: 'Укажите дату' })
-  if (d > asOf()) throw new HttpError(422, 'validation', 'Проверьте поля', { [field]: `Дата позже текущей даты данных (${fmtDate(asOf())})` })
-  if (a.birth_date && d < a.birth_date) throw new HttpError(422, 'validation', 'Проверьте поля', { [field]: `Дата раньше даты рождения животного (${fmtDate(a.birth_date)})` })
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d))
+    throw new HttpError(422, 'validation', 'Проверьте поля', { [field]: 'Укажите дату' })
+  if (d > asOf())
+    throw new HttpError(422, 'validation', 'Проверьте поля', {
+      [field]: `Дата позже текущей даты данных (${fmtDate(asOf())})`,
+    })
+  if (a.birth_date && d < a.birth_date)
+    throw new HttpError(422, 'validation', 'Проверьте поля', {
+      [field]: `Дата раньше даты рождения животного (${fmtDate(a.birth_date)})`,
+    })
 }
 
 /** Undo support: snapshot of the animal + state taken before each manual event. */
 const undo = new Map<string, { animal: Raw; state: Raw; gaps: Raw; type: string; calfId?: string | null }>()
 
 function createEvent(u: T.User, animalId: string, type: T.NewEventType, body: Raw): T.EventCreated {
-  const before = byId.get(animalId) ? { animal: structuredClone(byId.get(animalId)), state: structuredClone(db.states[animalId] ?? null), gaps: structuredClone(db.gaps[animalId] ?? []) } : null
+  const before = byId.get(animalId)
+    ? {
+        animal: structuredClone(byId.get(animalId)),
+        state: structuredClone(db.states[animalId] ?? null),
+        gaps: structuredClone(db.gaps[animalId] ?? []),
+      }
+    : null
   const out = createEventInner(u, animalId, type, body)
   if (before) undo.set(out.id, { ...before, type, calfId: out.calf_id })
   return out
@@ -583,78 +1108,221 @@ function createEvent(u: T.User, animalId: string, type: T.NewEventType, body: Ra
 
 function createEventInner(u: T.User, animalId: string, type: T.NewEventType, body: Raw): T.EventCreated {
   const a = requireAnimal(animalId)
-  if (a.status !== 'in_herd' && type !== 'disposal') throw new HttpError(409, 'not_in_herd', 'Животное выбыло — новые события не вносятся')
+  if (a.status !== 'in_herd' && type !== 'disposal')
+    throw new HttpError(409, 'not_in_herd', 'Животное выбыло — новые события не вносятся')
   validateDate(body.date, a)
-  const base = { animal_id: a.id, date: body.date, source: null, match: 'manual', created_at: nowIso(), created_by: u.full_name }
+  const base = {
+    animal_id: a.id,
+    date: body.date,
+    source: null,
+    match: 'manual',
+    created_at: nowIso(),
+    created_by: u.full_name,
+  }
   const s = (db.states[a.id] ??= { group: a.current_group, phys: 'young', lactation_no: 0, alarms: [] })
   const id = `${type}-new-${seq++}`
   switch (type) {
     case 'insemination': {
       need(u, 'repro:write', 'зоотехнику')
-      if (a.sex !== 'female') throw new HttpError(422, 'validation', 'Проверьте поля', { animal_id: 'Осеменение вносится только для тёлок и коров' })
+      if (a.sex !== 'female')
+        throw new HttpError(422, 'validation', 'Проверьте поля', {
+          animal_id: 'Осеменение вносится только для тёлок и коров',
+        })
       const bull = bullById.get(body.bull_id)
-      if (!bull) throw new HttpError(422, 'validation', 'Проверьте поля', { bull_id: 'Выберите быка из справочника' })
-      const e = { ...base, id, type: 'insemination', bull_id: bull.id, sexed: !!body.sexed, technician: body.technician || u.full_name, heat_detection: body.heat_detection ?? 'observation', check_date: null, check_result: null }
+      if (!bull)
+        throw new HttpError(422, 'validation', 'Проверьте поля', { bull_id: 'Выберите быка из справочника' })
+      const e = {
+        ...base,
+        id,
+        type: 'insemination',
+        bull_id: bull.id,
+        sexed: !!body.sexed,
+        technician: body.technician || u.full_name,
+        heat_detection: body.heat_detection ?? 'observation',
+        check_date: null,
+        check_result: null,
+      }
       db.events.insemination.push(e)
       indexEvent('insemination', e)
       const prev = s.repro
-      s.repro = { state: 'inseminated', since: body.date, days: daysBetween(body.date, asOf()), attempts: (prev?.attempts ?? 0) + 1, consecutive_open: prev?.consecutive_open ?? 0 }
+      s.repro = {
+        state: 'inseminated',
+        since: body.date,
+        days: daysBetween(body.date, asOf()),
+        attempts: (prev?.attempts ?? 0) + 1,
+        consecutive_open: prev?.consecutive_open ?? 0,
+      }
       s.phys = 'inseminated'
       logAudit(u, 'insemination', id, a.id, 'create', `Осеменение, бык ${bull.name}`)
       return { id, animal_id: a.id, message: `Осеменение записано · ${a.inv ?? ''}` }
     }
     case 'pregnancy-check': {
       need(u, 'repro:write', 'зоотехнику')
-      const last = ev(a.id, 'insemination').filter((e) => e.date <= body.date).at(-1)
-      if (!last) throw new HttpError(422, 'validation', 'Проверьте поля', { date: 'Нет осеменения до этой даты' })
+      const last = ev(a.id, 'insemination')
+        .filter((e) => e.date <= body.date)
+        .at(-1)
+      if (!last)
+        throw new HttpError(422, 'validation', 'Проверьте поля', { date: 'Нет осеменения до этой даты' })
       last.check_date = body.date
       last.check_result = body.result
       const prev = s.repro ?? { attempts: 1, consecutive_open: 0 }
-      s.repro = body.result === 'pregnant'
-        ? { state: 'pregnant', since: last.date, days: daysBetween(last.date, asOf()), expected_calving: addDays(last.date, db.meta.config.gestation_days), attempts: prev.attempts, consecutive_open: 0 }
-        : { state: 'open', since: body.date, attempts: prev.attempts, consecutive_open: (prev.consecutive_open ?? 0) + 1 }
+      s.repro =
+        body.result === 'pregnant'
+          ? {
+              state: 'pregnant',
+              since: last.date,
+              days: daysBetween(last.date, asOf()),
+              expected_calving: addDays(last.date, db.meta.config.gestation_days),
+              attempts: prev.attempts,
+              consecutive_open: 0,
+            }
+          : {
+              state: 'open',
+              since: body.date,
+              attempts: prev.attempts,
+              consecutive_open: (prev.consecutive_open ?? 0) + 1,
+            }
       s.phys = body.result
-      logAudit(u, 'pregnancy_check', last.id, a.id, 'update', `УЗИ: ${body.result === 'pregnant' ? 'стельная' : 'яловая'}`)
-      return { id: last.id, animal_id: a.id, message: `УЗИ записано · ${body.result === 'pregnant' ? 'стельная' : 'яловая'}` }
+      logAudit(
+        u,
+        'pregnancy_check',
+        last.id,
+        a.id,
+        'update',
+        `УЗИ: ${body.result === 'pregnant' ? 'стельная' : 'яловая'}`,
+      )
+      return {
+        id: last.id,
+        animal_id: a.id,
+        message: `УЗИ записано · ${body.result === 'pregnant' ? 'стельная' : 'яловая'}`,
+      }
     }
     case 'calving': {
       need(u, 'calvings:write', 'зоотехнику и оператору')
-      if (a.sex !== 'female') throw new HttpError(422, 'validation', 'Проверьте поля', { animal_id: 'Отёл вносится только для коров и нетелей' })
+      if (a.sex !== 'female')
+        throw new HttpError(422, 'validation', 'Проверьте поля', {
+          animal_id: 'Отёл вносится только для коров и нетелей',
+        })
       const no = (s.lactation_no ?? 0) + 1
       let calfId: string | null = null
       if (body.calf_alive !== false) {
         calfId = `m${seq++}`
-        const calf = { id: calfId, inv: body.calf_inv ? Number(body.calf_inv) : null, inzh: null, name: null, sex: body.calf_sex, breed: a.breed, birth_date: body.date, origin: 'own', origin_country: null, foreign_id: null, arrival_date: null, dam_id: a.id, dam_raw: a.inv, sire_bull_id: null, status: 'in_herd', current_group: 'Профилакторий', created_from: 'manual', weight_kg: body.calf_weight ? Number(body.calf_weight) : null, source: null }
+        const calf = {
+          id: calfId,
+          inv: body.calf_inv ? Number(body.calf_inv) : null,
+          inzh: null,
+          name: null,
+          sex: body.calf_sex,
+          breed: a.breed,
+          birth_date: body.date,
+          origin: 'own',
+          origin_country: null,
+          foreign_id: null,
+          arrival_date: null,
+          dam_id: a.id,
+          dam_raw: a.inv,
+          sire_bull_id: null,
+          status: 'in_herd',
+          current_group: 'Профилакторий',
+          created_from: 'manual',
+          weight_kg: body.calf_weight ? Number(body.calf_weight) : null,
+          source: null,
+        }
         db.animals.push(calf)
         byId.set(calfId, calf)
         offspring.set(a.id, [...(offspring.get(a.id) ?? []), calfId])
         db.states[calfId] = { group: 'Профилакторий', phys: 'calf', lactation_no: 0, alarms: [] }
         db.gaps[calfId] = [{ code: 'no_inzh', text: 'Нет ИНЖ — присвойте бирку' }]
       }
-      const e = { ...base, id, type: 'calving', lactation_no: no, ease: body.ease ?? 'easy', twins: false, retained_placenta: false, calves: [{ animal_id: calfId, inv: body.calf_inv ? Number(body.calf_inv) : null, sex: body.calf_sex, weight_kg: body.calf_weight ? Number(body.calf_weight) : null, alive: body.calf_alive !== false }] }
+      const e = {
+        ...base,
+        id,
+        type: 'calving',
+        lactation_no: no,
+        ease: body.ease ?? 'easy',
+        twins: false,
+        retained_placenta: false,
+        calves: [
+          {
+            animal_id: calfId,
+            inv: body.calf_inv ? Number(body.calf_inv) : null,
+            sex: body.calf_sex,
+            weight_kg: body.calf_weight ? Number(body.calf_weight) : null,
+            alive: body.calf_alive !== false,
+          },
+        ],
+      }
       db.events.calving.push(e)
       indexEvent('calving', e)
-      Object.assign(s, { lactation_no: no, dim: daysBetween(body.date, asOf()), repro: null, phys: 'open', group: 'Новотельные' })
+      Object.assign(s, {
+        lactation_no: no,
+        dim: daysBetween(body.date, asOf()),
+        repro: null,
+        phys: 'open',
+        group: 'Новотельные',
+      })
       logAudit(u, 'calving', id, a.id, 'create', `Отёл, лактация ${no}`)
-      return { id, animal_id: a.id, calf_id: calfId, message: `Отёл записан · лактация ${no}${calfId ? ' · телёнок создан' : ''}` }
+      return {
+        id,
+        animal_id: a.id,
+        calf_id: calfId,
+        message: `Отёл записан · лактация ${no}${calfId ? ' · телёнок создан' : ''}`,
+      }
     }
     case 'treatment': {
       need(u, 'vet:write', 'ветврачу')
-      if (!body.diagnosis || !body.drug) throw new HttpError(422, 'validation', 'Проверьте поля', { ...(body.diagnosis ? {} : { diagnosis: 'Укажите диагноз' }), ...(body.drug ? {} : { drug: 'Укажите препарат' }) })
+      if (!body.diagnosis || !body.drug)
+        throw new HttpError(422, 'validation', 'Проверьте поля', {
+          ...(body.diagnosis ? {} : { diagnosis: 'Укажите диагноз' }),
+          ...(body.drug ? {} : { drug: 'Укажите препарат' }),
+        })
       const course = Number(body.course_days ?? 0)
       const wd = Number(body.milk_withdrawal_days ?? 0)
       const ok = addDays(body.date, course + wd)
-      const e = { ...base, id, type: 'treatment', diagnosis: body.diagnosis, diagnosis_raw: body.diagnosis, category: 'other', drug: body.drug, dose: body.dose ?? null, route: body.route ?? null, course_days: course, milk_withdrawal_days: wd, milk_ok_from: ok, vet: u.full_name }
+      const e = {
+        ...base,
+        id,
+        type: 'treatment',
+        diagnosis: body.diagnosis,
+        diagnosis_raw: body.diagnosis,
+        category: 'other',
+        drug: body.drug,
+        dose: body.dose ?? null,
+        route: body.route ?? null,
+        course_days: course,
+        milk_withdrawal_days: wd,
+        milk_ok_from: ok,
+        vet: u.full_name,
+      }
       db.events.treatment.push(e)
       indexEvent('treatment', e)
-      if (wd > 0 && ok > asOf()) s.milk_withhold = { until: ok, drug: body.drug, diagnosis: body.diagnosis, treatment_id: id }
+      if (wd > 0 && ok > asOf())
+        s.milk_withhold = { until: ok, drug: body.drug, diagnosis: body.diagnosis, treatment_id: id }
       if (addDays(body.date, course) > asOf()) s.on_treatment = true
       logAudit(u, 'treatment', id, a.id, 'create', `Лечение: ${body.diagnosis}, ${body.drug}`)
-      return { id, animal_id: a.id, milk_ok_from: wd > 0 ? ok : null, message: wd > 0 ? `Лечение записано · для ${a.inv ?? ''} молоко не сдавать до ${fmtDate(ok).slice(0, 5)}` : 'Лечение записано' }
+      return {
+        id,
+        animal_id: a.id,
+        milk_ok_from: wd > 0 ? ok : null,
+        message:
+          wd > 0
+            ? `Лечение записано · для ${a.inv ?? ''} молоко не сдавать до ${fmtDate(ok).slice(0, 5)}`
+            : 'Лечение записано',
+      }
     }
     case 'vet-procedure': {
       need(u, 'vet:write', 'ветврачу')
-      const e = { ...base, id, type: 'vet_procedure', procedure: body.procedure, code: 'other', kind: body.kind ?? 'test', product: body.product ?? null, batch_no: body.batch_no ?? null, result: body.result ?? null }
+      const e = {
+        ...base,
+        id,
+        type: 'vet_procedure',
+        procedure: body.procedure,
+        code: 'other',
+        kind: body.kind ?? 'test',
+        product: body.product ?? null,
+        batch_no: body.batch_no ?? null,
+        result: body.result ?? null,
+      }
       db.events.vet_procedure.push(e)
       indexEvent('vet_procedure', e)
       logAudit(u, 'vet_procedure', id, a.id, 'create', body.procedure)
@@ -662,9 +1330,19 @@ function createEventInner(u: T.User, animalId: string, type: T.NewEventType, bod
     }
     case 'movement': {
       need(u, 'movements:write', 'зоотехнику и оператору')
-      if (!groupKind.has(body.to_group)) throw new HttpError(422, 'validation', 'Проверьте поля', { to_group: 'Выберите группу' })
-      if (body.to_group === s.group) throw new HttpError(422, 'validation', 'Проверьте поля', { to_group: 'Животное уже в этой группе' })
-      const e = { ...base, id, type: 'movement', from_group: s.group ?? null, to_group: body.to_group, reason: body.reason ?? null, inferred: false }
+      if (!groupKind.has(body.to_group))
+        throw new HttpError(422, 'validation', 'Проверьте поля', { to_group: 'Выберите группу' })
+      if (body.to_group === s.group)
+        throw new HttpError(422, 'validation', 'Проверьте поля', { to_group: 'Животное уже в этой группе' })
+      const e = {
+        ...base,
+        id,
+        type: 'movement',
+        from_group: s.group ?? null,
+        to_group: body.to_group,
+        reason: body.reason ?? null,
+        inferred: false,
+      }
       db.events.movement.push(e)
       indexEvent('movement', e)
       s.group = body.to_group
@@ -675,10 +1353,23 @@ function createEventInner(u: T.User, animalId: string, type: T.NewEventType, bod
     case 'disposal': {
       need(u, 'disposal:write', 'руководителю')
       if (a.status !== 'in_herd') throw new HttpError(409, 'not_in_herd', 'Животное уже выбыло')
-      const e = { ...base, id, type: 'disposal', kind: body.kind, reason: body.reason ?? null, live_weight_kg: body.live_weight_kg ? Number(body.live_weight_kg) : null, act_no: body.act_no ?? null }
+      const e = {
+        ...base,
+        id,
+        type: 'disposal',
+        kind: body.kind,
+        reason: body.reason ?? null,
+        live_weight_kg: body.live_weight_kg ? Number(body.live_weight_kg) : null,
+        act_no: body.act_no ?? null,
+      }
       db.events.disposal.push(e)
       indexEvent('disposal', e)
-      a.status = body.kind === 'death' ? 'died' : body.kind === 'sale' || body.kind === 'breeding_sale' ? 'sold' : 'culled'
+      a.status =
+        body.kind === 'death'
+          ? 'died'
+          : body.kind === 'sale' || body.kind === 'breeding_sale'
+            ? 'sold'
+            : 'culled'
       a.disposal_date = body.date
       s.phys = 'disposed'
       logAudit(u, 'disposal', id, a.id, 'create', `Выбытие: ${DISPOSAL_KIND[body.kind]}`)
@@ -690,7 +1381,12 @@ function createEventInner(u: T.User, animalId: string, type: T.NewEventType, bod
 
 // ------------------------------------------------------------------ router
 
-type Handler = (ctx: { req: IncomingMessage; params: Record<string, string>; query: URLSearchParams; body: Raw }) => unknown
+type Handler = (ctx: {
+  req: IncomingMessage
+  params: Record<string, string>
+  query: URLSearchParams
+  body: Raw
+}) => unknown
 const routes: { method: string; re: RegExp; keys: string[]; fn: Handler }[] = []
 
 function route(method: string, pattern: string, fn: Handler) {
@@ -700,25 +1396,44 @@ function route(method: string, pattern: string, fn: Handler) {
 }
 
 const meOf = (u: T.User): T.Me => ({ user: strip(u), permissions: PERMISSIONS[u.role], as_of_date: asOf() })
-const strip = (u: T.User & { password?: string }): T.User => ({ id: u.id, login: u.login, full_name: u.full_name, role: u.role, active: u.active })
+const strip = (u: T.User & { password?: string }): T.User => ({
+  id: u.id,
+  login: u.login,
+  full_name: u.full_name,
+  role: u.role,
+  active: u.active,
+})
 
 const loginAttempts = new Map<string, number[]>()
 
 route('POST', '/auth/login', ({ req, body }) => {
   const ip = req.socket.remoteAddress ?? ''
   const recent = (loginAttempts.get(ip) ?? []).filter((t) => Date.now() - t < 60_000)
-  if (recent.length >= 20) throw new HttpError(429, 'rate_limited', 'Слишком много попыток входа, подождите минуту')
+  if (recent.length >= 20)
+    throw new HttpError(429, 'rate_limited', 'Слишком много попыток входа, подождите минуту')
   loginAttempts.set(ip, [...recent, Date.now()])
-  const u = users.find((x) => x.login === String(body?.login ?? '').trim().toLowerCase())
-  if (!u || u.password !== body?.password) throw new HttpError(401, 'bad_credentials', 'Неверный логин или пароль')
+  const u = users.find(
+    (x) =>
+      x.login ===
+      String(body?.login ?? '')
+        .trim()
+        .toLowerCase(),
+  )
+  if (!u || u.password !== body?.password)
+    throw new HttpError(401, 'bad_credentials', 'Неверный логин или пароль')
   if (!u.active) throw new HttpError(403, 'inactive', 'Учётная запись отключена руководителем')
   const sid = crypto.randomBytes(16).toString('hex')
   sessions.set(sid, u.id)
   return { __cookie: `boviid_sid=${sid}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200`, body: meOf(u) }
 })
-route('POST', '/auth/logout', () => ({ __cookie: 'boviid_sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0', body: { ok: true } }))
+route('POST', '/auth/logout', () => ({
+  __cookie: 'boviid_sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0',
+  body: { ok: true },
+}))
 route('GET', '/auth/me', ({ req }) => meOf(currentUser(req)))
-route('GET', '/auth/demo-accounts', () => users.map((u) => ({ login: u.login, password: u.password, full_name: u.full_name, role: u.role })))
+route('GET', '/auth/demo-accounts', () =>
+  users.map((u) => ({ login: u.login, password: u.password, full_name: u.full_name, role: u.role })),
+)
 
 route('GET', '/search', ({ req, query }) => {
   currentUser(req)
@@ -726,20 +1441,41 @@ route('GET', '/search', ({ req, query }) => {
   if (!q) return []
   const hits: T.SearchHit[] = []
   const push = (a: Raw, matched: T.SearchHit['matched']) => {
-    if (!hits.some((h) => h.id === a.id)) hits.push({ id: a.id, inv: a.inv, inzh: a.inzh, name: a.name, group: a.status === 'in_herd' ? db.states[a.id]?.group ?? null : null, status: a.status, matched })
+    if (!hits.some((h) => h.id === a.id))
+      hits.push({
+        id: a.id,
+        inv: a.inv,
+        inzh: a.inzh,
+        name: a.name,
+        group: a.status === 'in_herd' ? (db.states[a.id]?.group ?? null) : null,
+        status: a.status,
+        matched,
+      })
   }
   const compact = q.replace(/\s+/g, '').toUpperCase()
   const inzhQ = compact.startsWith('T') ? 'KZ' + compact : compact
   const order = (x: Raw, y: Raw) => (x.status === 'in_herd' ? 0 : 1) - (y.status === 'in_herd' ? 0 : 1)
   if (/^\d{1,6}$/.test(q)) {
-    db.animals.filter((a) => a.inv != null && String(a.inv).startsWith(q)).sort((x, y) => String(x.inv).length - String(y.inv).length || order(x, y)).slice(0, 10).forEach((a) => push(a, 'inv'))
+    db.animals
+      .filter((a) => a.inv != null && String(a.inv).startsWith(q))
+      .sort((x, y) => String(x.inv).length - String(y.inv).length || order(x, y))
+      .slice(0, 10)
+      .forEach((a) => push(a, 'inv'))
   }
   if (/^(KZT?|T)?\d{3,}$/.test(inzhQ) || /^KZ/.test(inzhQ)) {
-    db.animals.filter((a) => a.inzh && (a.inzh.includes(inzhQ) || a.inzh.endsWith(compact.replace(/^\D+/, '')))).sort(order).slice(0, 10).forEach((a) => push(a, 'inzh'))
+    db.animals
+      .filter((a) => a.inzh && (a.inzh.includes(inzhQ) || a.inzh.endsWith(compact.replace(/^\D+/, ''))))
+      .sort(order)
+      .slice(0, 10)
+      .forEach((a) => push(a, 'inzh'))
   }
   if (/[a-zа-яёәғқңөұүһі]/i.test(q)) {
     const ql = q.toLocaleLowerCase('ru')
-    db.animals.filter((a) => a.name && String(a.name).toLocaleLowerCase('ru').startsWith(ql)).sort(order).slice(0, 10).forEach((a) => push(a, 'name'))
+    db.animals
+      .filter((a) => a.name && String(a.name).toLocaleLowerCase('ru').startsWith(ql))
+      .sort(order)
+      .slice(0, 10)
+      .forEach((a) => push(a, 'name'))
   }
   return hits.slice(0, 10)
 })
@@ -793,7 +1529,10 @@ route('GET', '/animals', ({ req, query }) => {
   items.sort((x, y) => {
     const a = key(x)
     const b = key(y)
-    return (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'ru')) * dir
+    return (
+      (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'ru')) *
+      dir
+    )
   })
   return paged(items, query)
 })
@@ -805,43 +1544,162 @@ route('GET', '/animals/:id/timeline', ({ req, params, query }) => {
 route('GET', '/animals/:id/lactations', ({ req, params }) => {
   currentUser(req)
   const a = requireAnimal(params.id)
-  return (lacByAnimal.get(a.id) ?? []).map((l): T.Lactation => ({
-    id: l.id, number: l.number, start_date: l.start_date, end_date: l.end_date, days: l.days, yield_305: l.yield_305, complete_305: l.complete_305, peak_kg: l.peak_kg, avg_fat: l.avg_fat, avg_protein: l.avg_protein,
-    tests: ev(a.id, 'milk_test').filter((t) => t.date >= l.start_date && (!l.end_date || t.date < l.end_date)).map((t) => ({ date: t.date, dim: daysBetween(l.start_date, t.date), milk_kg: t.milk_kg, fat_pct: t.fat_pct, protein_pct: t.protein_pct, scc_k: t.scc_k, suspect: t.suspect })),
-  })).sort((x, y) => y.number - x.number)
+  return (lacByAnimal.get(a.id) ?? [])
+    .map(
+      (l): T.Lactation => ({
+        id: l.id,
+        number: l.number,
+        start_date: l.start_date,
+        end_date: l.end_date,
+        days: l.days,
+        yield_305: l.yield_305,
+        complete_305: l.complete_305,
+        peak_kg: l.peak_kg,
+        avg_fat: l.avg_fat,
+        avg_protein: l.avg_protein,
+        tests: ev(a.id, 'milk_test')
+          .filter((t) => t.date >= l.start_date && (!l.end_date || t.date < l.end_date))
+          .map((t) => ({
+            date: t.date,
+            dim: daysBetween(l.start_date, t.date),
+            milk_kg: t.milk_kg,
+            fat_pct: t.fat_pct,
+            protein_pct: t.protein_pct,
+            scc_k: t.scc_k,
+            suspect: t.suspect,
+          })),
+      }),
+    )
+    .sort((x, y) => y.number - x.number)
 })
 route('GET', '/animals/:id/reproduction', ({ req, params }) => {
   need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
   const a = requireAnimal(params.id)
   return {
-    inseminations: ev(a.id, 'insemination').map((e): T.Insemination => ({ id: e.id, date: e.date, bull: e.bull_id ? bullById.get(e.bull_id)?.name ?? null : e.bull_raw ?? null, bull_code: e.bull_id, sexed: e.sexed, technician: e.technician, heat_detection: e.heat_detection, check_date: e.check_date, check_result: e.check_result, source: src(e) })).reverse(),
-    calvings: ev(a.id, 'calving').map((e): T.Calving => ({ id: e.id, date: e.date, lactation_no: e.lactation_no, ease: e.ease, twins: e.twins, retained_placenta: e.retained_placenta, calves: e.calves, source: src(e) })).reverse(),
+    inseminations: ev(a.id, 'insemination')
+      .map(
+        (e): T.Insemination => ({
+          id: e.id,
+          date: e.date,
+          bull: e.bull_id ? (bullById.get(e.bull_id)?.name ?? null) : (e.bull_raw ?? null),
+          bull_code: e.bull_id,
+          sexed: e.sexed,
+          technician: e.technician,
+          heat_detection: e.heat_detection,
+          check_date: e.check_date,
+          check_result: e.check_result,
+          source: src(e),
+        }),
+      )
+      .reverse(),
+    calvings: ev(a.id, 'calving')
+      .map(
+        (e): T.Calving => ({
+          id: e.id,
+          date: e.date,
+          lactation_no: e.lactation_no,
+          ease: e.ease,
+          twins: e.twins,
+          retained_placenta: e.retained_placenta,
+          calves: e.calves,
+          source: src(e),
+        }),
+      )
+      .reverse(),
   }
 })
 route('GET', '/animals/:id/calvings', ({ req, params }) => {
   currentUser(req)
   const a = requireAnimal(params.id)
-  return ev(a.id, 'calving').map((e): T.Calving => ({ id: e.id, date: e.date, lactation_no: e.lactation_no, ease: e.ease, twins: e.twins, retained_placenta: e.retained_placenta, calves: e.calves, source: src(e) })).reverse()
+  return ev(a.id, 'calving')
+    .map(
+      (e): T.Calving => ({
+        id: e.id,
+        date: e.date,
+        lactation_no: e.lactation_no,
+        ease: e.ease,
+        twins: e.twins,
+        retained_placenta: e.retained_placenta,
+        calves: e.calves,
+        source: src(e),
+      }),
+    )
+    .reverse()
 })
 route('GET', '/animals/:id/health', ({ req, params }) => {
   const u = currentUser(req)
   need(u, 'vet:read', 'ветврачу, зоотехнику и руководителю')
   const a = requireAnimal(params.id)
   return {
-    treatments: ev(a.id, 'treatment').map((e): T.Treatment => ({ id: e.id, date: e.date, diagnosis: e.diagnosis, diagnosis_raw: e.diagnosis_raw, category: e.category, drug: e.drug, dose: e.dose, route: e.route, course_days: e.course_days, milk_withdrawal_days: e.milk_withdrawal_days, milk_ok_from: e.milk_ok_from, vet: e.vet, match: e.match ?? 'exact', source: src(e) })).reverse(),
+    treatments: ev(a.id, 'treatment')
+      .map(
+        (e): T.Treatment => ({
+          id: e.id,
+          date: e.date,
+          diagnosis: e.diagnosis,
+          diagnosis_raw: e.diagnosis_raw,
+          category: e.category,
+          drug: e.drug,
+          dose: e.dose,
+          route: e.route,
+          course_days: e.course_days,
+          milk_withdrawal_days: e.milk_withdrawal_days,
+          milk_ok_from: e.milk_ok_from,
+          vet: e.vet,
+          match: e.match ?? 'exact',
+          source: src(e),
+        }),
+      )
+      .reverse(),
     procedures: ev(a.id, 'vet_procedure').map(procDto).reverse(),
   }
 })
-const procDto = (e: Raw): T.VetProcedure => ({ id: e.id, date: e.date, procedure: e.procedure, code: e.code, kind: e.kind, product: e.product, batch_no: e.batch_no != null ? String(e.batch_no) : null, result: e.result, source: src(e) })
+const procDto = (e: Raw): T.VetProcedure => ({
+  id: e.id,
+  date: e.date,
+  procedure: e.procedure,
+  code: e.code,
+  kind: e.kind,
+  product: e.product,
+  batch_no: e.batch_no != null ? String(e.batch_no) : null,
+  result: e.result,
+  source: src(e),
+})
 route('GET', '/animals/:id/movements', ({ req, params }) => {
   currentUser(req)
-  return ev(requireAnimal(params.id).id, 'movement').map((e): T.Movement => ({ id: e.id, date: e.date, from_group: e.from_group, to_group: e.to_group, reason: e.reason, inferred: e.inferred, source: src(e) })).reverse()
+  return ev(requireAnimal(params.id).id, 'movement')
+    .map(
+      (e): T.Movement => ({
+        id: e.id,
+        date: e.date,
+        from_group: e.from_group,
+        to_group: e.to_group,
+        reason: e.reason,
+        inferred: e.inferred,
+        source: src(e),
+      }),
+    )
+    .reverse()
 })
 route('GET', '/animals/:id/offspring', ({ req, params }) => {
   currentUser(req)
-  return (offspring.get(requireAnimal(params.id).id) ?? []).map((id) => byId.get(id)).map((o): T.Offspring => ({ id: o.id, inv: o.inv, name: o.name, sex: o.sex, birth_date: o.birth_date, status: o.status })).sort((x, y) => cmp(y.birth_date, x.birth_date))
+  return (offspring.get(requireAnimal(params.id).id) ?? [])
+    .map((id) => byId.get(id))
+    .map(
+      (o): T.Offspring => ({
+        id: o.id,
+        inv: o.inv,
+        name: o.name,
+        sex: o.sex,
+        birth_date: o.birth_date,
+        status: o.status,
+      }),
+    )
+    .sort((x, y) => cmp(y.birth_date, x.birth_date))
 })
-route('GET', '/animals/:id/changelog', ({ req, params }) => changeLog(requireAnimal(params.id), currentUser(req)))
+route('GET', '/animals/:id/changelog', ({ req, params }) =>
+  changeLog(requireAnimal(params.id), currentUser(req)),
+)
 route('GET', '/animals/:id/certificate', ({ req, params }) => {
   const u = currentUser(req)
   const a = requireAnimal(params.id)
@@ -855,9 +1713,42 @@ route('GET', '/animals/:id/certificate', ({ req, params }) => {
     animal: detail(a, { ...u, role: 'manager' }),
     tests: procs.filter((p) => p.kind === 'test').reverse(),
     vaccinations: procs.filter((p) => p.kind === 'vaccination').reverse(),
-    diseases_12m: ev(a.id, 'treatment').filter((t) => t.date >= from).map((e) => ({ id: e.id, date: e.date, diagnosis: e.diagnosis, diagnosis_raw: e.diagnosis_raw, category: e.category, drug: e.drug, dose: e.dose, route: e.route, course_days: e.course_days, milk_withdrawal_days: e.milk_withdrawal_days, milk_ok_from: e.milk_ok_from, vet: e.vet, match: e.match ?? 'exact', source: src(e) })).reverse(),
-    calvings: ev(a.id, 'calving').map((e) => ({ id: e.id, date: e.date, lactation_no: e.lactation_no, ease: e.ease, twins: e.twins, retained_placenta: e.retained_placenta, calves: e.calves, source: src(e) })).reverse(),
-    productivity: { lactations: lacs.length, avg_305: done.length ? Math.round(done.reduce((s, l) => s + l.yield_305, 0) / done.length) : null, last_305: done.at(-1)?.yield_305 ?? null },
+    diseases_12m: ev(a.id, 'treatment')
+      .filter((t) => t.date >= from)
+      .map((e) => ({
+        id: e.id,
+        date: e.date,
+        diagnosis: e.diagnosis,
+        diagnosis_raw: e.diagnosis_raw,
+        category: e.category,
+        drug: e.drug,
+        dose: e.dose,
+        route: e.route,
+        course_days: e.course_days,
+        milk_withdrawal_days: e.milk_withdrawal_days,
+        milk_ok_from: e.milk_ok_from,
+        vet: e.vet,
+        match: e.match ?? 'exact',
+        source: src(e),
+      }))
+      .reverse(),
+    calvings: ev(a.id, 'calving')
+      .map((e) => ({
+        id: e.id,
+        date: e.date,
+        lactation_no: e.lactation_no,
+        ease: e.ease,
+        twins: e.twins,
+        retained_placenta: e.retained_placenta,
+        calves: e.calves,
+        source: src(e),
+      }))
+      .reverse(),
+    productivity: {
+      lactations: lacs.length,
+      avg_305: done.length ? Math.round(done.reduce((s, l) => s + l.yield_305, 0) / done.length) : null,
+      last_305: done.at(-1)?.yield_305 ?? null,
+    },
     public_token: token,
   }
   return cert
@@ -885,10 +1776,23 @@ route('GET', '/public/verify/:token', ({ params }) => {
   const sire = a.sire_bull_id ? bullById.get(a.sire_bull_id) : null
   const from = addDays(asOf(), -365)
   const res: T.PublicVerify = {
-    inzh: a.inzh, inv: a.inv, sex: a.sex, breed: a.breed, birth_date: a.birth_date, status: a.status,
+    inzh: a.inzh,
+    inv: a.inv,
+    sex: a.sex,
+    breed: a.breed,
+    birth_date: a.birth_date,
+    status: a.status,
     dam: dam ? [dam.inzh ?? `инв. № ${dam.inv}`, dam.name].filter(Boolean).join(' · ') : null,
     sire: sire ? `${sire.name} (${sire.code})` : null,
-    procedures_12m: ev(a.id, 'vet_procedure').filter((p) => p.date >= from).map((p) => ({ date: p.date, procedure: p.procedure, result: p.result, batch_no: p.batch_no != null ? String(p.batch_no) : null })).reverse(),
+    procedures_12m: ev(a.id, 'vet_procedure')
+      .filter((p) => p.date >= from)
+      .map((p) => ({
+        date: p.date,
+        procedure: p.procedure,
+        result: p.result,
+        batch_no: p.batch_no != null ? String(p.batch_no) : null,
+      }))
+      .reverse(),
     generated_at: nowIso(),
   }
   return res
@@ -904,7 +1808,9 @@ const EVENT_PATHS: Record<T.NewEventType, string> = {
   disposal: 'disposal',
 }
 for (const [type, p] of Object.entries(EVENT_PATHS) as [T.NewEventType, string][]) {
-  route('POST', `/animals/:id/${p}`, ({ req, params, body }) => createEvent(currentUser(req), params.id, type, body))
+  route('POST', `/animals/:id/${p}`, ({ req, params, body }) =>
+    createEvent(currentUser(req), params.id, type, body),
+  )
 }
 route('DELETE', '/events/:id', ({ req, params }) => {
   const u = currentUser(req)
@@ -916,7 +1822,11 @@ route('DELETE', '/events/:id', ({ req, params }) => {
     if (i >= 0) {
       list.splice(i, 1)
       const m = evByAnimal.get(id)?.get(type)
-      if (m) m.splice(m.findIndex((e) => e.id === params.id), 1)
+      if (m)
+        m.splice(
+          m.findIndex((e) => e.id === params.id),
+          1,
+        )
     }
   }
   if (snap.type === 'pregnancy-check') {
@@ -924,9 +1834,15 @@ route('DELETE', '/events/:id', ({ req, params }) => {
     if (ins) Object.assign(ins, { check_date: null, check_result: null })
   }
   if (snap.calfId) {
-    db.animals.splice(db.animals.findIndex((x) => x.id === snap.calfId), 1)
+    db.animals.splice(
+      db.animals.findIndex((x) => x.id === snap.calfId),
+      1,
+    )
     byId.delete(snap.calfId)
-    offspring.set(id, (offspring.get(id) ?? []).filter((x) => x !== snap.calfId))
+    offspring.set(
+      id,
+      (offspring.get(id) ?? []).filter((x) => x !== snap.calfId),
+    )
   }
   Object.assign(byId.get(id), snap.animal)
   db.states[id] = snap.state
@@ -938,8 +1854,13 @@ route('DELETE', '/events/:id', ({ req, params }) => {
 route('POST', '/vet-procedures/bulk', ({ req, body }) => {
   const u = currentUser(req)
   need(u, 'vet:write', 'ветврачу')
-  const ids: string[] = body.group ? db.animals.filter((a) => a.status === 'in_herd' && db.states[a.id]?.group === body.group).map((a) => a.id) : body.animal_ids ?? []
-  if (!ids.length) throw new HttpError(422, 'validation', 'Проверьте поля', { group: 'В группе нет животных' })
+  const ids: string[] = body.group
+    ? db.animals
+        .filter((a) => a.status === 'in_herd' && db.states[a.id]?.group === body.group)
+        .map((a) => a.id)
+    : (body.animal_ids ?? [])
+  if (!ids.length)
+    throw new HttpError(422, 'validation', 'Проверьте поля', { group: 'В группе нет животных' })
   for (const id of ids) createEvent(u, id, 'vet-procedure', body)
   return { count: ids.length, message: `${body.procedure}: записано на ${ids.length} гол.` }
 })
@@ -949,14 +1870,19 @@ route('GET', '/herd/gaps', ({ req, query }) => {
   currentUser(req)
   const live = db.animals.filter((a) => a.status === 'in_herd')
   const counts = new Map<T.GapCode, number>()
-  for (const a of live) for (const c of new Set((db.gaps[a.id] ?? []).map((g) => g.code))) counts.set(c, (counts.get(c) ?? 0) + 1)
+  for (const a of live)
+    for (const c of new Set((db.gaps[a.id] ?? []).map((g) => g.code))) counts.set(c, (counts.get(c) ?? 0) + 1)
   const code = query.get('code') as T.GapCode | null
-  const items = live.filter((a) => (db.gaps[a.id] ?? []).length && (!code || db.gaps[a.id].some((g) => g.code === code)))
+  const items = live
+    .filter((a) => (db.gaps[a.id] ?? []).length && (!code || db.gaps[a.id].some((g) => g.code === code)))
     .map((a): T.GapAnimal => ({ ...listItem(a), gaps: db.gaps[a.id] }))
     .sort((x, y) => y.gaps.length - x.gaps.length || (x.inv ?? 0) - (y.inv ?? 0))
   return {
     total: live.filter((a) => (db.gaps[a.id] ?? []).length).length,
-    codes: (Object.keys(GAP_TITLE) as T.GapCode[]).map((c) => ({ code: c, title: GAP_TITLE[c], count: counts.get(c) ?? 0 })).filter((c) => c.count > 0).sort((a, b) => b.count - a.count),
+    codes: (Object.keys(GAP_TITLE) as T.GapCode[])
+      .map((c) => ({ code: c, title: GAP_TITLE[c], count: counts.get(c) ?? 0 }))
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.count - a.count),
     page: paged(items, query),
   }
 })
@@ -1003,7 +1929,11 @@ route('GET', '/analytics/reproduction', ({ req, query }) => {
   const rows = db.events.insemination.filter((e) => e.check_result && e.date >= from)
   const herdK = rows.filter((e) => e.check_result === 'pregnant').length
   const herd = rows.length ? herdK / rows.length : 0
-  const group = (keyOf: (e: Raw) => string | null, label: (k: string) => string, extra?: (k: string) => string | null): T.ReproStat[] => {
+  const group = (
+    keyOf: (e: Raw) => string | null,
+    label: (k: string) => string,
+    extra?: (k: string) => string | null,
+  ): T.ReproStat[] => {
     const m = new Map<string, { n: number; k: number }>()
     for (const e of rows) {
       const key = keyOf(e)
@@ -1016,7 +1946,17 @@ route('GET', '/analytics/reproduction', ({ req, query }) => {
     return [...m.entries()]
       .map(([key, x]) => {
         const [lo, hi] = wilson(x.k, x.n)
-        return { key, label: label(key), sub: extra?.(key) ?? null, n: x.n, pregnant: x.k, rate: x.k / x.n, ci_low: lo, ci_high: hi, small: x.n < 30 }
+        return {
+          key,
+          label: label(key),
+          sub: extra?.(key) ?? null,
+          n: x.n,
+          pregnant: x.k,
+          rate: x.k / x.n,
+          ci_low: lo,
+          ci_high: hi,
+          small: x.n < 30,
+        }
       })
       .sort((a, b) => b.rate - a.rate)
   }
@@ -1034,13 +1974,25 @@ route('GET', '/analytics/reproduction', ({ req, query }) => {
         return b ? `${b.code} · ${b.breed}${b.country ? ` · ${b.country}` : ''}` : null
       },
     ),
-    by_technician: group((e) => e.technician, (k) => k),
-    by_detection: group((e) => e.heat_detection, (k) => (k === 'synchronization' ? 'Синхронизация' : 'Наблюдение (по охоте)')),
+    by_technician: group(
+      (e) => e.technician,
+      (k) => k,
+    ),
+    by_detection: group(
+      (e) => e.heat_detection,
+      (k) => (k === 'synchronization' ? 'Синхронизация' : 'Наблюдение (по охоте)'),
+    ),
     by_attempt: group(
-      (e) => { const n = att.get(e.id) ?? 1; return n >= 4 ? '4' : String(n) },
+      (e) => {
+        const n = att.get(e.id) ?? 1
+        return n >= 4 ? '4' : String(n)
+      },
       (k) => (k === '4' ? '4-я и далее' : `${k}-я попытка`),
     ).sort((a, b) => a.key.localeCompare(b.key)),
-    by_sexed: group((e) => (e.sexed ? 'sexed' : 'conv'), (k) => (k === 'sexed' ? 'Сексированное семя' : 'Обычное семя')),
+    by_sexed: group(
+      (e) => (e.sexed ? 'sexed' : 'conv'),
+      (k) => (k === 'sexed' ? 'Сексированное семя' : 'Обычное семя'),
+    ),
   }
   return res
 })
@@ -1050,7 +2002,8 @@ route('GET', '/analytics/reproduction', ({ req, query }) => {
 // that no model is connected — it never computes or invents scores.
 const ML_URL = (process.env.ML_SERVICE_URL ?? '').replace(/\/+$/, '')
 const ML_TOKEN = process.env.ML_SERVICE_TOKEN ?? ''
-const ML_UNAVAILABLE = () => new HttpError(502, 'prediction_unavailable', 'Сервис прогнозов недоступен. Повторите позже')
+const ML_UNAVAILABLE = () =>
+  new HttpError(502, 'prediction_unavailable', 'Сервис прогнозов недоступен. Повторите позже')
 
 async function ml(pathname: string, body?: unknown): Promise<{ status: number; json: Raw }> {
   if (!ML_URL) return { status: 503, json: { code: 'model_not_ready' } }
@@ -1072,12 +2025,24 @@ function conceptionRequest(a: Raw, plan: Record<string, unknown>) {
   const events = ['insemination', 'calving', 'milk_test', 'treatment'].flatMap((type) =>
     ev(a.id, type)
       .filter((e) => e.date && e.date <= asOf())
-      .map((e) => ({ id: String(e.id), animal_id: a.id, type, event_date: e.date, payload: e, review_required: e.match === 'inferred' })),
+      .map((e) => ({
+        id: String(e.id),
+        animal_id: a.id,
+        type,
+        event_date: e.date,
+        payload: e,
+        review_required: e.match === 'inferred',
+      })),
   )
   return {
     contract_version: 1,
     as_of: asOf(),
-    animal: { id: a.id, birth_date: a.birth_date ?? null, arrival_date: a.arrival_date ?? null, breed: a.breed ?? null },
+    animal: {
+      id: a.id,
+      birth_date: a.birth_date ?? null,
+      arrival_date: a.arrival_date ?? null,
+      breed: a.breed ?? null,
+    },
     plan,
     events,
   }
@@ -1098,24 +2063,39 @@ route('GET', '/animals/:id/predictions', async ({ req, params }) => {
   const notReady: T.Predictions = { models_ready: false, conception: null, cull_risk_90d: null }
   if (a.sex !== 'female' || a.status !== 'in_herd' || db.states[a.id]?.phys === 'pregnant') {
     const reg = await ml('/v1/models')
-    const ready = reg.status === 200 && (reg.json?.models ?? []).some((m: Raw) => m.model === 'conception' && m.ready_for_live_predictions)
-    return { ...notReady, models_ready: ready }
+    const ready =
+      reg.status === 200 &&
+      (reg.json?.models ?? []).some((m: Raw) => m.model === 'conception' && m.ready_for_live_predictions)
+    const cull = herdCache.rows.get(a.id)?.cull_risk_90d
+    return { ...notReady, models_ready: ready || !!cull, cull_risk_90d: cull ? toPrediction(cull) : null }
   }
   const r = await ml('/v1/predict/conception', conceptionRequest(a, { date: asOf() }))
-  if (r.status === 200) return { models_ready: true, conception: toPrediction(r.json), cull_risk_90d: null }
+  const cull = herdCache.rows.get(a.id)?.cull_risk_90d
+  if (r.status === 200)
+    return {
+      models_ready: true,
+      conception: toPrediction(r.json),
+      cull_risk_90d: cull ? toPrediction(cull) : null,
+    }
   if (r.status === 503 && r.json?.code === 'model_not_ready') return notReady
   if (r.status === 422) return { ...notReady, models_ready: true }
   throw ML_UNAVAILABLE()
 })
 route('POST', '/predict/insemination', async ({ req, body }) => {
   need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
-  if (!body?.animal_id || !body?.bull_id || !body?.date) throw new HttpError(422, 'validation', 'Выберите животное, быка и дату')
+  if (!body?.animal_id || !body?.bull_id || !body?.date)
+    throw new HttpError(422, 'validation', 'Выберите животное, быка и дату')
   const animal = requireAnimal(body.animal_id)
-  if (animal.sex !== 'female' || animal.status !== 'in_herd') throw new HttpError(422, 'invalid_state', 'Прогноз доступен для самки в стаде')
+  if (animal.sex !== 'female' || animal.status !== 'in_herd')
+    throw new HttpError(422, 'invalid_state', 'Прогноз доступен для самки в стаде')
   validateDate(body.date, animal)
   const bull = bullById.get(body.bull_id)
   if (!bull) throw new HttpError(404, 'not_found', 'Бык не найден')
-  if (body.heat_detection != null && body.heat_detection !== 'observation' && body.heat_detection !== 'synchronization')
+  if (
+    body.heat_detection != null &&
+    body.heat_detection !== 'observation' &&
+    body.heat_detection !== 'synchronization'
+  )
     throw new HttpError(422, 'validation', 'Проверьте способ выявления охоты')
   const plan = {
     date: body.date,
@@ -1127,9 +2107,12 @@ route('POST', '/predict/insemination', async ({ req, body }) => {
   }
   const r = await ml('/v1/predict/conception', conceptionRequest(animal, plan))
   if (r.status === 200) return toPrediction(r.json)
-  if (r.status === 503 && r.json?.code === 'model_not_ready') throw new HttpError(503, 'model_not_ready', 'Модель ещё не обучена')
+  if (r.status === 503 && r.json?.code === 'model_not_ready')
+    throw new HttpError(503, 'model_not_ready', 'Модель ещё не обучена')
   if (r.status === 422)
-    throw new HttpError(422, 'validation', 'Для этой даты или истории животного прогноз недоступен', { date: 'Модель проверена для осеменений с 01.01.2026' })
+    throw new HttpError(422, 'validation', 'Для этой даты или истории животного прогноз недоступен', {
+      date: 'Модель проверена для осеменений с 01.01.2026',
+    })
   throw ML_UNAVAILABLE()
 })
 
@@ -1141,11 +2124,109 @@ route('GET', '/ml/models', async ({ req }) => {
   return r.json
 })
 
+// Herd recompute like the Go worker: batches of 100 to /v1/predict/batch, kept in memory.
+const herdCache: {
+  status: 'idle' | 'running' | 'done' | 'failed'
+  threshold: number | null
+  rows: Map<string, Raw>
+} = {
+  status: 'idle',
+  threshold: null,
+  rows: new Map(),
+}
+
+const MOCK_EVENT_TYPES = ['insemination', 'calving', 'milk_test', 'treatment', 'movement']
+
+async function recomputeHerd() {
+  if (!ML_URL || herdCache.status === 'running') return
+  herdCache.status = 'running'
+  try {
+    const herd = db.animals.filter((a) => a.sex === 'female' && a.status === 'in_herd')
+    for (let i = 0; i < herd.length; i += 100) {
+      const chunk = herd.slice(i, i + 100)
+      const body = {
+        contract_version: 1,
+        as_of: asOf(),
+        animals: chunk.map((a) => ({
+          id: a.id,
+          birth_date: a.birth_date ?? null,
+          arrival_date: a.arrival_date ?? null,
+          breed: a.breed ?? null,
+          conception: db.states[a.id]?.phys !== 'pregnant',
+          cull_risk: true,
+        })),
+        events: chunk.flatMap((a) =>
+          MOCK_EVENT_TYPES.flatMap((type) =>
+            ev(a.id, type)
+              .filter((e) => e.date && e.date <= asOf())
+              .map((e) => ({
+                id: String(e.id),
+                animal_id: a.id,
+                type,
+                event_date: e.date,
+                payload: e,
+                review_required: e.match === 'inferred',
+              })),
+          ),
+        ),
+      }
+      const r = await ml('/v1/predict/batch', body)
+      if (r.status !== 200) throw new Error(`batch ${r.status}`)
+      herdCache.threshold = r.json.cull_threshold
+      for (const [id, v] of Object.entries(r.json.results as Record<string, Raw>)) herdCache.rows.set(id, v)
+    }
+    herdCache.status = 'done'
+  } catch {
+    herdCache.status = 'failed'
+  }
+}
+
 route('GET', '/herd/predictions', ({ req, query }) => {
   need(currentUser(req), 'disposal:read', 'зоотехнику, ветврачу и руководителю')
   const limit = Math.min(200, Math.max(1, Number(query.get('limit')) || 10))
   const offset = Math.max(0, Number(query.get('offset')) || 0)
-  const result: T.HerdPredictions = { models_ready: false, as_of: asOf(), threshold: null, total: 0, limit, offset, items: [] }
+  const notReady: T.HerdPredictions = {
+    models_ready: false,
+    as_of: asOf(),
+    threshold: null,
+    total: 0,
+    limit,
+    offset,
+    items: [],
+  }
+  if (!ML_URL) return notReady
+  if (herdCache.status === 'idle' || herdCache.status === 'failed') void recomputeHerd()
+  if (herdCache.status !== 'done')
+    throw new HttpError(
+      503,
+      'predictions_pending',
+      'Прогнозы по стаду пересчитываются. Повторите через минуту',
+    )
+  if (herdCache.threshold == null) return notReady
+  const thr = herdCache.threshold
+  const risky = [...herdCache.rows.entries()]
+    .filter(
+      ([id, v]) => v.cull_risk_90d && v.cull_risk_90d.score >= thr && byId.get(id)?.status === 'in_herd',
+    )
+    .sort((a, b) => b[1].cull_risk_90d.score - a[1].cull_risk_90d.score || a[0].localeCompare(b[0]))
+  const result: T.HerdPredictions = {
+    models_ready: true,
+    as_of: asOf(),
+    threshold: thr,
+    total: risky.length,
+    limit,
+    offset,
+    items: risky.slice(offset, offset + limit).map(([id, v]) => {
+      const a = byId.get(id)
+      return {
+        animal_id: id,
+        inv: a.inv ?? null,
+        name: a.name ?? null,
+        group: db.states[id]?.group ?? null,
+        prediction: toPrediction(v.cull_risk_90d),
+      }
+    }),
+  }
   return result
 })
 
@@ -1163,10 +2244,14 @@ route('GET', '/scan/resolve', ({ req, query }) => {
   const compact = code.replace(/\s+/g, '').toUpperCase()
   const inzh = compact.startsWith('T') ? 'KZ' + compact : compact
   const digits = compact.replace(/\D/g, '')
-  const byInzh = db.animals.filter((a) => a.inzh && (a.inzh === inzh || (digits.length === 9 && a.inzh.endsWith(digits))))
+  const byInzh = db.animals.filter(
+    (a) => a.inzh && (a.inzh === inzh || (digits.length === 9 && a.inzh.endsWith(digits))),
+  )
   if (byInzh.length === 1) return { animal_id: byInzh[0].id, matched: 'inzh' }
   if (/^\d{1,6}$/.test(compact)) {
-    const ids = (invIndex.get(Number(compact)) ?? []).map((id) => byId.get(id)).filter((a) => a.status === 'in_herd')
+    const ids = (invIndex.get(Number(compact)) ?? [])
+      .map((id) => byId.get(id))
+      .filter((a) => a.status === 'in_herd')
     if (ids.length === 1) return { animal_id: ids[0].id, matched: 'inv' }
   }
   throw new HttpError(404, 'not_found', `Код «${code.slice(0, 40)}» не найден среди животных`)
@@ -1175,7 +2260,11 @@ route('GET', '/scan/resolve', ({ req, query }) => {
 route('GET', '/today', ({ req }) => todayFor(currentUser(req)))
 route('GET', '/dictionaries', ({ req }) => (currentUser(req), dictionaries()))
 
-route('GET', '/imports', ({ req }) => (need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю'), [batch()]))
+route(
+  'GET',
+  '/imports',
+  ({ req }) => (need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю'), [batch()]),
+)
 route('GET', '/imports/:id', ({ req, params }) => {
   need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю')
   if (params.id !== db.import.id) throw new HttpError(404, 'not_found', 'Импорт не найден')
@@ -1183,17 +2272,32 @@ route('GET', '/imports/:id', ({ req, params }) => {
 })
 route('POST', '/imports', ({ req, body }) => {
   need(currentUser(req), 'imports:write', 'зоотехнику и ветврачу')
-  if (body?.sha256 === db.meta.file_sha256) return { duplicate: true, batch: batch(), message: 'Этот файл уже загружен — показан отчёт прошлого импорта, дублей нет' }
-  throw new HttpError(501, 'mock_unsupported', 'Новый файл обрабатывает сервис импорта. В режиме макета доступен только повторный импорт текущего файла.')
+  if (body?.sha256 === db.meta.file_sha256)
+    return {
+      duplicate: true,
+      batch: batch(),
+      message: 'Этот файл уже загружен — показан отчёт прошлого импорта, дублей нет',
+    }
+  throw new HttpError(
+    501,
+    'mock_unsupported',
+    'Новый файл обрабатывает сервис импорта. В режиме макета доступен только повторный импорт текущего файла.',
+  )
 })
 route('GET', '/import-issues/counts', ({ req }) => {
   need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю')
   const open = db.issues.filter((i) => i.status === 'open')
-  const by = (k: string) => [...open.reduce((m, i) => m.set(i[k], (m.get(i[k]) ?? 0) + 1), new Map<string, number>())]
+  const by = (k: string) => [
+    ...open.reduce((m, i) => m.set(i[k], (m.get(i[k]) ?? 0) + 1), new Map<string, number>()),
+  ]
   const counts: T.IssueCounts = {
     total_open: open.length,
-    by_sheet: by('sheet').map(([sheet, count]) => ({ sheet, count })).sort((a, b) => b.count - a.count),
-    by_code: by('code').map(([code, count]) => ({ code, title: ISSUE_TITLE[code] ?? code, count })).sort((a, b) => b.count - a.count),
+    by_sheet: by('sheet')
+      .map(([sheet, count]) => ({ sheet, count }))
+      .sort((a, b) => b.count - a.count),
+    by_code: by('code')
+      .map(([code, count]) => ({ code, title: ISSUE_TITLE[code] ?? code, count }))
+      .sort((a, b) => b.count - a.count),
   }
   return counts
 })
@@ -1203,8 +2307,15 @@ route('GET', '/import-issues', ({ req, query }) => {
   const sheet = query.get('sheet')
   const code = query.get('code')
   const items = db.issues
-    .filter((i) => (status === 'all' || i.status === status) && (!sheet || i.sheet === sheet) && (!code || i.code === code))
-    .sort((a, b) => (ISSUE_ORDER.indexOf(a.code) >>> 0) - (ISSUE_ORDER.indexOf(b.code) >>> 0) || a.row - b.row)
+    .filter(
+      (i) =>
+        (status === 'all' || i.status === status) &&
+        (!sheet || i.sheet === sheet) &&
+        (!code || i.code === code),
+    )
+    .sort(
+      (a, b) => (ISSUE_ORDER.indexOf(a.code) >>> 0) - (ISSUE_ORDER.indexOf(b.code) >>> 0) || a.row - b.row,
+    )
   return paged(items.map(issueDto), query)
 })
 route('POST', '/import-issues/:id/resolve', ({ req, params, body }) => {
@@ -1213,7 +2324,8 @@ route('POST', '/import-issues/:id/resolve', ({ req, params, body }) => {
   const i = db.issues.find((x) => x.id === params.id)
   if (!i) throw new HttpError(404, 'not_found', 'Запись не найдена')
   const vetSheet = i.sheet === 'Ветжурнал' || i.sheet === 'Ветмероприятия'
-  if (!vetSheet && u.role === 'vet') throw new HttpError(403, 'forbidden', 'Ветврач разбирает только ветеринарные записи')
+  if (!vetSheet && u.role === 'vet')
+    throw new HttpError(403, 'forbidden', 'Ветврач разбирает только ветеринарные записи')
   if (i.status !== 'open') throw new HttpError(409, 'already_resolved', 'Запись уже разобрана')
   if (body.action === 'link') {
     const a = requireAnimal(body.animal_id)
@@ -1226,21 +2338,33 @@ route('POST', '/import-issues/:id/resolve', ({ req, params, body }) => {
         ex.match = 'manual'
       }
     }
-    if (i.animal_id) db.gaps[i.animal_id] = (db.gaps[i.animal_id] ?? []).filter((g) => g.code !== 'unresolved_records')
+    if (i.animal_id)
+      db.gaps[i.animal_id] = (db.gaps[i.animal_id] ?? []).filter((g) => g.code !== 'unresolved_records')
   } else if (body.action === 'set_inzh') {
-    const raw = String(body.value ?? '').replace(/\s+/g, '').toUpperCase()
+    const raw = String(body.value ?? '')
+      .replace(/\s+/g, '')
+      .toUpperCase()
     const v = raw.startsWith('T') ? 'KZ' + raw : raw
-    if (!/^KZT\d{9}$/.test(v)) throw new HttpError(422, 'validation', 'Проверьте поля', { value: 'ИНЖ — KZT и 9 цифр, например KZT146509510' })
-    if (db.animals.some((x) => x.inzh === v)) throw new HttpError(422, 'validation', 'Проверьте поля', { value: `ИНЖ ${v} уже есть у другого животного` })
+    if (!/^KZT\d{9}$/.test(v))
+      throw new HttpError(422, 'validation', 'Проверьте поля', {
+        value: 'ИНЖ — KZT и 9 цифр, например KZT146509510',
+      })
+    if (db.animals.some((x) => x.inzh === v))
+      throw new HttpError(422, 'validation', 'Проверьте поля', {
+        value: `ИНЖ ${v} уже есть у другого животного`,
+      })
     const a = requireAnimal(i.animal_id)
     a.inzh = v
-    db.gaps[a.id] = (db.gaps[a.id] ?? []).filter((g) => g.code !== 'no_inzh' && g.code !== 'unresolved_records')
+    db.gaps[a.id] = (db.gaps[a.id] ?? []).filter(
+      (g) => g.code !== 'no_inzh' && g.code !== 'unresolved_records',
+    )
     i.status = 'resolved'
     i.resolution = `Присвоен ИНЖ ${v}`
   } else if (body.action === 'accept') {
     i.status = 'resolved'
     i.resolution = 'Принято как есть'
-    if (i.animal_id) db.gaps[i.animal_id] = (db.gaps[i.animal_id] ?? []).filter((g) => g.code !== 'unresolved_records')
+    if (i.animal_id)
+      db.gaps[i.animal_id] = (db.gaps[i.animal_id] ?? []).filter((g) => g.code !== 'unresolved_records')
   } else if (body.action === 'ignore') {
     i.status = 'ignored'
     i.resolution = 'Пропущено'
@@ -1248,7 +2372,14 @@ route('POST', '/import-issues/:id/resolve', ({ req, params, body }) => {
     i.status = 'resolved'
     i.resolution = 'Создано новое животное'
   } else throw new HttpError(422, 'validation', 'Неизвестное действие')
-  logAudit(u, 'import_issue', i.id, body.animal_id ?? null, 'resolve', `${i.sheet}, стр. ${i.row}: ${i.resolution}`)
+  logAudit(
+    u,
+    'import_issue',
+    i.id,
+    body.animal_id ?? null,
+    'resolve',
+    `${i.sheet}, стр. ${i.row}: ${i.resolution}`,
+  )
   return issueDto(i)
 })
 
@@ -1258,13 +2389,25 @@ route('PATCH', '/users/:id', ({ req, params, body }) => {
   need(u, 'users:write', 'руководителю')
   const t = users.find((x) => x.id === params.id)
   if (!t) throw new HttpError(404, 'not_found', 'Пользователь не найден')
-  if (t.id === u.id && body.active === false) throw new HttpError(422, 'validation', 'Нельзя отключить свою учётную запись')
+  if (t.id === u.id && body.active === false)
+    throw new HttpError(422, 'validation', 'Нельзя отключить свою учётную запись')
   if (typeof body.active === 'boolean') t.active = body.active
   if (body.role && body.role in PERMISSIONS) t.role = body.role
-  logAudit(u, 'user', t.id, null, 'update', `${t.full_name}: ${t.active ? 'активен' : 'отключён'}, ${ROLE_TITLE[t.role]}`)
+  logAudit(
+    u,
+    'user',
+    t.id,
+    null,
+    'update',
+    `${t.full_name}: ${t.active ? 'активен' : 'отключён'}, ${ROLE_TITLE[t.role]}`,
+  )
   return strip(t)
 })
-route('GET', '/audit', ({ req, query }) => (need(currentUser(req), 'audit:read', 'руководителю'), paged(audit, query)))
+route(
+  'GET',
+  '/audit',
+  ({ req, query }) => (need(currentUser(req), 'audit:read', 'руководителю'), paged(audit, query)),
+)
 /** Public aggregates for the landing page (no per-animal data). */
 route('GET', '/public/overview', () => {
   const sheets = db.import.sheets as T.ImportSheetReport[]
@@ -1290,9 +2433,19 @@ route('GET', '/public/overview', () => {
     milk_withhold_now: live.filter((a) => db.states[a.id]?.milk_withhold).length,
     pregnant_by_group: ['Нетели', 'Дойное 2', 'Дойное 1', 'Раздой'].map((g) => {
       const inG = live.filter((a) => db.states[a.id]?.group === g)
-      return { group: g, total: inG.length, pregnant: inG.filter((a) => db.states[a.id]?.phys === 'pregnant').length }
+      return {
+        group: g,
+        total: inG.length,
+        pregnant: inG.filter((a) => db.states[a.id]?.phys === 'pregnant').length,
+      }
     }),
-    milk_withhold_drugs: [...new Set(db.events.treatment.filter((t) => t.milk_withdrawal_days > 0).map((t) => `${t.drug} — ${t.milk_withdrawal_days} дн.`))],
+    milk_withhold_drugs: [
+      ...new Set(
+        db.events.treatment
+          .filter((t) => t.milk_withdrawal_days > 0)
+          .map((t) => `${t.drug} — ${t.milk_withdrawal_days} дн.`),
+      ),
+    ],
   }
 })
 route('GET', '/health', () => ({ ok: true, mode: 'mock', as_of: asOf() }))
@@ -1306,7 +2459,8 @@ async function readBody(req: IncomingMessage): Promise<Raw> {
   if (!buf.length) return {}
   const ct = req.headers['content-type'] ?? ''
   if (ct.startsWith('application/json')) return JSON.parse(buf.toString('utf8'))
-  if (ct.startsWith('multipart/form-data')) return { sha256: crypto.createHash('sha256').update(extractFile(buf, ct)).digest('hex') }
+  if (ct.startsWith('multipart/form-data'))
+    return { sha256: crypto.createHash('sha256').update(extractFile(buf, ct)).digest('hex') }
   return {}
 }
 
@@ -1333,6 +2487,7 @@ export function mockApi(): Plugin {
         const r = routes.find((x) => x.method === req.method && x.re.test(url.pathname))
         try {
           load()
+          if (herdCache.status === 'idle') void recomputeHerd()
           if (!r) throw new HttpError(404, 'not_found', 'Нет такого адреса API')
           const m = r.re.exec(url.pathname)!
           const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]))
@@ -1342,7 +2497,8 @@ export function mockApi(): Plugin {
           if (out && typeof out === 'object' && '__cookie' in out) send(res, 200, out.body, out.__cookie)
           else send(res, 200, out)
         } catch (e) {
-          if (e instanceof HttpError) send(res, e.status, { code: e.code, message: e.message, details: e.details })
+          if (e instanceof HttpError)
+            send(res, e.status, { code: e.code, message: e.message, details: e.details })
           else {
             server.config.logger.error(String((e as Error).stack ?? e))
             send(res, 500, { code: 'internal', message: 'Внутренняя ошибка сервера' })

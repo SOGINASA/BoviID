@@ -13,7 +13,7 @@ import {
   type TooltipProps,
 } from 'recharts'
 import { useMlModels } from '@/api/queries'
-import type { CalibrationBin, ModelCard, ModelMetrics } from '@/api/types'
+import type { CalibrationBin, CullModelCard, ModelCard, ModelMetrics } from '@/api/types'
 import { date, num, pct } from '@/lib/format'
 import { Empty, ErrorState, PageHeader, Section, Skeleton } from '@/ui/States'
 import { Table, Td, Th, THead, Tr } from '@/ui/Table'
@@ -189,7 +189,9 @@ function HoldoutTable({ h }: { h: NonNullable<ModelCard['historical_2026']> }) {
           </Th>
           <Th numeric>log-loss</Th>
           <Th numeric>ROC-AUC</Th>
-          <Th numeric className="phone:hidden">Brier</Th>
+          <Th numeric className="phone:hidden">
+            Brier
+          </Th>
         </tr>
       </THead>
       <tbody>
@@ -203,7 +205,9 @@ function HoldoutTable({ h }: { h: NonNullable<ModelCard['historical_2026']> }) {
               </Td>
               <Td numeric>{metric(x.log_loss)}</Td>
               <Td numeric>{metric(x.roc_auc)}</Td>
-              <Td numeric className="phone:hidden">{metric(x.brier)}</Td>
+              <Td numeric className="phone:hidden">
+                {metric(x.brier)}
+              </Td>
             </Tr>
           ))}
       </tbody>
@@ -343,11 +347,9 @@ function Importance({ items }: { items: ModelCard['global_importance'] }) {
           key={x.feature}
           className="enter grid grid-cols-[minmax(0,260px)_minmax(0,1fr)_72px] items-center gap-4 px-5 py-2.5 phone:grid-cols-[minmax(0,1fr)_72px]"
           style={{ '--i': i } as CSSProperties}
-          title={`${FEATURE_TEXT[x.feature] ?? x.label}: в среднем меняет прогноз на ${num(x.mean_abs_pp, 1)} п.п.`}
+          title={`${x.label}: в среднем меняет прогноз на ${num(x.mean_abs_pp, 1)} п.п.`}
         >
-          <span className="truncate text-md phone:whitespace-normal">
-            {FEATURE_TEXT[x.feature] ?? x.label}
-          </span>
+          <span className="truncate text-md phone:whitespace-normal">{x.label}</span>
           <span className="relative h-2.5 phone:col-span-2 phone:row-start-2" aria-hidden>
             <span className="absolute inset-0 rounded-full bg-sunken" />
             <span
@@ -458,7 +460,9 @@ function ModelView({ m }: { m: ModelCard }) {
           title="Что сильнее всего влияет на прогноз"
           aside={<span className="text-sm text-muted">средний вклад, п.п.</span>}
         >
-          <Importance items={m.global_importance} />
+          <Importance
+            items={m.global_importance.map((x) => ({ ...x, label: FEATURE_TEXT[x.feature] ?? x.label }))}
+          />
           <p className="border-t border-border px-5 py-3 text-sm text-muted">
             Средний модуль SHAP-вклада по обучающим осеменениям. Это связи в данных фермы, а не доказанные
             причины.
@@ -494,9 +498,172 @@ function ModelView({ m }: { m: ModelCard }) {
   )
 }
 
+const CULL_FEATURE_TEXT: Record<string, string> = {
+  dim: 'Дни доения',
+  treatments_12m: 'Лечения за 12 месяцев',
+  days_not_pregnant: 'Дни без стельности',
+  pregnant: 'Стельность',
+  group_kind: 'Группа (дойная, сухостой, госпиталь)',
+  mastitis_12m: 'Маститы за 12 месяцев',
+  services_cycle: 'Осеменения в цикле',
+  lactation_no: 'Номер лактации',
+  failed_services_cycle: 'Неудачные осеменения подряд',
+  scc_max3_log: 'Максимум сом. клеток за 3 дойки',
+  hoof_12m: 'Болезни конечностей за 12 месяцев',
+  milk_last: 'Удой на последней дойке',
+  age_days: 'Возраст',
+  hospital_days_12m: 'Дни в госпитале за 12 месяцев',
+  metabolic_12m: 'Кетоз и парезы за 12 месяцев',
+  gyn_12m: 'Гинекологические болезни за 12 месяцев',
+  milk_trend_3: 'Изменение удоя за 3 дойки',
+  scc_last_log: 'Сом. клетки на последней дойке',
+  days_since_milk_test: 'Давность контрольной дойки',
+}
+
+function cullName(id: string) {
+  const lin = /^logistic_(.+)$/.exec(id)
+  if (lin) return `Логистическая регрессия, C = ${lin[1].replace('.', ',')}`
+  const xgb = /^xgb_d(\d+)$/.exec(id)
+  if (xgb) return `XGBoost, глубина ${xgb[1]}`
+  return id
+}
+
+function CullView({ m }: { m: CullModelCard }) {
+  const t = m.test
+  const rows: [string, ModelMetrics | null][] = [
+    [`Выбранная: ${cullName(m.candidate)}`, t.model],
+    ['Логистическая регрессия', t.logistic],
+    ['Доля выбывших по стаду (без модели)', t.herd_rate],
+    ['Выбранная, только новые коровы', t.unseen_animals],
+  ]
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-4 gap-4 tablet:grid-cols-2 phone:grid-cols-1">
+        <Tile
+          i={0}
+          small
+          label="Выбранная модель"
+          value={ALGORITHM[m.algorithm] ?? m.algorithm}
+          note={cullName(m.candidate)}
+        />
+        <Tile
+          i={1}
+          label="ROC-AUC на тесте"
+          value={num(t.model.roc_auc, 2)}
+          note={`без модели ${num(t.herd_rate.roc_auc, 2)}; срезы с ${date(m.test_period.snapshots[0])}`}
+        />
+        <Tile
+          i={2}
+          label="Точность группы риска"
+          value={pct((t.at_threshold.precision ?? 0) * 100)}
+          note={`выбывают из попавших в группу; по стаду ${pct(t.model.positive_rate * 100, 1)}`}
+        />
+        <Tile
+          i={3}
+          label="Находит заранее"
+          value={pct((t.at_threshold.recall ?? 0) * 100)}
+          note="выбывших за 90 дней были в группе риска"
+        />
+      </div>
+
+      <section className="card enter p-5" aria-label="Вывод по выбраковке">
+        <h2 className="text-lg">Что это значит</h2>
+        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-md">
+          <li>
+            Модель оценивает риск, что корову выбракуют или она падёт в ближайшие 90 дней. Продажи бычков и
+            племенного молодняка не считаются выбраковкой.
+          </li>
+          <li>
+            В группу риска попадают коровы выше порога {pct(m.threshold.value * 100)} — это 10% самых
+            рискованных на проверочном периоде. Из них выбывает каждая{' '}
+            {Math.round(1 / (t.at_threshold.precision || 1))}-я, в {num(t.at_threshold.lift, 1)} раза чаще,
+            чем в среднем по стаду.
+          </li>
+          <li>
+            Сильнее всего на риск влияют дни доения, лечения за год и дни без стельности. Высокое качество
+            может отражать регулярность учебных данных; на реальной ферме модель нужно перепроверить.
+          </li>
+          <li>Риск — подсказка для осмотра коровы, а не решение о выбраковке.</li>
+        </ul>
+      </section>
+
+      <Section
+        title="Проверка на периоде после 01.07.2025"
+        aside={<Tag tone="ok">тест не использовался при выборе</Tag>}
+      >
+        <Table aria-label="Метрики модели выбраковки на тесте">
+          <THead>
+            <tr>
+              <Th>Модель</Th>
+              <Th numeric className="phone:hidden">
+                Срезов
+              </Th>
+              <Th numeric>log-loss</Th>
+              <Th numeric>ROC-AUC</Th>
+              <Th numeric className="phone:hidden">
+                Brier
+              </Th>
+            </tr>
+          </THead>
+          <tbody>
+            {rows
+              .filter((r): r is [string, ModelMetrics] => !!r[1])
+              .map(([label, x]) => (
+                <Tr key={label}>
+                  <Td>{label}</Td>
+                  <Td numeric className="phone:hidden">
+                    {num(x.n)}
+                  </Td>
+                  <Td numeric>{metric(x.log_loss)}</Td>
+                  <Td numeric>{metric(x.roc_auc)}</Td>
+                  <Td numeric className="phone:hidden">
+                    {metric(x.brier)}
+                  </Td>
+                </Tr>
+              ))}
+          </tbody>
+        </Table>
+        <p className="border-t border-border px-5 py-3 text-sm text-muted">
+          Ежемесячные срезы каждой коровы. Обучение — срезы, у которых 90 дней наблюдения закончились до
+          30.06.2025 ({num(m.training.n)} срезов, {num(m.training.animals)} коров); тест — срезы с 01.07.2025
+          ({num(m.test_period.n)} срезов). Модель выбрана на внутреннем периоде внутри обучения, тест посчитан
+          один раз.
+        </p>
+      </Section>
+
+      <div className="grid grid-cols-2 items-start gap-6 tablet:grid-cols-1">
+        <Section
+          title="Калибровка на тесте"
+          aside={<span className="text-sm text-muted">пунктир — прогноз совпадает с фактом</span>}
+        >
+          <div className="px-3 pt-2">
+            <CalibrationChart bins={m.calibration} />
+          </div>
+          <CalibrationTable bins={m.calibration} />
+        </Section>
+        <Section
+          title="Что сильнее всего влияет на риск"
+          aside={<span className="text-sm text-muted">средний вклад, п.п.</span>}
+        >
+          <Importance
+            items={m.global_importance.map((x) => ({ ...x, label: CULL_FEATURE_TEXT[x.feature] ?? x.label }))}
+          />
+        </Section>
+      </div>
+
+      <p className="text-xs text-faint">
+        Версия <span className="font-mono">{m.model_version}</span> · обучена{' '}
+        {date(m.trained_at.slice(0, 10))} · объяснения:{' '}
+        {m.explanation_method === 'tree_shap' ? 'TreeSHAP' : 'точный SHAP линейной модели'}.
+      </p>
+    </div>
+  )
+}
+
 export default function ModelPage() {
   const q = useMlModels()
-  const m = q.data?.models.find((x) => x.model === 'conception')
+  const m = q.data?.models.find((x): x is ModelCard => x.model === 'conception')
+  const cull = q.data?.models.find((x): x is CullModelCard => x.model === 'cull_risk_90d')
   return (
     <>
       <PageHeader
@@ -505,19 +672,34 @@ export default function ModelPage() {
             ← Стадо
           </Link>
         }
-        title="Модель прогноза оплодотворения"
+        title="Модели прогноза"
         sub="Как обучена модель, с чем сравнивали и насколько ей можно доверять. Все цифры — по данным фермы из Excel."
       />
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.isPending && <Skeleton className="h-[520px] w-full" />}
-      {q.data && !m && (
+      {q.data && !m && !cull && (
         <div className="card">
           <Empty>
             Модель ещё не подключена: обучите её командой make train и перезапустите сервис прогнозов.
           </Empty>
         </div>
       )}
-      {m && <ModelView m={m} />}
+      {m && (
+        <>
+          <h2 id="conception" className="mb-4 font-display text-2xl">
+            Оплодотворение после осеменения
+          </h2>
+          <ModelView m={m} />
+        </>
+      )}
+      {cull && (
+        <>
+          <h2 id="cull" className="mb-4 mt-12 font-display text-2xl">
+            Выбраковка в ближайшие 90 дней
+          </h2>
+          <CullView m={cull} />
+        </>
+      )}
     </>
   )
 }

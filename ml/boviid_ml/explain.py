@@ -189,8 +189,9 @@ def factor_text(field, values, event_date, display=None):
     return field
 
 
-def factors(pp, values, event_date, display=None, unknown=(), limit=3):
-    items = [{"feature": g, "text": factor_text(g, values, event_date, display), "delta_pp": round(d, 2)}
+def factors(pp, values, event_date, display=None, unknown=(), limit=3, text=None):
+    text = text or factor_text
+    items = [{"feature": g, "text": text(g, values, event_date, display), "delta_pp": round(d, 2)}
              for g, d in pp.items() if g not in unknown and abs(d) >= 0.05]
     items.sort(key=lambda f: abs(f["delta_pp"]), reverse=True)
     return items[:limit]

@@ -45,6 +45,15 @@ export function ReproTab({ a }: { a: AnimalDetail }) {
           )}
         </section>
       )}
+      {pred.data?.cull_risk_90d && (
+        <section aria-label="Риск выбраковки" className="card">
+          <PredictionView
+            p={pred.data.cull_risk_90d}
+            title="Риск выбраковки за 90 дней"
+            higherIsGood={false}
+          />
+        </section>
+      )}
       {r && (
         <div className="grid grid-cols-4 divide-x divide-border border-y border-border tablet:grid-cols-2">
           <div className="py-3 pr-4">

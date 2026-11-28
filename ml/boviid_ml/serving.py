@@ -32,40 +32,57 @@ def artifacts_root():
     return Path(os.environ.get("ML_ARTIFACTS_DIR") or Path(__file__).resolve().parents[1] / "artifacts")
 
 
-def conception_dir():
-    explicit = os.environ.get("CONCEPTION_MODEL_DIR")
+def model_dir(name, env):
+    explicit = os.environ.get(env)
     if explicit:
         return Path(explicit)
-    pointer = artifacts_root() / "conception" / "CURRENT"
+    pointer = artifacts_root() / name / "CURRENT"
     if not pointer.is_file():
         return None
-    name = pointer.read_text(encoding="utf-8").strip()
-    if not name or "/" in name or "\\" in name or name.startswith("."):
+    version = pointer.read_text(encoding="utf-8").strip()
+    if not version or "/" in version or "\\" in version or version.startswith("."):
         raise ModelNotReady("Некорректный указатель CURRENT")
-    return pointer.parent / name
+    return pointer.parent / version
 
 
-def load_conception():
+def conception_dir():
+    return model_dir("conception", "CONCEPTION_MODEL_DIR")
+
+
+def cull_dir():
+    return model_dir("cull_risk_90d", "CULL_MODEL_DIR")
+
+
+def _load(directory, loader):
     """Load once; returns None when no trained artifact is configured."""
-    directory = conception_dir()
     if directory is None or not (directory / "model.joblib").is_file():
         return None
     key = str(directory.resolve())
     with _lock:
         if key not in _cache:
-            from .models.conception_v2 import load_candidate
             try:
-                _cache[key] = load_candidate(directory)
+                _cache[key] = loader(directory)
             except (ValueError, OSError, RuntimeError, KeyError, ImportError) as error:
                 raise ModelNotReady("Артефакт модели не загружен: " + type(error).__name__) from error
         return _cache[key]
 
 
+def load_conception():
+    from .models.conception_v2 import load_candidate
+    return _load(conception_dir(), load_candidate)
+
+
+def load_cull():
+    from .models.cull_risk import load
+    return _load(cull_dir(), load)
+
+
 def models():
-    directory = conception_dir()
-    if directory is None or not (directory / "metrics.json").is_file():
-        return {"models": []}
-    return {"models": [json.loads((directory / "metrics.json").read_text(encoding="utf-8"))]}
+    out = []
+    for directory in (conception_dir(), cull_dir()):
+        if directory is not None and (directory / "metrics.json").is_file():
+            out.append(json.loads((directory / "metrics.json").read_text(encoding="utf-8")))
+    return {"models": out}
 
 
 def _iso(value, field, required=True):
@@ -177,3 +194,63 @@ def predict_conception(request):
     result["target_date"] = plan["event_date"]
     result["evidence_ids"] = [row["id"] for row in evidence]
     return result
+
+
+MAX_BATCH_ANIMALS = 500
+
+
+def predict_batch(request):
+    """Herd recompute: conception (flagged animals, plan date = as_of) and cull_risk_90d.
+
+    request: {contract_version, as_of, animals: [{id, birth_date, arrival_date, breed,
+    conception: bool, cull_risk: bool}], events: [...]}. Missing models are reported, not invented.
+    """
+    if not isinstance(request, dict) or request.get("contract_version") != CONTRACT_VERSION:
+        raise ValueError("contract_version")
+    as_of = _iso(request.get("as_of"), "as_of")
+    animals = request.get("animals")
+    if not isinstance(animals, list) or len(animals) > MAX_BATCH_ANIMALS:
+        raise ValueError("animals")
+    events = request.get("events")
+    if not isinstance(events, list) or len(events) > MAX_EVENTS * 10:
+        raise ValueError("events")
+    by_animal = {}
+    for e in events:
+        if not isinstance(e, dict) or not isinstance(e.get("animal_id"), str):
+            raise ValueError("event")
+        by_animal.setdefault(e["animal_id"], []).append(e)
+    conception, cull = None, None
+    try:
+        conception = load_conception()
+    except ModelNotReady:
+        pass
+    try:
+        cull = load_cull()
+    except ModelNotReady:
+        pass
+    conception = conception if conception and conception["metadata"].get("ready_for_live_predictions") else None
+    cull = cull if cull and cull["metadata"].get("ready_for_live_predictions") else None
+    results, cull_items = {}, []
+    for a in animals:
+        if not isinstance(a, dict) or not isinstance(a.get("id"), str):
+            raise ValueError("animal")
+        evs = by_animal.get(a["id"], [])
+        results[a["id"]] = {"conception": None, "cull_risk_90d": None}
+        if conception and a.get("conception"):
+            try:
+                results[a["id"]]["conception"] = predict_conception({
+                    "contract_version": CONTRACT_VERSION, "as_of": as_of, "animal": a, "plan": {"date": as_of}, "events": evs})
+            except ValueError:
+                pass  # e.g. born after the plan date: no prediction, not an error for the herd
+        if cull and a.get("cull_risk") and a.get("birth_date"):
+            clean = [{"id": e["id"], "type": e.get("type"), "event_date": _iso(e.get("event_date"), "event_date"),
+                      "payload": e.get("payload") or {}} for e in evs if e.get("review_required") is not True]
+            cull_items.append((a["id"], {"birth_date": _iso(a["birth_date"], "birth_date")}, clean))
+    if cull_items:
+        from .models.cull_risk import predict_many
+        for animal_id, prediction in predict_many(cull, cull_items, date.fromisoformat(as_of)).items():
+            results[animal_id]["cull_risk_90d"] = prediction
+    return {"contract_version": CONTRACT_VERSION, "as_of": as_of, "results": results,
+            "models": {"conception": conception["metadata"]["model_version"] if conception else None,
+                       "cull_risk_90d": cull["metadata"]["model_version"] if cull else None},
+            "cull_threshold": cull["metadata"]["threshold"]["value"] if cull else None}

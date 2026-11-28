@@ -119,7 +119,7 @@ func (c *Client) PredictConception(ctx context.Context, request ConceptionReques
 		return nil, errors.New("invalid ML response JSON")
 	}
 	result.Prediction.TargetDate = result.TargetDate
-	if err := validatePrediction(request.Plan.Date, &result.Prediction); err != nil {
+	if err := validatePrediction("conception", request.Plan.Date, &result.Prediction); err != nil {
 		return nil, err
 	}
 	if result.Prediction.Factors == nil {
@@ -130,8 +130,8 @@ func (c *Client) PredictConception(ctx context.Context, request ConceptionReques
 
 func probability(x float64) bool { return !math.IsNaN(x) && !math.IsInf(x, 0) && x >= 0 && x <= 1 }
 
-func validatePrediction(date string, p *Prediction) error {
-	if !probability(p.Score) || !probability(p.HerdAvg) || p.Model != "conception" || strings.TrimSpace(p.ModelVersion) == "" || p.TargetDate != date || len(p.Factors) > 10 {
+func validatePrediction(model, date string, p *Prediction) error {
+	if !probability(p.Score) || !probability(p.HerdAvg) || p.Model != model || strings.TrimSpace(p.ModelVersion) == "" || (model == "conception" && p.TargetDate != date) || len(p.Factors) > 10 {
 		return errors.New("invalid prediction")
 	}
 	if _, err := time.Parse(time.RFC3339, p.ComputedAt); err != nil {
@@ -161,4 +161,101 @@ func (c *Client) Models(ctx context.Context) (json.RawMessage, error) {
 		return nil, errors.New("invalid ML models response")
 	}
 	return raw, nil
+}
+
+type BatchAnimal struct {
+	ID          string  `json:"id"`
+	BirthDate   *string `json:"birth_date"`
+	ArrivalDate *string `json:"arrival_date"`
+	Breed       *string `json:"breed"`
+	Conception  bool    `json:"conception"`
+	CullRisk    bool    `json:"cull_risk"`
+}
+
+type BatchRequest struct {
+	ContractVersion int           `json:"contract_version"`
+	AsOf            string        `json:"as_of"`
+	Animals         []BatchAnimal `json:"animals"`
+	Events          []Event       `json:"events"`
+}
+
+type batchPrediction struct {
+	Prediction
+	TargetDate string `json:"target_date"`
+}
+
+type BatchResult struct {
+	Results map[string]struct {
+		Conception *Prediction
+		CullRisk   *Prediction
+	}
+	ConceptionVersion *string
+	CullVersion       *string
+	CullThreshold     *float64
+}
+
+// PredictBatch scores a chunk of the herd: conception at the as-of date and cull_risk_90d.
+func (c *Client) PredictBatch(ctx context.Context, request BatchRequest) (*BatchResult, error) {
+	status, raw, err := c.call(ctx, http.MethodPost, "/v1/predict/batch", request)
+	if err != nil {
+		return nil, err
+	}
+	if status != http.StatusOK {
+		return nil, fmt.Errorf("ML service status %d", status)
+	}
+	var body struct {
+		AsOf    string `json:"as_of"`
+		Results map[string]struct {
+			Conception *batchPrediction `json:"conception"`
+			CullRisk   *batchPrediction `json:"cull_risk_90d"`
+		} `json:"results"`
+		Models struct {
+			Conception *string `json:"conception"`
+			CullRisk   *string `json:"cull_risk_90d"`
+		} `json:"models"`
+		CullThreshold *float64 `json:"cull_threshold"`
+	}
+	if err := json.Unmarshal(raw, &body); err != nil || body.AsOf != request.AsOf {
+		return nil, errors.New("invalid ML batch response")
+	}
+	known := map[string]bool{}
+	for _, a := range request.Animals {
+		known[a.ID] = true
+	}
+	out := &BatchResult{Results: map[string]struct {
+		Conception *Prediction
+		CullRisk   *Prediction
+	}{}, ConceptionVersion: body.Models.Conception, CullVersion: body.Models.CullRisk, CullThreshold: body.CullThreshold}
+	if out.CullThreshold != nil && !probability(*out.CullThreshold) {
+		return nil, errors.New("invalid cull threshold")
+	}
+	for id, r := range body.Results {
+		if !known[id] {
+			return nil, errors.New("unknown animal in ML batch response")
+		}
+		var entry struct {
+			Conception *Prediction
+			CullRisk   *Prediction
+		}
+		if r.Conception != nil {
+			r.Conception.Prediction.TargetDate = r.Conception.TargetDate
+			if err := validatePrediction("conception", request.AsOf, &r.Conception.Prediction); err != nil {
+				return nil, err
+			}
+			entry.Conception = &r.Conception.Prediction
+		}
+		if r.CullRisk != nil {
+			if err := validatePrediction("cull_risk_90d", request.AsOf, &r.CullRisk.Prediction); err != nil {
+				return nil, err
+			}
+			entry.CullRisk = &r.CullRisk.Prediction
+		}
+		for _, p := range []*Prediction{entry.Conception, entry.CullRisk} {
+			if p != nil && p.Factors == nil {
+				p.Factors = []Factor{}
+			}
+		}
+		out.Results[id] = entry
+	}
+	return out, nil
 }

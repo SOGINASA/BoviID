@@ -683,5 +683,32 @@ export interface ModelCard {
 }
 
 export interface ModelRegistry {
-  models: ModelCard[]
+  models: (ModelCard | CullModelCard)[]
+}
+
+/** metrics.json of cull_risk_90d (ml/boviid_ml/models/cull_risk.py: summary). */
+export interface CullModelCard {
+  model: 'cull_risk_90d'
+  model_version: string
+  trained_at: string
+  algorithm: string
+  candidate: string
+  target: string
+  training: { n: number; animals: number; positives: number; snapshots: [string, string] }
+  test_period: { n: number; animals: number; positives: number; snapshots: [string, string] }
+  candidates: { id: string; algorithm: string; log_loss: number; roc_auc: number | null; brier: number; average_precision: number | null }[]
+  validation_herd_rate: ModelMetrics
+  test: {
+    model: ModelMetrics
+    logistic: ModelMetrics
+    herd_rate: ModelMetrics
+    unseen_animals: ModelMetrics | null
+    at_threshold: { flagged_share: number; precision: number | null; recall: number | null; lift: number | null }
+  }
+  calibration: CalibrationBin[]
+  threshold: { value: number; rule: string }
+  herd_rate: { value: number }
+  global_importance: { feature: string; label: string; mean_abs_pp: number }[]
+  explanation_method: string
+  ready_for_live_predictions: boolean
 }

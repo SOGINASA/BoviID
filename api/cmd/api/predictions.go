@@ -15,7 +15,6 @@ import (
 
 // Conception predictions come from the trained model in the ML service (docs/ML.md).
 // The history is read from PostgreSQL here; the browser never sends animal records.
-// cull_risk_90d is not trained (P2), so the herd risk group stays "model not ready".
 
 const maxPredictionEvents = 20000
 
@@ -74,6 +73,15 @@ func animalPredictions(c *gin.Context) {
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
 	defer cancel()
+	var cull any
+	stored, err := storedPrediction(ctx, a.ID, "cull_risk_90d")
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "Не удалось загрузить прогнозы")
+		return
+	}
+	if stored != nil {
+		cull = stored.dto()
+	}
 	// Chance of the next service: only for a cow or heifer in the herd that is not pregnant.
 	if a.Sex != "female" || a.Status != "in_herd" || stateFor(a.ID).Phys == "pregnant" {
 		ready, err := conceptionModelReady(ctx)
@@ -81,7 +89,16 @@ func animalPredictions(c *gin.Context) {
 			fail(c, http.StatusBadGateway, "prediction_unavailable", "Сервис прогнозов недоступен. Повторите позже")
 			return
 		}
-		c.JSON(http.StatusOK, gin.H{"models_ready": ready, "conception": nil, "cull_risk_90d": nil})
+		c.JSON(http.StatusOK, gin.H{"models_ready": ready || cull != nil, "conception": nil, "cull_risk_90d": cull})
+		return
+	}
+	row, err := storedPrediction(ctx, a.ID, "conception")
+	if err != nil {
+		fail(c, http.StatusInternalServerError, "internal", "Не удалось загрузить прогнозы")
+		return
+	}
+	if row != nil {
+		c.JSON(http.StatusOK, gin.H{"models_ready": true, "conception": row.dto(), "cull_risk_90d": cull})
 		return
 	}
 	req, err := conceptionRequest(ctx, a, mlclient.ConceptionPlan{Date: asOfDate})
@@ -92,14 +109,14 @@ func animalPredictions(c *gin.Context) {
 	prediction, err := rulesClient.PredictConception(ctx, req)
 	switch {
 	case errors.Is(err, mlclient.ErrModelNotReady):
-		notReadyPredictions(c)
+		c.JSON(http.StatusOK, gin.H{"models_ready": cull != nil, "conception": nil, "cull_risk_90d": cull})
 	case errors.Is(err, mlclient.ErrInvalidInput):
-		c.JSON(http.StatusOK, gin.H{"models_ready": true, "conception": nil, "cull_risk_90d": nil})
+		c.JSON(http.StatusOK, gin.H{"models_ready": true, "conception": nil, "cull_risk_90d": cull})
 	case err != nil:
 		logger.Warn("conception prediction failed", "request_id", c.GetString("request_id"), "error", err)
 		fail(c, http.StatusBadGateway, "prediction_unavailable", "Сервис прогнозов недоступен. Повторите позже")
 	default:
-		c.JSON(http.StatusOK, gin.H{"models_ready": true, "conception": prediction, "cull_risk_90d": nil})
+		c.JSON(http.StatusOK, gin.H{"models_ready": true, "conception": prediction, "cull_risk_90d": cull})
 	}
 }
 
@@ -123,13 +140,6 @@ func conceptionModelReady(ctx context.Context) (bool, error) {
 		}
 	}
 	return false, nil
-}
-
-func herdPredictions(c *gin.Context) {
-	limit, offset := parsePage(c)
-	c.Header("Cache-Control", "no-store")
-	c.JSON(http.StatusOK, gin.H{"models_ready": false, "as_of": asOfDate,
-		"threshold": nil, "total": 0, "limit": limit, "offset": offset, "items": []any{}})
 }
 
 // GET /ml/models — versions, training dates and metrics of the served models.
