@@ -41,6 +41,7 @@ var disposalStatus = map[string]string{
 	"cull_sale":     "culled",
 	"forced_cull":   "culled",
 	"death":         "died",
+	"other":         "disposed",
 }
 
 var errCalfHasHistory = errors.New("calf created at calving already has history")
@@ -368,10 +369,21 @@ func createCalf(tx *gorm.DB, ev *manualEvent) (map[string]any, error) {
 		BirthDate:   &date,
 		Origin:      "own",
 		DamID:       &ev.animal.ID,
+		Name:        nonEmpty(stringValue(p["calf_name"])),
 		Status:      "in_herd",
 		CreatedFrom: "manual",
 	}
 	if err := tx.Create(&calf).Error; err != nil {
+		return nil, err
+	}
+	// the calf's own passport starts with its birth, linked to the mother's calving
+	sexWord := map[string]string{"female": "тёлочка", "male": "бычок"}[sex]
+	birth, _ := json.Marshal(map[string]any{"title": "Рождение", "summary": sexWord, "dam_id": ev.animal.ID})
+	if err := tx.Create(&model.Event{
+		ID: uuid.NewString(), AnimalID: ev.calfID, Type: "birth", EventDate: date, CreatedAt: time.Now(),
+		CreatedBy: ev.user.ID, Source: "manual", Raw: datatypes.JSON(birth), Payload: datatypes.JSON(birth),
+		MatchConfidence: "manual",
+	}).Error; err != nil {
 		return nil, err
 	}
 
@@ -411,6 +423,7 @@ func createCalf(tx *gorm.DB, ev *manualEvent) (map[string]any, error) {
 		"animal_id": ev.calfID,
 		"inv":       inv,
 		"sex":       sex,
+		"name":      nonEmpty(stringValue(p["calf_name"])),
 		"weight_kg": p["calf_weight"],
 		"alive":     true,
 	}, nil

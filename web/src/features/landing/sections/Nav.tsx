@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Menu, X } from 'lucide-react'
 import { ButtonLink } from '@/ui/Button'
 import { Logo } from '@/ui/brand'
+import { LangSwitch } from '@/ui/LangSwitch'
 import { cn } from '@/lib/cn'
 import { Container } from '../shared'
 
@@ -19,7 +20,7 @@ export function Nav({ authed }: { authed: boolean }) {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
-  const cta = authed ? '/today' : '/login'
+  const cta = authed ? '/home' : '/login'
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8)
@@ -65,6 +66,7 @@ export function Nav({ authed }: { authed: boolean }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <LangSwitch className="phone:hidden" />
           <ButtonLink to={cta} variant="primary" size="md" className="phone:h-10 phone:px-3.5">
             {authed ? 'Рабочий экран' : 'Открыть демо'} <ArrowRight size={16} aria-hidden />
           </ButtonLink>
@@ -88,6 +90,9 @@ export function Nav({ authed }: { authed: boolean }) {
           className="hidden border-t border-[rgba(51,51,51,0.1)] tablet:block animate-[search-in_260ms_var(--ease-out)]"
         >
           <Container className="py-2">
+            <div className="hidden py-2 phone:block">
+              <LangSwitch />
+            </div>
             {ANCHORS.map(([href, label], i) => (
               <a
                 key={href}

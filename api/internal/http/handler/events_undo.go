@@ -111,12 +111,16 @@ func deleteNewCalves(tx *gorm.DB, p map[string]any) error {
 		if id == "" {
 			continue
 		}
+		// its own birth record was written together with the calving and goes with it
 		var count int64
-		if err := tx.Model(&model.Event{}).Where("animal_id = ?", id).Count(&count).Error; err != nil {
+		if err := tx.Model(&model.Event{}).Where("animal_id = ? AND type <> 'birth'", id).Count(&count).Error; err != nil {
 			return err
 		}
 		if count > 0 {
 			return errCalfHasHistory
+		}
+		if err := tx.Unscoped().Where("animal_id = ? AND type = 'birth'", id).Delete(&model.Event{}).Error; err != nil {
+			return err
 		}
 		if err := tx.Delete(&model.Animal{}, "id = ?", id).Error; err != nil {
 			return err

@@ -11,7 +11,7 @@ function parentOf(path: string): { to: string; label: string } | null {
   if (path.startsWith('/herd/')) return { to: '/herd', label: 'Стадо' }
   if (path === '/imports/review' || /^\/imports\/[^/]+$/.test(path))
     return { to: '/imports', label: 'Импорт' }
-  if (path.startsWith('/events/new')) return { to: '/today', label: 'Назад' }
+  if (path.startsWith('/events/new')) return { to: '/home', label: 'Назад' }
   if (path.startsWith('/admin/')) return { to: '/today', label: 'Сегодня' }
   return null
 }

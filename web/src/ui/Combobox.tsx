@@ -21,6 +21,10 @@ interface AnimalComboboxProps {
   describedBy?: string
   onlyInHerd?: boolean
   size?: 'md' | 'lg'
+  /** multi-select: empty the field after a pick, so the next animal can be typed */
+  clearOnPick?: boolean
+  /** ids already chosen — hidden from suggestions */
+  exclude?: string[]
 }
 
 /** ARIA 1.2 combobox: type inv. № / ИНЖ (any spelling) / name, arrows + Enter. */
@@ -35,6 +39,8 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
     describedBy,
     onlyInHerd = true,
     size = 'md',
+    clearOnPick,
+    exclude,
   },
   ref,
 ) {
@@ -43,7 +49,7 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
   const [active, setActive] = useState(0)
   const q = useDebounced(text, 150)
   const { data, isFetching } = useSearch(value ? '' : q)
-  const hits = (data ?? []).filter((h) => !onlyInHerd || h.status === 'in_herd')
+  const hits = (data ?? []).filter((h) => (!onlyInHerd || h.status === 'in_herd') && !exclude?.includes(h.id))
   const listId = useId()
 
   useEffect(() => setText(value ? hitLabel(value) : ''), [value])
@@ -51,7 +57,10 @@ export const AnimalCombobox = forwardRef<HTMLInputElement, AnimalComboboxProps>(
 
   const pick = (h: SearchHit) => {
     onChange(h)
-    setOpen(false)
+    if (clearOnPick) {
+      setText('')
+      setActive(0)
+    } else setOpen(false)
   }
 
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {

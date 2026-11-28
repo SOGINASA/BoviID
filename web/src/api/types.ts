@@ -23,6 +23,7 @@ export type Permission =
   | 'imports:write'
   | 'users:write'
   | 'audit:read'
+  | 'groups:write'
 
 export interface User {
   id: string
@@ -188,7 +189,7 @@ export interface AnimalState {
 
 export interface Disposal {
   date: string
-  kind: 'sale' | 'breeding_sale' | 'cull_sale' | 'forced_cull' | 'death'
+  kind: 'sale' | 'breeding_sale' | 'cull_sale' | 'forced_cull' | 'death' | 'other'
   reason: string | null
   live_weight_kg: number | null
   act_no: string | null
@@ -509,8 +510,9 @@ export interface AuditEntry {
 }
 
 export interface Dictionaries {
-  groups: { name: string; kind: string }[]
+  groups: { id?: string; name: string; kind: string }[]
   bulls: Bull[]
+  breeds?: string[]
   diagnoses: { name: string; category: string }[]
   drugs: {
     name: string
@@ -713,4 +715,31 @@ export interface CullModelCard {
   global_importance: { feature: string; label: string; mean_abs_pp: number }[]
   explanation_method: string
   ready_for_live_predictions: boolean
+}
+
+/** GET /groups — herd group with the number of animals currently in it. */
+export interface HerdGroup {
+  id: string
+  name: string
+  kind: GroupKind
+  sort: number
+  animals: number
+}
+
+export type GroupKind = 'calves' | 'heifers' | 'maternity' | 'lactating' | 'dry' | 'hospital' | 'quarantine'
+
+/** POST /animals */
+export interface NewAnimalBody {
+  sex: Sex
+  birth_date?: string
+  inv: string
+  inzh?: string
+  name?: string
+  breed?: string
+  group: string
+  origin: 'own' | 'purchase' | 'import'
+  origin_country?: string
+  arrival_date?: string
+  dam_inv?: string
+  sire_bull_id?: string
 }

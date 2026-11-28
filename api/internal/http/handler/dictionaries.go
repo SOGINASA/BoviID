@@ -8,7 +8,7 @@ import (
 )
 
 var disposalReasons = []string{
-	"продажа", "продажа на племя", "выбраковка", "вынужденная выбраковка", "гибель",
+	"продажа", "продажа на племя", "выбраковка", "вынужденная выбраковка", "гибель", "другое",
 }
 
 // dictionaries returns every catalogue the entry forms need in one response.
@@ -22,6 +22,7 @@ func (h *Handler) dictionaries(c *gin.Context) {
 		"technicians":      h.staffNames("technician"),
 		"vets":             h.staffNames("vet"),
 		"disposal_reasons": disposalReasons,
+		"breeds":           h.breedNames(),
 	})
 }
 
@@ -30,7 +31,7 @@ func (h *Handler) groupsDict() []gin.H {
 	h.db.Order("sort, name").Find(&groups)
 	out := []gin.H{}
 	for _, g := range groups {
-		out = append(out, gin.H{"name": g.Name, "kind": g.Kind})
+		out = append(out, gin.H{"id": g.ID, "name": g.Name, "kind": g.Kind})
 	}
 	return out
 }
@@ -120,5 +121,11 @@ func (h *Handler) proceduresDict() []gin.H {
 func (h *Handler) staffNames(role string) []string {
 	var names []string
 	h.db.Table("staff").Where("role = ?", role).Order("name").Pluck("name", &names)
+	return names
+}
+
+func (h *Handler) breedNames() []string {
+	names := []string{}
+	h.db.Table("breeds").Order("name").Pluck("name", &names)
 	return names
 }

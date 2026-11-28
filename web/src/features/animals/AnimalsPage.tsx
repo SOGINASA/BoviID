@@ -7,6 +7,8 @@ import { Button } from '@/ui/Button'
 import { Checkbox, Select } from '@/ui/Field'
 import { Pagination } from '@/ui/Pagination'
 import { Empty, ErrorState, PageHeader } from '@/ui/States'
+import { SearchSelect } from '@/ui/SearchSelect'
+import { t } from '@/i18n'
 import { SkeletonRows, Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { age, inv, kg, num, PHYS_TITLE, STATUS_TITLE } from '@/lib/format'
 import type { PhysState } from '@/api/types'
@@ -59,7 +61,7 @@ function AnimalsDesktop() {
   }
   const q = useAnimals(query)
   const items = q.data?.items ?? []
-  const showDisposed = query.status === 'all'
+  const showDisposed = query.status === 'disposed'
 
   const sortBy = (k: string) => set({ sort: k, dir: sort === k && dir === 'asc' ? 'desc' : 'asc' })
   const sortOf = (k: string) => (sort === k ? dir : null)
@@ -81,7 +83,7 @@ function AnimalsDesktop() {
         mark="Животные"
         sub={
           q.data
-            ? `${num(q.data.total)} ${showDisposed ? 'в реестре, включая выбывших' : 'в стаде'}${active.length ? ' по фильтру' : ''}`
+            ? `${num(q.data.total)} ${showDisposed ? 'в архиве' : 'в стаде'}${active.length ? ' по фильтру' : ''}`
             : 'Реестр стада'
         }
       />
@@ -91,14 +93,16 @@ function AnimalsDesktop() {
           <label className="sr-only" htmlFor="f-group">
             Группа
           </label>
-          <Select id="f-group" value={query.group} onChange={(e) => set({ group: e.target.value })}>
-            <option value="">Все группы</option>
-            {dict.data?.groups.map((g) => (
-              <option key={g.name} value={g.name}>
-                {g.name}
-              </option>
-            ))}
-          </Select>
+          <SearchSelect
+            id="f-group"
+            value={query.group}
+            onChange={(v) => set({ group: v || null })}
+            placeholder={t('Все группы')}
+            options={[
+              { value: '', label: t('Все группы') },
+              ...(dict.data?.groups ?? []).map((g) => ({ value: g.name, label: g.name })),
+            ]}
+          />
         </div>
         <div className="w-[200px] tablet:w-[calc(50%-6px)]">
           <label className="sr-only" htmlFor="f-phys">
@@ -133,9 +137,9 @@ function AnimalsDesktop() {
             />
           ))}
           <Checkbox
-            label="Показать выбывших"
+            label="Архив (выбывшие)"
             checked={showDisposed}
-            onChange={(v) => set({ status: v ? 'all' : null })}
+            onChange={(v) => set({ status: v ? 'disposed' : null })}
           />
         </div>
       </div>

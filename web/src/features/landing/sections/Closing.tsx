@@ -73,7 +73,7 @@ export function Closing({ authed, data }: { authed: boolean; data?: Overview }) 
               </h2>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <ButtonLink
-                  to={authed ? '/today' : '/login'}
+                  to={authed ? '/home' : '/login'}
                   variant="primary"
                   size="xl"
                   className="phone:w-full"

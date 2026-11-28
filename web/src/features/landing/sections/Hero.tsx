@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ButtonLink } from '@/ui/Button'
@@ -11,7 +12,7 @@ function Metrics({ data, loading }: { data?: Overview; loading: boolean }) {
   if (!data && !loading) return null
   const items: [number | undefined, string][] = [
     [data?.animals, 'паспортов животных'],
-    [data?.rows, `строк в ${data?.sheets ?? 9} журналах служб`],
+    [data?.rows, t('строк в {n} журналах служб').replace('{n}', String(data?.sheets ?? 9))],
     [data?.in_herd, 'животных в стаде'],
   ]
   return (
@@ -72,12 +73,7 @@ export function Hero({ authed, data, loading }: { authed: boolean; data?: Overvi
             остаётся ссылка на исходный журнал.
           </p>
           <div className="enter mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 phone:mt-7" style={i(3)}>
-            <ButtonLink
-              to={authed ? '/today' : '/login'}
-              variant="primary"
-              size="xl"
-              className="phone:w-full"
-            >
+            <ButtonLink to={authed ? '/home' : '/login'} variant="primary" size="xl" className="phone:w-full">
               {authed ? 'Открыть рабочий экран' : 'Открыть демо'} <ArrowRight size={18} aria-hidden />
             </ButtonLink>
             <a

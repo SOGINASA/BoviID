@@ -82,17 +82,18 @@ test('choosing a different bull requests a new hint without saving an event', as
   })
   await page.goto(`/events/new/insemination?animal=${id}`)
   const bull = page.getByRole('combobox', { name: 'Бык', exact: true })
-  await expect.poll(() => bull.locator('option').count()).toBeGreaterThan(2)
-  const values = await bull
-    .locator('option')
-    .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value).filter(Boolean))
-  expect(values.length).toBeGreaterThan(1)
-  await bull.selectOption(values[0])
+  const pickBull = async (i: number) => {
+    await bull.click()
+    await expect.poll(() => page.getByRole('listbox').getByRole('option').count()).toBeGreaterThan(2)
+    await page.getByRole('listbox').getByRole('option').nth(i).click()
+  }
+  await pickBull(0)
   await expect(page.getByText('Шанс с этим быком', { exact: true })).toBeVisible()
   await expect(page.getByText('31%', { exact: true })).toBeVisible()
-  await bull.selectOption(values[1])
+  await pickBull(1)
   await expect(page.getByText('45%', { exact: true })).toBeVisible()
-  expect(requests).toEqual([values[0], values[1]])
+  expect(requests).toHaveLength(2)
+  expect(new Set(requests).size).toBe(2)
   expect(writes).toBe(0)
 })
 

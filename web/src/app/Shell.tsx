@@ -4,6 +4,7 @@ import {
   Sigma,
   CalendarCheck,
   HeartPulse,
+  Layers,
   ChevronDown,
   ClipboardList,
   FileUp,
@@ -18,6 +19,7 @@ import { useIssueCounts, useToday } from '@/api/queries'
 import { cn } from '@/lib/cn'
 import { date, ROLE_TITLE } from '@/lib/format'
 import { Logo, OrnamentBand } from '@/ui/brand'
+import { LangSwitch } from '@/ui/LangSwitch'
 import { useAuth } from './auth'
 import { GlobalSearch } from './GlobalSearch'
 import { BottomNav } from './BottomNav'
@@ -49,6 +51,7 @@ function useNav(): { main: NavItem[]; admin: NavItem[] } {
   if (can('repro:read')) main.push({ to: '/herd/reproduction', label: 'Быки и техники', icon: HeartPulse })
   if (can('repro:read')) main.push({ to: '/herd/model', label: 'Модель прогноза', icon: Sigma })
   const admin: NavItem[] = []
+  if (can('groups:write')) admin.push({ to: '/herd/groups', label: 'Группы', icon: Layers })
   if (can('users:write')) admin.push({ to: '/admin/users', label: 'Пользователи', icon: Users })
   if (can('audit:read')) admin.push({ to: '/admin/audit', label: 'Журнал изменений', icon: ScrollText })
   return { main, admin }
@@ -58,7 +61,8 @@ function SideLink({ item }: { item: NavItem }) {
   const Icon = item.icon
   const { pathname } = useLocation()
   // «Стадо» owns /herd/*, except the analytics page that has its own item
-  const own = item.to === '/herd' && pathname.startsWith('/herd/reproduction') ? false : undefined
+  const own =
+    item.to === '/herd' && /^\/herd\/(reproduction|groups)/.test(pathname) ? false : undefined
   return (
     <NavLink
       to={item.to}
@@ -264,6 +268,9 @@ export function Shell() {
             </nav>
           )}
           <div className="mt-auto">
+            <div className="mb-3 flex justify-center">
+              <LangSwitch />
+            </div>
             <OrnamentBand className="mb-3 text-gold" opacity={0.55} height={14} />
             <div className="flex items-center gap-1 rounded-[18px] border border-[rgba(51,51,51,0.12)] bg-surface p-1.5">
               <div className="min-w-0 flex-1">

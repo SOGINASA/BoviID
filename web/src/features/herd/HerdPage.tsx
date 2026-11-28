@@ -108,11 +108,16 @@ export default function HerdPage() {
             : 'Состояние стада на дату данных'
         }
         actions={
-          can('repro:read') ? (
-            <ButtonLink to="/herd/reproduction" variant="soft">
-              Быки и техники <ArrowRight size={16} aria-hidden />
+          <>
+            <ButtonLink to="/herd/groups" variant="secondary">
+              Группы
             </ButtonLink>
-          ) : null
+            {can('repro:read') && (
+              <ButtonLink to="/herd/reproduction" variant="soft">
+                Быки и техники <ArrowRight size={16} aria-hidden />
+              </ButtonLink>
+            )}
+          </>
         }
       />
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}

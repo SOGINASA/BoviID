@@ -8,6 +8,7 @@ import { useLogin } from '@/app/auth'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
 import { Logo } from '@/ui/brand'
+import { LangSwitch } from '@/ui/LangSwitch'
 import { EdIcon, Eyebrow, Mark } from '@/ui/editorial'
 import { ROLE_TITLE } from '@/lib/format'
 
@@ -29,7 +30,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ login: '', password: '' })
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
-  const from = (loc.state as { from?: string } | null)?.from ?? '/today'
+  const from = (loc.state as { from?: string } | null)?.from ?? '/home'
 
   if (me.data && !pending) return <Navigate to={from} replace />
 
@@ -56,12 +57,15 @@ export default function LoginPage() {
       <div aria-hidden className="ed-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
       <div className="relative mx-auto grid min-h-screen max-w-[1120px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-14 px-6 py-10 tablet:grid-cols-1 tablet:gap-8 phone:px-4">
         <section aria-labelledby="login-title" className="enter max-w-[380px] tablet:max-w-none">
-          <Link
-            to="/"
-            className="mb-10 inline-flex items-center gap-2 text-sm text-[#4d4d4d] transition-colors hover:text-ed-graphite"
-          >
-            <ArrowLeft size={16} aria-hidden /> О сервисе
-          </Link>
+          <div className="mb-10 flex items-center justify-between gap-4">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-sm text-[#4d4d4d] transition-colors hover:text-ed-graphite"
+            >
+              <ArrowLeft size={16} aria-hidden /> О сервисе
+            </Link>
+            <LangSwitch />
+          </div>
           <Logo className="mb-8 flex" />
           <Eyebrow className="mb-4">Рабочая область</Eyebrow>
           <h1

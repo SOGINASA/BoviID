@@ -18,6 +18,9 @@ export function useAuth(): Auth {
   return a
 }
 
+/** Start screen of a role: the manager looks at the herd, everyone else at today's work. */
+export const homeOf = (role: string) => (role === 'manager' ? '/herd' : '/today')
+
 export function useLogin() {
   const qc = useQueryClient()
   return async (login: string, password: string) => {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Info, LogOut } from 'lucide-react'
+import { Info, Languages, LogOut } from 'lucide-react'
+import { t, useLang } from '@/i18n'
 import { useAuth } from '@/app/auth'
 import { date, ROLE_TITLE } from '@/lib/format'
 import { ActionSheet } from './ActionSheet'
@@ -22,6 +23,7 @@ const initials = (name: string) =>
 export function MobileChrome() {
   const { me, logout } = useAuth()
   const nav = useNavigate()
+  const [lang, setLang] = useLang()
   const [search, setSearch] = useState(false)
   const [scan, setScan] = useState(false)
   const [account, setAccount] = useState(false)
@@ -51,8 +53,13 @@ export function MobileChrome() {
         open={account}
         onOpenChange={setAccount}
         title={me.user.full_name}
-        message={`${ROLE_TITLE[me.user.role]} · ${me.user.login} · данные на ${date(me.as_of_date)}`}
+        message={`${t(ROLE_TITLE[me.user.role])} · ${me.user.login} · ${t('данные на')} ${date(me.as_of_date)}`}
         actions={[
+          {
+            label: lang === 'kk' ? 'Русский язык' : 'Қазақ тілі',
+            icon: Languages,
+            onSelect: () => setLang(lang === 'kk' ? 'ru' : 'kk'),
+          },
           { label: 'О сервисе', icon: Info, onSelect: () => nav('/') },
           {
             label: 'Выйти',

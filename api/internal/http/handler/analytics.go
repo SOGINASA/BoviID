@@ -57,6 +57,7 @@ const reproRowsQuery = `
 				WHERE c.animal_id = e.animal_id AND c.type = 'calving' AND c.deleted_at IS NULL
 					AND c.event_date <= e.event_date) AS calved
 		FROM animal_events e
+		JOIN animals an ON an.id = e.animal_id AND an.status = 'in_herd' -- archived animals stay out of analytics
 		WHERE e.type = 'insemination' AND e.deleted_at IS NULL AND e.event_date <= ?
 	), numbered AS (
 		SELECT ins.*, row_number() OVER (

@@ -18,7 +18,7 @@ var Permissions = map[string][]string{
 	RoleZootech: {
 		"registry:write", "repro:read", "repro:write", "calvings:write", "milk:write",
 		"vet:read", "vet:withhold", "movements:write", "disposal:read",
-		"imports:read", "imports:write",
+		"imports:read", "imports:write", "groups:write",
 	},
 	RoleVet: {
 		"repro:read", "vet:read", "vet:write", "vet:withhold", "disposal:read",
@@ -29,13 +29,13 @@ var Permissions = map[string][]string{
 	},
 	RoleManager: {
 		"repro:read", "vet:read", "vet:withhold", "disposal:read", "disposal:write",
-		"imports:read", "users:write", "audit:read",
+		"imports:read", "users:write", "audit:read", "registry:write", "groups:write",
 	},
 	RoleAdmin: {
 		"registry:write", "repro:read", "repro:write", "calvings:write", "milk:write",
 		"vet:read", "vet:write", "vet:withhold", "movements:write",
 		"disposal:read", "disposal:write", "imports:read", "imports:write",
-		"users:write", "audit:read",
+		"users:write", "audit:read", "groups:write",
 	},
 }
 

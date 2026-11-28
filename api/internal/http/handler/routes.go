@@ -74,6 +74,14 @@ func (h *Handler) Register(r *gin.Engine) {
 	secured.GET("/animals/:id/certificate", h.certificate)
 	secured.POST("/animals/:id/public-link", h.createPublicLink)
 	secured.DELETE("/animals/:id/public-link", h.revokePublicLink)
+	secured.POST("/animals", require("registry:write"), h.createAnimal)
+	secured.PATCH("/animals/:id", require("registry:write"), h.updateAnimal)
+
+	// Herd groups.
+	secured.GET("/groups", h.groupsList)
+	secured.POST("/groups", require("groups:write"), h.createGroup)
+	secured.PATCH("/groups/:id", require("groups:write"), h.updateGroup)
+	secured.DELETE("/groups/:id", require("groups:write"), h.deleteGroup)
 
 	// Model predictions (ML service, see docs/ML.md).
 	secured.POST("/predict/insemination", require("repro:read"), h.predictInsemination)

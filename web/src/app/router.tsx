@@ -1,3 +1,4 @@
+import { homeOf, useAuth } from './auth'
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useMe } from '@/api/queries'
@@ -12,6 +13,7 @@ const LoginPage = lazy(() => import('@/features/auth/LoginPage'))
 const TodayPage = lazy(() => import('@/features/today/TodayPage'))
 const HerdPage = lazy(() => import('@/features/herd/HerdPage'))
 const GapsPage = lazy(() => import('@/features/herd/GapsPage'))
+const GroupsPage = lazy(() => import('@/features/groups/GroupsPage'))
 const ReproAnalyticsPage = lazy(() => import('@/features/herd/ReproAnalyticsPage'))
 const ModelPage = lazy(() => import('@/features/herd/ModelPage'))
 const AnimalsPage = lazy(() => import('@/features/animals/AnimalsPage'))
@@ -115,6 +117,7 @@ export const router = createBrowserRouter([
   {
     element: <Authed />,
     children: [
+      { path: '/home', element: <HomeRedirect /> },
       {
         path: '/today',
         element: (
@@ -136,6 +139,14 @@ export const router = createBrowserRouter([
         element: (
           <S>
             <GapsPage />
+          </S>
+        ),
+      },
+      {
+        path: '/herd/groups',
+        element: (
+          <S>
+            <GroupsPage />
           </S>
         ),
       },
@@ -243,4 +254,10 @@ function NotFound() {
       <p className="mt-2 text-muted">Проверьте адрес или воспользуйтесь поиском по номеру животного.</p>
     </div>
   )
+}
+
+/** /home → the start screen of the signed-in role. */
+function HomeRedirect() {
+  const { me } = useAuth()
+  return <Navigate to={homeOf(me.user.role)} replace />
 }

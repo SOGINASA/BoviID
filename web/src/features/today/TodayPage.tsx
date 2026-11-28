@@ -11,6 +11,7 @@ import { Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { Tag } from '@/ui/Tag'
 import { cn } from '@/lib/cn'
 import { count, date, inv, num, ROLE_TITLE } from '@/lib/format'
+import { getLang } from '@/i18n'
 
 const PREVIEW = 10
 
@@ -178,8 +179,9 @@ function TodayDesktop() {
         sub={
           q.data ? (
             <>
-              На {date(q.data.as_of)} — {count(total, 'задача', 'задачи', 'задач')} в{' '}
-              {count(q.data.lists.length, 'списке', 'списках', 'списках')}
+              {getLang() === 'kk'
+                ? `${date(q.data.as_of)} — ${q.data.lists.length} тізімде ${num(total)} тапсырма`
+                : `На ${date(q.data.as_of)} — ${count(total, 'задача', 'задачи', 'задач')} в ${count(q.data.lists.length, 'списке', 'списках', 'списках')}`}
             </>
           ) : (
             'Дела на дату данных'

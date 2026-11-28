@@ -1,7 +1,7 @@
 import type { NewEventType, Permission } from '@/api/types'
 
 export interface EventKind {
-  type: NewEventType | 'vet-bulk'
+  type: NewEventType | 'vet-bulk' | 'animal'
   title: string
   short: string
   permission: Permission
@@ -15,6 +15,7 @@ export const EVENT_KINDS: EventKind[] = [
   { type: 'calving', title: 'Отёл', short: 'Отёл', permission: 'calvings:write' },
   { type: 'movement', title: 'Перевод в группу', short: 'Перевод', permission: 'movements:write' },
   { type: 'vet-bulk', title: 'Ветмероприятие на группу', short: 'Ветмероприятие', permission: 'vet:write' },
+  { type: 'animal', title: 'Новое животное', short: 'Животное', permission: 'registry:write' },
   { type: 'disposal', title: 'Выбытие', short: 'Выбытие', permission: 'disposal:write' },
 ]
 

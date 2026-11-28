@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
+import { t } from '@/i18n'
 
 export type EdTone = 'mint' | 'peach' | 'milk' | 'sage' | 'white'
 
@@ -43,13 +44,16 @@ export function EdIcon({
 /** Wrap the first occurrence of `mark` inside a string title with a «плашка». */
 export function withMark(title: ReactNode, mark?: string, tone?: 'mint' | 'peach' | 'milk'): ReactNode {
   if (!mark || typeof title !== 'string') return title
-  const i = title.indexOf(mark)
-  if (i < 0) return title
+  // translate both before splitting, so the highlight lands on the same word in Kazakh
+  const full = t(title)
+  const word = t(mark)
+  const i = full.toLowerCase().indexOf(word.toLowerCase())
+  if (i < 0) return full
   return (
     <>
-      {title.slice(0, i)}
-      <Mark tone={tone}>{mark}</Mark>
-      {title.slice(i + mark.length)}
+      {full.slice(0, i)}
+      <Mark tone={tone}>{full.slice(i, i + word.length)}</Mark>
+      {full.slice(i + word.length)}
     </>
   )
 }

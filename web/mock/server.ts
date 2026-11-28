@@ -18,7 +18,7 @@ type Raw = any
 
 interface Db {
   meta: { as_of_date: string; file_name: string; file_sha256: string; config: Record<string, number> }
-  groups: { name: string; kind: string; sort: number }[]
+  groups: { id?: string; name: string; kind: string; sort: number }[]
   bulls: T.Bull[]
   animals: Raw[]
   states: Record<string, Raw>
@@ -49,6 +49,7 @@ function load() {
     throw new Error('Нет mock/.data/db.json — выполните `npm run fixtures` (нужен Excel в data/)')
   }
   db = JSON.parse(fs.readFileSync(DATA, 'utf8'))
+  db.groups.forEach((g: Raw, i: number) => (g.id ??= `grp-${i + 1}`))
   for (const g of db.groups) {
     groupKind.set(g.name, g.kind)
     groupSort.set(g.name, g.sort)
@@ -99,6 +100,7 @@ const PERMISSIONS: Record<T.Role, T.Permission[]> = {
     'disposal:read',
     'imports:read',
     'imports:write',
+    'groups:write',
   ],
   vet: [
     'repro:read',
@@ -119,6 +121,8 @@ const PERMISSIONS: Record<T.Role, T.Permission[]> = {
     'imports:read',
     'users:write',
     'audit:read',
+    'registry:write',
+    'groups:write',
   ],
   admin: [
     'registry:write',
@@ -136,6 +140,7 @@ const PERMISSIONS: Record<T.Role, T.Permission[]> = {
     'imports:write',
     'users:write',
     'audit:read',
+    'groups:write',
   ],
 }
 
@@ -216,6 +221,7 @@ const DISPOSAL_KIND: Record<string, string> = {
   cull_sale: 'Выбраковка (продажа)',
   forced_cull: 'Вынужденная выбраковка',
   death: 'Гибель',
+  other: 'Другое',
 }
 
 // ------------------------------------------------------------------ projections
@@ -959,7 +965,8 @@ function dictionaries(): T.Dictionaries {
   const techs = new Set<string>(db.events.insemination.map((e) => e.technician).filter(Boolean))
   const reasons = new Set<string>(db.events.disposal.map((e) => e.reason).filter(Boolean))
   return {
-    groups: db.groups.map((g) => ({ name: g.name, kind: g.kind })),
+    groups: db.groups.map((g) => ({ id: g.id, name: g.name, kind: g.kind })),
+    breeds: [...new Set<string>(db.animals.map((a) => a.breed).filter(Boolean))].sort(),
     bulls: db.bulls,
     diagnoses: [...diagnoses.entries()]
       .map(([name, category]) => ({ name, category }))
@@ -1211,7 +1218,7 @@ function createEventInner(u: T.User, animalId: string, type: T.NewEventType, bod
           id: calfId,
           inv: body.calf_inv ? Number(body.calf_inv) : null,
           inzh: null,
-          name: null,
+          name: String(body.calf_name ?? '').trim() || null,
           sex: body.calf_sex,
           breed: a.breed,
           birth_date: body.date,
@@ -1230,6 +1237,7 @@ function createEventInner(u: T.User, animalId: string, type: T.NewEventType, bod
         }
         db.animals.push(calf)
         byId.set(calfId, calf)
+        if (calf.inv) invIndex.set(calf.inv, [...(invIndex.get(calf.inv) ?? []), calfId])
         offspring.set(a.id, [...(offspring.get(a.id) ?? []), calfId])
         db.states[calfId] = { group: 'Профилакторий', phys: 'calf', lactation_no: 0, alarms: [] }
         db.gaps[calfId] = [{ code: 'no_inzh', text: 'Нет ИНЖ — присвойте бирку' }]
@@ -1369,7 +1377,9 @@ function createEventInner(u: T.User, animalId: string, type: T.NewEventType, bod
           ? 'died'
           : body.kind === 'sale' || body.kind === 'breeding_sale'
             ? 'sold'
-            : 'culled'
+            : body.kind === 'other'
+              ? 'disposed'
+              : 'culled'
       a.disposal_date = body.date
       s.phys = 'disposed'
       logAudit(u, 'disposal', id, a.id, 'create', `Выбытие: ${DISPOSAL_KIND[body.kind]}`)
@@ -1926,7 +1936,10 @@ route('GET', '/analytics/reproduction', ({ req, query }) => {
   const period = query.get('period') === 'all' ? 'all' : '12m'
   const from = period === 'all' ? '0000' : addDays(asOf(), -365)
   const att = attempts()
-  const rows = db.events.insemination.filter((e) => e.check_result && e.date >= from)
+  // archived (disposed) animals stay out of analytics, as in the Go API
+  const rows = db.events.insemination.filter(
+    (e) => e.check_result && e.date >= from && byId.get(e.animal_id)?.status === 'in_herd',
+  )
   const herdK = rows.filter((e) => e.check_result === 'pregnant').length
   const herd = rows.length ? herdK / rows.length : 0
   const group = (
@@ -2255,6 +2268,247 @@ route('GET', '/scan/resolve', ({ req, query }) => {
     if (ids.length === 1) return { animal_id: ids[0].id, matched: 'inv' }
   }
   throw new HttpError(404, 'not_found', `Код «${code.slice(0, 40)}» не найден среди животных`)
+})
+
+// ------------------------------------------------------------------ registry & groups (as api/.../registry.go)
+
+const GROUP_KINDS = ['calves', 'heifers', 'maternity', 'lactating', 'dry', 'hospital', 'quarantine']
+
+route('GET', '/groups', ({ req }) => {
+  currentUser(req)
+  return db.groups.map((g: Raw) => ({
+    id: g.id,
+    name: g.name,
+    kind: g.kind,
+    sort: g.sort,
+    animals: db.animals.filter((a) => a.status === 'in_herd' && db.states[a.id]?.group === g.name).length,
+  }))
+})
+function groupFields(name: unknown, kind: unknown, exceptId?: string) {
+  const n = String(name ?? '').trim()
+  const f: Record<string, string> = {}
+  if (!n || n.length > 60) f.name = 'Название от 1 до 60 символов'
+  else if (db.groups.some((g: Raw) => g.name.toLowerCase() === n.toLowerCase() && g.id !== exceptId))
+    f.name = 'Группа с таким названием уже есть'
+  if (!GROUP_KINDS.includes(String(kind))) f.kind = 'Выберите тип группы'
+  if (Object.keys(f).length) throw new HttpError(422, 'validation', 'Проверьте поля', f)
+  return n
+}
+route('POST', '/groups', ({ req, body }) => {
+  const u = currentUser(req)
+  need(u, 'groups:write', 'зоотехнику и руководителю')
+  const name = groupFields(body.name, body.kind)
+  const g: { id: string; name: string; kind: string; sort: number } = {
+    id: `grp-${Date.now()}`,
+    name,
+    kind: body.kind,
+    sort: Math.max(0, ...db.groups.map((x: Raw) => x.sort ?? 0)) + 1,
+  }
+  db.groups.push(g)
+  groupKind.set(g.name, g.kind)
+  groupSort.set(g.name, g.sort)
+  logAudit(u, 'group', g.id ?? '', null, 'create', `Создана группа «${name}»`)
+  return { ...g, animals: 0 }
+})
+route('PATCH', '/groups/:id', ({ req, params, body }) => {
+  const u = currentUser(req)
+  need(u, 'groups:write', 'зоотехнику и руководителю')
+  const g = db.groups.find((x: Raw) => x.id === params.id)
+  if (!g) throw new HttpError(404, 'not_found', 'Группа не найдена')
+  const before = g.name
+  const name = groupFields(body.name ?? g.name, body.kind ?? g.kind, g.id)
+  g.kind = body.kind ?? g.kind
+  if (name !== before) {
+    for (const id of Object.keys(db.states)) if (db.states[id]?.group === before) db.states[id].group = name
+    for (const a of db.animals) if (a.current_group === before) a.current_group = name
+    groupKind.delete(before)
+    groupSort.set(name, g.sort)
+    groupSort.delete(before)
+    g.name = name
+  }
+  groupKind.set(g.name, g.kind)
+  logAudit(
+    u,
+    'group',
+    g.id ?? '',
+    null,
+    'update',
+    name !== before ? `Группа «${before}» переименована в «${name}»` : `Изменена группа «${name}»`,
+  )
+  return { id: g.id, name: g.name, kind: g.kind, sort: g.sort }
+})
+route('DELETE', '/groups/:id', ({ req, params }) => {
+  const u = currentUser(req)
+  need(u, 'groups:write', 'зоотехнику и руководителю')
+  const g = db.groups.find((x: Raw) => x.id === params.id)
+  if (!g) throw new HttpError(404, 'not_found', 'Группа не найдена')
+  const n = db.animals.filter((a) => a.status === 'in_herd' && db.states[a.id]?.group === g.name).length
+  if (n)
+    throw new HttpError(409, 'group_not_empty', `В группе ${n} гол. — сначала переведите их в другую группу`)
+  db.groups = db.groups.filter((x: Raw) => x.id !== g.id)
+  logAudit(u, 'group', g.id ?? '', null, 'delete', `Удалена группа «${g.name}»`)
+  return { ok: true }
+})
+
+/** PATCH /animals/:id — corrects the passport card, as api/.../registry.go updateAnimal. */
+route('PATCH', '/animals/:id', ({ req, params, body }) => {
+  const u = currentUser(req)
+  need(u, 'registry:write', 'зоотехнику и руководителю')
+  const a = requireAnimal(params.id)
+  const f: Record<string, string> = {}
+  const changed: string[] = []
+  const next: Raw = {}
+  const set = (key: string, label: string, value: unknown) => {
+    if (String(a[key] ?? '') === String(value ?? '')) return
+    next[key] = value
+    changed.push(label)
+  }
+  if (body.name !== undefined) set('name', 'кличка', String(body.name).trim() || null)
+  if (body.sex !== undefined) {
+    if (body.sex !== 'female' && body.sex !== 'male') f.sex = 'Укажите пол'
+    set('sex', 'пол', body.sex)
+  }
+  if (body.birth_date !== undefined) {
+    if (body.birth_date && body.birth_date > asOf()) f.birth_date = 'Проверьте дату рождения'
+    set('birth_date', 'дата рождения', body.birth_date || null)
+  }
+  if (body.breed !== undefined) set('breed', 'порода', String(body.breed).trim() || null)
+  if (body.origin_country !== undefined)
+    set('origin_country', 'страна происхождения', String(body.origin_country).trim() || null)
+  if (body.inv !== undefined) {
+    const inv = Number(String(body.inv).trim())
+    if (!Number.isInteger(inv) || inv <= 0 || inv > 999999) f.inv = 'Инв. № — число до 6 цифр'
+    else if (inv !== a.inv) {
+      if ((invIndex.get(inv) ?? []).some((id) => id !== a.id && byId.get(id)?.status === 'in_herd'))
+        f.inv = `${inv} уже записан за другим животным`
+      set('inv', 'инв. №', inv)
+    }
+  }
+  if (body.inzh !== undefined && String(body.inzh).trim()) {
+    const raw = String(body.inzh).replace(/\s+/g, '').toUpperCase()
+    const inzh = raw.startsWith('T') ? 'KZ' + raw : raw
+    if (!/^KZT\d{9}$/.test(inzh)) f.inzh = 'ИНЖ — KZT и 9 цифр'
+    else if (db.animals.some((x) => x.id !== a.id && x.inzh === inzh))
+      f.inzh = `${inzh} уже записан за другим животным`
+    else set('inzh', 'ИНЖ', inzh)
+  }
+  if (body.dam_inv !== undefined) {
+    const v = String(body.dam_inv).trim()
+    const cur = a.dam_id ? (byId.get(a.dam_id)?.inv ?? null) : null
+    if (v !== String(cur ?? '')) {
+      if (!v) set('dam_id', 'мать', null)
+      else {
+        const dam = (invIndex.get(Number(v)) ?? [])
+          .map((id) => byId.get(id))
+          .find((x) => x?.sex === 'female' && x.id !== a.id)
+        if (!dam) f.dam_inv = `Корова с инв. № ${v} не найдена`
+        else set('dam_id', 'мать', dam.id)
+      }
+    }
+  }
+  if (body.sire_bull_id !== undefined) {
+    if (body.sire_bull_id && !bullById.get(body.sire_bull_id)) f.sire_bull_id = 'Бык не найден'
+    set('sire_bull_id', 'отец', body.sire_bull_id || null)
+  }
+  if (Object.keys(f).length) throw new HttpError(422, 'validation', 'Проверьте поля', f)
+  if (!changed.length) return { id: a.id, message: 'Изменений нет' }
+  if ('inv' in next) {
+    if (a.inv != null)
+      invIndex.set(
+        a.inv,
+        (invIndex.get(a.inv) ?? []).filter((id) => id !== a.id),
+      )
+    invIndex.set(next.inv, [...(invIndex.get(next.inv) ?? []), a.id])
+  }
+  if ('dam_id' in next) {
+    if (a.dam_id)
+      offspring.set(
+        a.dam_id,
+        (offspring.get(a.dam_id) ?? []).filter((id) => id !== a.id),
+      )
+    if (next.dam_id) offspring.set(next.dam_id, [...(offspring.get(next.dam_id) ?? []), a.id])
+  }
+  Object.assign(a, next)
+  if ('inzh' in next) db.gaps[a.id] = (db.gaps[a.id] ?? []).filter((g) => g.code !== 'no_inzh')
+  const message = `Изменены данные: ${changed.join(', ')}`
+  logAudit(u, 'animal', a.id, a.id, 'update', message)
+  return { id: a.id, message }
+})
+
+route('POST', '/animals', ({ req, body }) => {
+  const u = currentUser(req)
+  need(u, 'registry:write', 'зоотехнику и руководителю')
+  const f: Record<string, string> = {}
+  if (body.sex !== 'female' && body.sex !== 'male') f.sex = 'Укажите пол'
+  const origin = body.origin || 'own'
+  if (origin === 'own' && !body.birth_date) f.birth_date = 'Укажите дату рождения'
+  if (origin !== 'own' && !body.arrival_date) f.arrival_date = 'Укажите дату поступления'
+  for (const k of ['birth_date', 'arrival_date'])
+    if (body[k] && body[k] > asOf()) f[k] = 'Дата не может быть позже даты учёта'
+  const inv = Number(String(body.inv ?? '').trim())
+  if (!Number.isInteger(inv) || inv <= 0 || inv > 999999) f.inv = 'Инв. № — число до 6 цифр'
+  else if ((invIndex.get(inv) ?? []).some((id) => byId.get(id)?.status === 'in_herd'))
+    f.inv = `Инв. № ${inv} уже занят`
+  let inzh: string | null = null
+  if (String(body.inzh ?? '').trim()) {
+    const raw = String(body.inzh).replace(/\s+/g, '').toUpperCase()
+    inzh = raw.startsWith('T') ? 'KZ' + raw : raw
+    if (!/^KZT\d{9}$/.test(inzh)) f.inzh = 'ИНЖ — KZT и 9 цифр'
+    else if (db.animals.some((a) => a.inzh === inzh)) f.inzh = `ИНЖ ${inzh} уже есть у другого животного`
+  }
+  const group = db.groups.find((g: Raw) => g.name === body.group)
+  if (!group) f.group = 'Выберите группу'
+  let damId: string | null = null
+  if (String(body.dam_inv ?? '').trim()) {
+    const dam = (invIndex.get(Number(body.dam_inv)) ?? [])
+      .map((id) => byId.get(id))
+      .find((a) => a?.sex === 'female')
+    if (!dam) f.dam_inv = `Корова с инв. № ${body.dam_inv} не найдена`
+    else damId = dam.id
+  }
+  if (body.sire_bull_id && !bullById.get(body.sire_bull_id)) f.sire_bull_id = 'Бык не найден'
+  if (Object.keys(f).length) throw new HttpError(422, 'validation', 'Проверьте поля', f)
+  if (!group) throw new HttpError(422, 'validation', 'Проверьте поля', { group: 'Выберите группу' })
+  const id = `m${seq++}`
+  const kind = group.kind
+  const phys =
+    kind === 'calves'
+      ? body.sex === 'male'
+        ? 'bull_calf'
+        : 'calf'
+      : body.sex === 'female' && ['lactating', 'maternity', 'hospital'].includes(kind)
+        ? 'open'
+        : body.sex === 'female' && kind === 'dry'
+          ? 'dry'
+          : 'young'
+  const a = {
+    id,
+    inv,
+    inzh,
+    name: String(body.name ?? '').trim() || null,
+    sex: body.sex,
+    breed: String(body.breed ?? '').trim() || null,
+    birth_date: body.birth_date || null,
+    origin,
+    origin_country: String(body.origin_country ?? '').trim() || null,
+    foreign_id: null,
+    arrival_date: body.arrival_date || null,
+    dam_id: damId,
+    dam_raw: body.dam_inv || null,
+    sire_bull_id: body.sire_bull_id || null,
+    status: 'in_herd',
+    current_group: group.name,
+    created_from: 'manual',
+    source: null,
+  }
+  db.animals.push(a)
+  byId.set(id, a)
+  invIndex.set(inv, [...(invIndex.get(inv) ?? []), id])
+  if (damId) offspring.set(damId, [...(offspring.get(damId) ?? []), id])
+  db.states[id] = { group: group.name, phys, lactation_no: 0, alarms: [] }
+  db.gaps[id] = inzh ? [] : [{ code: 'no_inzh', text: 'Нет ИНЖ — присвойте бирку' }]
+  logAudit(u, 'animal', id, id, 'create', `Добавлено животное инв. № ${inv} в группу «${group.name}»`)
+  return { id, animal_id: id, message: `Инв. № ${inv} добавлен в группу «${group.name}»` }
 })
 
 route('GET', '/today', ({ req }) => todayFor(currentUser(req)))

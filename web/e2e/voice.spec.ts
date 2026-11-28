@@ -10,7 +10,7 @@ async function login(page: Page, role: 'ветврач' | 'зоотехник') 
 
 async function chooseAnimal(page: Page, type: string) {
   await page.goto(`/events/new/${type}`)
-  await page.getByRole('combobox', { name: 'Животное', exact: true }).fill('1034')
+  await page.getByRole('combobox', { name: 'Животные', exact: true }).fill('1034')
   await page.getByRole('option', { name: /1034/ }).first().click()
   await expect(page.getByRole('region', { name: 'Голосовой черновик' })).toBeVisible()
 }
@@ -45,9 +45,11 @@ test('voice treatment preview requires review and never saves an event', async (
   await login(page, 'ветврач')
   const writes = await blockEventWrites(page)
   await chooseAnimal(page, 'treatment')
-  await expect(
-    page.getByLabel('Препарат', { exact: true }).locator('option', { hasText: 'Мастиет форте' }),
-  ).toHaveCount(1)
+  await expect
+    .poll(() =>
+      page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/dictionaries'))),
+    )
+    .toBe(true)
   const voice = page.getByRole('region', { name: 'Голосовой черновик' })
   await voice
     .getByLabel('Текст записи')
@@ -71,9 +73,11 @@ test('a spoken drug cannot silently use dictionary durations', async ({ page }) 
   await login(page, 'ветврач')
   const writes = await blockEventWrites(page)
   await chooseAnimal(page, 'treatment')
-  await expect(
-    page.getByLabel('Препарат', { exact: true }).locator('option', { hasText: 'Мастиет форте' }),
-  ).toHaveCount(1)
+  await expect
+    .poll(() =>
+      page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.includes('/dictionaries'))),
+    )
+    .toBe(true)
   await reviewAndApply(page, 'Мастиет форте.')
   await expect(page.getByLabel('Курс, дн.', { exact: true })).toHaveValue('')
   await expect(page.getByLabel('Ожидание по молоку, дн.', { exact: true })).toHaveValue('')

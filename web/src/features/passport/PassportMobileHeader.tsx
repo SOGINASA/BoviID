@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import type { AnimalDetail } from '@/api/types'
 import { useAuth } from '@/app/auth'
+import { EditAnimalButton } from './EditAnimalDialog'
 import { age, date, inv, num, ORIGIN_TITLE, sexTitle, STATUS_TITLE } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { ActionSheet } from '@/mobile/ActionSheet'
@@ -53,7 +54,7 @@ export function PassportMobileHeader({
   const { can } = useAuth()
   const nav = useNavigate()
   const [events, setEvents] = useState(false)
-  const kinds = EVENT_KINDS.filter((k) => k.type !== 'vet-bulk' && can(k.permission))
+  const kinds = EVENT_KINDS.filter((k) => k.type !== 'vet-bulk' && k.type !== 'animal' && can(k.permission))
   const r = a.state.repro
   const origin =
     a.origin === 'own'
@@ -156,6 +157,12 @@ export function PassportMobileHeader({
         >
           <Printer size={19} /> Выписка
         </Link>
+        {can('registry:write') && (
+          <EditAnimalButton
+            a={a}
+            className="col-span-2 h-[50px] rounded-[12px] text-[17px] font-semibold"
+          />
+        )}
       </div>
 
       <div className="px-1">

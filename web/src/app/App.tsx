@@ -4,6 +4,7 @@ import { Providers } from './providers'
 import { router } from './router'
 import { setUnauthorizedHandler } from '@/api/client'
 import { IntroAnimation } from '@/features/landing/IntroAnimation'
+import { useLang } from '@/i18n'
 
 const INTRO_SEEN_KEY = 'boviid-intro-seen'
 
@@ -24,10 +25,12 @@ export function App() {
     setIntroVisible(false)
   }, [])
 
+  // a language switch re-renders the whole tree so strings built in code (t(), count()) follow it
+  const [lang] = useLang()
   return (
     <Providers>
       {introVisible && <IntroAnimation onFinish={finishIntro} />}
-      <div aria-hidden={introVisible}>
+      <div aria-hidden={introVisible} key={lang}>
         <RouterProvider router={router} />
       </div>
     </Providers>

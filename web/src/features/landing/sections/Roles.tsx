@@ -185,7 +185,7 @@ export function Roles({ authed }: { authed: boolean }) {
                   </p>
                 )}
                 <ButtonLink
-                  to={authed ? '/today' : '/login'}
+                  to={authed ? '/home' : '/login'}
                   variant="primary"
                   size="lg"
                   className="mt-8 phone:w-full"

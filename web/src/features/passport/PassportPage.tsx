@@ -4,6 +4,7 @@ import { ChevronDown, Printer } from 'lucide-react'
 import { useAnimal } from '@/api/queries'
 import type { AnimalDetail } from '@/api/types'
 import { useAuth } from '@/app/auth'
+import { EditAnimalButton } from './EditAnimalDialog'
 import { useUrlState } from '@/lib/hooks'
 import { ButtonLink, buttonStyles } from '@/ui/Button'
 import { ErrorState, Skeleton } from '@/ui/States'
@@ -30,7 +31,7 @@ import { ChangeLogTab } from './tabs/ChangeLogTab'
 function AddEventMenu({ a }: { a: AnimalDetail }) {
   const { can } = useAuth()
   const nav = useNavigate()
-  const kinds = EVENT_KINDS.filter((k) => k.type !== 'vet-bulk' && can(k.permission))
+  const kinds = EVENT_KINDS.filter((k) => k.type !== 'vet-bulk' && k.type !== 'animal' && can(k.permission))
   if (!kinds.length || a.status !== 'in_herd') return null
   return (
     <DM.Root>
@@ -55,6 +56,7 @@ function AddEventMenu({ a }: { a: AnimalDetail }) {
 }
 
 function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () => void }) {
+  const { can } = useAuth()
   const adult = a.state.lactation_no > 0
   const origin =
     a.origin === 'own'
@@ -127,6 +129,7 @@ function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () =
             <ButtonLink to={`/animals/${a.id}/print`} target="_blank" variant="secondary">
               <Printer size={16} aria-hidden /> Печать паспорта
             </ButtonLink>
+            {can('registry:write') && <EditAnimalButton a={a} />}
             <AddEventMenu a={a} />
           </div>
           <QrBlock animalId={a.id} inv={inv(a.inv)} />

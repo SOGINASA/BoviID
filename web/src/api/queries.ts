@@ -330,3 +330,62 @@ export const useMlModels = () =>
     queryFn: () => api.get<T.ModelRegistry>('/ml/models'),
     staleTime: 10 * 60_000,
   })
+
+// ------------------------------------------------------------------ registry & groups
+
+export const useGroups = () =>
+  useQuery({ queryKey: ['groups'], queryFn: () => api.get<T.HerdGroup[]>('/groups') })
+
+function useInvalidateGroups() {
+  const qc = useQueryClient()
+  return () => {
+    for (const k of ['groups', 'dictionaries', 'herd', 'animals', 'audit']) qc.invalidateQueries({ queryKey: [k] })
+  }
+}
+
+export function useCreateGroup() {
+  const done = useInvalidateGroups()
+  return useMutation({
+    mutationFn: (body: { name: string; kind: T.GroupKind }) => api.post<T.HerdGroup>('/groups', body),
+    onSuccess: done,
+  })
+}
+
+export function useUpdateGroup() {
+  const done = useInvalidateGroups()
+  return useMutation({
+    mutationFn: ({ id, ...body }: { id: string; name?: string; kind?: T.GroupKind }) =>
+      api.patch<T.HerdGroup>(`/groups/${id}`, body),
+    onSuccess: done,
+  })
+}
+
+export function useDeleteGroup() {
+  const done = useInvalidateGroups()
+  return useMutation({
+    mutationFn: (id: string) => api.del<{ ok: true }>(`/groups/${id}`),
+    onSuccess: done,
+  })
+}
+
+export function useCreateAnimal() {
+  const invalidate = useInvalidateHerd()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: T.NewAnimalBody) =>
+      api.post<{ id: string; animal_id: string; message: string }>('/animals', body),
+    onSuccess: (r) => {
+      invalidate(r.animal_id)
+      qc.invalidateQueries({ queryKey: ['groups'] })
+    },
+  })
+}
+
+export function useUpdateAnimal(id: string) {
+  const invalidate = useInvalidateHerd()
+  return useMutation({
+    mutationFn: (body: Partial<Record<keyof T.NewAnimalBody, string>>) =>
+      api.patch<{ id: string; message: string }>(`/animals/${id}`, body),
+    onSuccess: () => invalidate(id),
+  })
+}

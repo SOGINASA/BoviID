@@ -3,6 +3,7 @@
  * Dates 12.05.2024, decimal comma 26,1, thousands via narrow no-break space 19 039.
  */
 import type { AnimalStatus, PhysState, Role, Sex } from '@/api/types'
+import { getLang, translate } from '@/i18n'
 
 const NNBSP = ' '
 
@@ -63,9 +64,13 @@ const MONTHS = [
 const MONTHS_SHORT = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 
 /** 2026-08 → «август 2026» */
-export const monthLong = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`
+export const monthLong = (ym: string) =>
+  getLang() === 'kk'
+    ? `${ym.slice(0, 4)} ж. ${translate(MONTHS[Number(ym.slice(5, 7)) - 1])}`
+    : `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`
 /** 2026-08 → «авг 26» */
-export const monthShort = (ym: string) => `${MONTHS_SHORT[Number(ym.slice(5, 7)) - 1]} ${ym.slice(2, 4)}`
+export const monthShort = (ym: string) =>
+  `${translate(MONTHS_SHORT[Number(ym.slice(5, 7)) - 1])} ${ym.slice(2, 4)}`
 
 export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(toIso) - Date.parse(fromIso)) / 86_400_000)
@@ -84,15 +89,20 @@ export function age(birth: string | null | undefined, onIso: string): string {
   const o = new Date(onIso)
   let months = (o.getFullYear() - b.getFullYear()) * 12 + (o.getMonth() - b.getMonth())
   if (o.getDate() < b.getDate()) months--
-  if (months < 1) return `${Math.max(0, daysBetween(birth, onIso))} дн.`
+  const [d_, m_, y_] = [translate('дн.'), translate('мес.'), translate('г.')]
+  if (months < 1) return `${Math.max(0, daysBetween(birth, onIso))} ${d_}`
   const y = Math.floor(months / 12)
   const m = months % 12
-  if (!y) return `${m} мес.`
-  return m ? `${y} г. ${m} мес.` : `${y} г.`
+  if (!y) return `${m} ${m_}`
+  return m ? `${y} ${y_} ${m} ${m_}` : `${y} ${y_}`
 }
 
-/** Russian plural: plural(5, 'голова', 'головы', 'голов') */
+/**
+ * Russian plural: plural(5, 'голова', 'головы', 'голов'). In Kazakh a noun after a numeral
+ * does not change, so the translated singular is used.
+ */
 export function plural(n: number, one: string, few: string, many: string): string {
+  if (getLang() === 'kk') return translate(one)
   const a = Math.abs(n) % 100
   const b = a % 10
   if (a > 10 && a < 20) return many
@@ -148,6 +158,7 @@ export const DISPOSAL_TITLE: Record<string, string> = {
   cull_sale: 'Выбраковка (продажа)',
   forced_cull: 'Вынужденная выбраковка',
   death: 'Гибель',
+  other: 'Другое',
 }
 
 export const EASE_TITLE = { easy: 'лёгкий', assisted: 'с помощью', difficult: 'тяжёлый' } as const

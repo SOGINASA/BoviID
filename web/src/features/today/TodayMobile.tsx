@@ -58,7 +58,7 @@ function describe(list: TodayList, r: TodayRow): { sub: ReactNode; value: ReactN
     case 'milk_withhold':
       return {
         sub: `${c.drug} · ${String(c.diagnosis).toLowerCase()}`,
-        value: <span className="font-medium text-danger">до {d(c.until)}</span>,
+        value: <span className="font-medium text-danger">{`до ${d(c.until)}`}</span>,
         danger: true,
       }
     case 'dry_off':

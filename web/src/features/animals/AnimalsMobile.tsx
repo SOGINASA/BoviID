@@ -88,7 +88,7 @@ export function AnimalsMobile() {
     query.gaps,
     query.milk_withhold,
     query.alarm,
-    query.status === 'all' ? '1' : '',
+    query.status === 'disposed' ? '1' : '',
   ].filter(Boolean).length
 
   useEffect(
@@ -113,7 +113,7 @@ export function AnimalsMobile() {
     <div>
       <LargeTitle
         text="Животные"
-        sub={q.data ? `${num(q.data.total)} ${query.status === 'all' ? 'в реестре' : 'в стаде'}` : ' '}
+        sub={q.data ? `${num(q.data.total)} ${query.status === 'disposed' ? 'в архиве' : 'в стаде'}` : ' '}
       >
         <Mark>Животные</Mark>
       </LargeTitle>
@@ -286,12 +286,12 @@ export function AnimalsMobile() {
               />
             ))}
             <ListRow
-              title="Показывать выбывших"
+              title="Архив (выбывшие)"
               value={
                 <Toggle
-                  label="Показывать выбывших"
-                  on={query.status === 'all'}
-                  onChange={(v) => set({ status: v ? 'all' : null })}
+                  label="Архив (выбывшие)"
+                  on={query.status === 'disposed'}
+                  onChange={(v) => set({ status: v ? 'disposed' : null })}
                 />
               }
               chevron={false}
