@@ -15,6 +15,7 @@ import { Tag } from '@/ui/Tag'
 import { useToast } from '@/ui/Toast'
 import { addDays, date, dayMonth, inv, num, PHYS_TITLE } from '@/lib/format'
 import { EVENT_KINDS, eventKind } from './catalog'
+import { VoiceDraftPanel } from '@/features/voice/VoiceDraftPanel'
 
 // ------------------------------------------------------------------ shared
 
@@ -196,16 +197,36 @@ function TreatmentForm({ initial, asOf }: { initial: string | null; asOf: string
     diagnosis: z.string().min(1, 'Укажите диагноз'),
     drug: z.string().min(1, 'Выберите препарат'),
     dose: z.string().optional(),
-    course_days: z.coerce.number().int().min(0).max(60),
-    milk_withdrawal_days: z.coerce.number().int().min(0, 'Не меньше 0').max(60),
+    course_days: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number({ invalid_type_error: 'Укажите курс явно' }).int().min(0).max(60),
+    ),
+    milk_withdrawal_days: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce
+        .number({ invalid_type_error: 'Укажите срок ожидания явно' })
+        .int()
+        .min(0, 'Не меньше 0')
+        .max(60),
+    ),
   })
-  const form = useEventForm(schema, {
-    date: asOf,
-    diagnosis: '',
-    drug: '',
-    dose: '',
-    course_days: 0,
-    milk_withdrawal_days: 0,
+  const form = useForm<{
+    date: string
+    diagnosis: string
+    drug: string
+    dose: string
+    course_days: number | ''
+    milk_withdrawal_days: number | ''
+  }>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      date: asOf,
+      diagnosis: '',
+      drug: '',
+      dose: '',
+      course_days: 0,
+      milk_withdrawal_days: 0,
+    },
   })
   const v = form.watch()
   const okFrom =
@@ -218,7 +239,14 @@ function TreatmentForm({ initial, asOf }: { initial: string | null; asOf: string
     setErr(null)
     if (!sel.hit) return setAnimalErr('Выберите животное')
     try {
-      const r = await m.mutateAsync({ animalId: sel.hit.id, body })
+      const r = await m.mutateAsync({
+        animalId: sel.hit.id,
+        body: {
+          ...body,
+          course_days: Number(body.course_days),
+          milk_withdrawal_days: Number(body.milk_withdrawal_days),
+        },
+      })
       saved(r)
       form.reset({ ...body, diagnosis: '', drug: '', dose: '', course_days: 0, milk_withdrawal_days: 0 })
       sel.setHit(null)
@@ -236,6 +264,38 @@ function TreatmentForm({ initial, asOf }: { initial: string | null; asOf: string
         autoFocus={!initial}
       />
       {sel.animal && <AnimalCard a={sel.animal} />}
+      {sel.hit && (
+        <VoiceDraftPanel
+          key={sel.hit.id}
+          eventType="treatment"
+          animal={sel.hit}
+          maxDate={asOf}
+          drugs={dict.data?.drugs.map((drug) => drug.name)}
+          diagnoses={dict.data?.diagnoses.map((diagnosis) => diagnosis.name)}
+          currentValues={v}
+          onApply={(draft) => {
+            // A spoken drug must not import dosage/duration defaults from its dictionary.
+            if (draft.date !== undefined)
+              form.setValue('date', draft.date, { shouldDirty: true, shouldValidate: true })
+            if (draft.diagnosis !== undefined)
+              form.setValue('diagnosis', draft.diagnosis, { shouldDirty: true, shouldValidate: true })
+            if (draft.drug !== undefined)
+              form.setValue('drug', draft.drug, { shouldDirty: true, shouldValidate: true })
+            if (draft.dose !== undefined || draft.drug !== undefined)
+              form.setValue('dose', draft.dose ?? '', { shouldDirty: true, shouldValidate: true })
+            if (draft.course_days !== undefined || draft.drug !== undefined)
+              form.setValue('course_days', draft.course_days ?? '', {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            if (draft.milk_withdrawal_days !== undefined || draft.drug !== undefined)
+              form.setValue('milk_withdrawal_days', draft.milk_withdrawal_days ?? '', {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+          }}
+        />
+      )}
       <DateField form={form} asOf={asOf} />
       <Field label="Диагноз" error={form.formState.errors.diagnosis?.message}>
         {(id) => (
@@ -424,6 +484,7 @@ function PregnancyCheckForm({ initial, asOf }: { initial: string | null; asOf: s
     result: z.enum(['pregnant', 'open'], { errorMap: () => ({ message: 'Выберите результат' }) }),
   })
   const form = useEventForm(schema, { date: asOf, result: undefined as unknown as 'pregnant' })
+  const voiceValues = form.watch()
   const r = sel.animal?.state.repro
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
@@ -445,6 +506,21 @@ function PregnancyCheckForm({ initial, asOf }: { initial: string | null; asOf: s
         autoFocus={!initial}
       />
       {sel.animal && <AnimalCard a={sel.animal} />}
+      {sel.hit && (
+        <VoiceDraftPanel
+          key={sel.hit.id}
+          eventType="pregnancy-check"
+          animal={sel.hit}
+          maxDate={asOf}
+          currentValues={voiceValues}
+          onApply={(draft) => {
+            if (draft.date !== undefined)
+              form.setValue('date', draft.date, { shouldDirty: true, shouldValidate: true })
+            if (draft.result !== undefined)
+              form.setValue('result', draft.result, { shouldDirty: true, shouldValidate: true })
+          }}
+        />
+      )}
       {r?.state === 'inseminated' && r.since && (
         <p className="text-sm text-muted">
           Последнее осеменение {date(r.since)}, {num(r.days ?? 0)} дн. назад
@@ -611,6 +687,7 @@ function MovementForm({ initial, asOf }: { initial: string | null; asOf: string 
     reason: z.string().optional(),
   })
   const form = useEventForm(schema, { date: asOf, to_group: '', reason: '' })
+  const voiceValues = form.watch()
   const submit = form.handleSubmit(async (body) => {
     setErr(null)
     if (!sel.hit) return setAnimalErr('Выберите животное')
@@ -631,6 +708,24 @@ function MovementForm({ initial, asOf }: { initial: string | null; asOf: string 
         autoFocus={!initial}
       />
       {sel.animal && <AnimalCard a={sel.animal} />}
+      {sel.hit && (
+        <VoiceDraftPanel
+          key={sel.hit.id}
+          eventType="movement"
+          animal={sel.hit}
+          maxDate={asOf}
+          groups={dict.data?.groups.map((group) => group.name)}
+          currentValues={voiceValues}
+          onApply={(draft) => {
+            if (draft.date !== undefined)
+              form.setValue('date', draft.date, { shouldDirty: true, shouldValidate: true })
+            if (draft.to_group !== undefined)
+              form.setValue('to_group', draft.to_group, { shouldDirty: true, shouldValidate: true })
+            if (draft.reason !== undefined)
+              form.setValue('reason', draft.reason, { shouldDirty: true, shouldValidate: true })
+          }}
+        />
+      )}
       <DateField form={form} asOf={asOf} />
       <Field
         label={sel.animal?.state.group ? `Куда (сейчас: ${sel.animal.state.group})` : 'Куда'}

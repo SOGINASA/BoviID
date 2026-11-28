@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -98,6 +99,7 @@ func main() {
 	asOfDate = strings.TrimSpace(os.Getenv("AS_OF_DATE"))
 	if asOfDate != "" { if _,err:=time.Parse("2006-01-02",asOfDate);err!=nil { logger.Error("AS_OF_DATE must use YYYY-MM-DD"); os.Exit(1) } }
 	if asOfDate == "" { var latest *time.Time; database.Raw("SELECT max(event_date) FROM animal_events WHERE deleted_at IS NULL").Scan(&latest); if latest != nil { asOfDate = latest.Format("2006-01-02") } else { loc,err:=time.LoadLocation("Asia/Qyzylorda"); if err!=nil { loc=time.UTC }; asOfDate = time.Now().In(loc).Format("2006-01-02") } }
+	if err:=configureRules();err!=nil{logger.Error("rules configuration invalid","error",err);os.Exit(1)}
 	r := gin.New(); r.Use(requestID(), gin.Recovery(), accessLog())
 	r.GET("/api/v1/health", func(c *gin.Context) { c.JSON(200, gin.H{"ok":true,"mode":"api","as_of":asOfDate}) })
 	registerRoutes(r)
@@ -112,7 +114,7 @@ func env(k, fallback string) string { if v:=strings.TrimSpace(os.Getenv(k)); v!=
 func envInt(k string, fallback int) int { v,e:=strconv.Atoi(os.Getenv(k)); if e!=nil || v<1 { return fallback }; return v }
 func requestID() gin.HandlerFunc { return func(c *gin.Context) { id:=c.GetHeader("X-Request-ID"); if id=="" { id=uuid.NewString() }; c.Header("X-Request-ID",id); c.Set("request_id",id); c.Next() } }
 func accessLog() gin.HandlerFunc { return func(c *gin.Context) { start:=time.Now(); c.Next(); logger.Info("http request","request_id",c.GetString("request_id"),"method",c.Request.Method,"path",c.Request.URL.Path,"status",c.Writer.Status(),"duration_ms",time.Since(start).Milliseconds()) } }
-func rateLimit(scope string, max int, period time.Duration) gin.HandlerFunc { return func(c *gin.Context) { key:=scope+"/"+c.ClientIP(); now:=time.Now(); rateMu.Lock(); w,ok:=rateWindows[key]; if !ok||now.Sub(w.Started)>=period { w=rateWindow{Started:now} }; w.Count++; rateWindows[key]=w; blocked:=w.Count>max; if len(rateWindows)>4096 { for k,v:=range rateWindows { if now.Sub(v.Started)>=period { delete(rateWindows,k) } }; if len(rateWindows)>4096 { delete(rateWindows,key); blocked=true } }; rateMu.Unlock(); if blocked { c.Header("Retry-After",strconv.Itoa(int(period.Seconds()))); fail(c,429,"rate_limited","Слишком много запросов. Попробуйте позже"); return }; c.Next() } } }
+func rateLimit(scope string, max int, period time.Duration) gin.HandlerFunc { return func(c *gin.Context) { key:=scope+"/"+c.ClientIP(); now:=time.Now(); rateMu.Lock(); w,ok:=rateWindows[key]; if !ok||now.Sub(w.Started)>=period { w=rateWindow{Started:now} }; w.Count++; rateWindows[key]=w; blocked:=w.Count>max; if len(rateWindows)>4096 { for k,v:=range rateWindows { if now.Sub(v.Started)>=period { delete(rateWindows,k) } }; if len(rateWindows)>4096 { delete(rateWindows,key); blocked=true } }; rateMu.Unlock(); if blocked { c.Header("Retry-After",strconv.Itoa(int(period.Seconds()))); fail(c,429,"rate_limited","Слишком много запросов. Попробуйте позже"); return }; c.Next() } }
 
 func fail(c *gin.Context, status int, code, message string, details ...map[string]string) { body:=gin.H{"code":code,"message":message}; if len(details)>0 && len(details[0])>0 { body["details"]=details[0] }; c.AbortWithStatusJSON(status,body) }
 func current(c *gin.Context) (User,bool) { v,ok:=c.Get("user"); if !ok { fail(c,401,"unauthorized","Войдите в систему"); return User{},false }; u,ok:=v.(User); return u,ok }
@@ -137,7 +139,7 @@ func registerRoutes(r *gin.Engine) {
 	secured.POST("/animals/:id/public-link", createPublicLink); secured.DELETE("/animals/:id/public-link", revokePublicLink); api.GET("/public/verify/:token", rateLimit("public-verify",30,time.Minute), publicVerify)
 	for _, spec:=range []struct{path,typ,permission string}{{"inseminations","insemination","repro:write"},{"pregnancy-checks","pregnancy_check","repro:write"},{"calvings","calving","calvings:write"},{"treatments","treatment","vet:write"},{"vet-procedures","vet_procedure","vet:write"},{"movements","movement","movements:write"},{"disposal","disposal","disposal:write"}} { secured.POST("/animals/:id/"+spec.path, require(spec.permission), createEvent(spec.typ)) }
 	secured.DELETE("/events/:id", deleteEvent); secured.POST("/vet-procedures/bulk", require("vet:write"), bulkProcedure)
-	secured.GET("/herd/summary", herdSummary); secured.GET("/herd/gaps", herdGaps); secured.GET("/today", today); secured.GET("/dictionaries", dictionaries)
+	secured.GET("/herd/summary", herdSummary); secured.GET("/herd/gaps", herdGaps); secured.GET("/today", integratedToday); secured.GET("/signals", signalProposals); secured.GET("/dictionaries", dictionaries)
 	api.GET("/public/overview", rateLimit("public-overview",60,time.Minute), publicOverview)
 	secured.GET("/imports", require("imports:read"), importsList); secured.GET("/imports/:id", require("imports:read"), importDetail); secured.POST("/imports", require("imports:write"), uploadImport)
 	secured.GET("/import-issues/counts", require("imports:read"), issueCounts); secured.GET("/import-issues", require("imports:read"), issuesList); secured.POST("/import-issues/:id/resolve", require("imports:write"), resolveIssue)
@@ -209,6 +211,10 @@ func pedigreeNode(a Animal,depth int) gin.H {
  if a.DamID!=nil {var dam Animal;if database.First(&dam,"id=?",*a.DamID).Error==nil{node["dam"]=pedigreeNode(dam,depth+1)}}
  if a.SireBullID!=nil {var b struct{ID string;Code string;Name string;BreedID *string;Supplier *string;Country *string};if database.Table("bulls").Where("id=?",*a.SireBullID).Take(&b).Error==nil{node["sire"]=gin.H{"animal":nil,"bull":gin.H{"id":b.ID,"code":b.Code,"name":b.Name,"breed":breedName(b.BreedID),"supplier":b.Supplier,"country":b.Country},"raw":nil,"dam":nil,"sire":nil}}}
  return node
+}
+func pedigreeAnimal(a Animal) gin.H {
+	invText,_:=activeIdentifier(a.ID,"inventory",businessDate());inzh,_:=activeIdentifier(a.ID,"inzh",businessDate());var inv any;if n,err:=strconv.Atoi(invText);err==nil{inv=n}
+	return gin.H{"id":a.ID,"inv":inv,"inzh":nilIfEmpty(inzh),"name":a.Name,"birth_date":asDate(a.BirthDate),"breed":breedName(a.BreedID)}
 }
 func breedName(id *string)any{if id==nil{return nil};var n string;database.Table("breeds").Select("name").Where("id = ?",*id).Scan(&n);return nilIfEmpty(n)}
 func gapDTO(raw []map[string]any) []gin.H {out:=[]gin.H{};for _,g:=range raw{out=append(out,gin.H{"code":g["code"],"text":g["detail"]})};return out}

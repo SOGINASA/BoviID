@@ -23,9 +23,11 @@ __pycache__/
 # node / web
 node_modules/
 web/dist/
+web/*.tsbuildinfo
 
 # go
 api/bin/
+/tmp/
 
 # os / ide
 .DS_Store

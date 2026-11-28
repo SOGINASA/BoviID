@@ -1,0 +1,117 @@
+"""Small internal HTTP transport. No database access, storage, or public port."""
+
+import argparse
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import logging
+import os
+import threading
+
+from .integration import CONTRACT_VERSION, evaluate_snapshot
+
+MAX_BODY = 16 * 1024 * 1024
+
+
+def unique_object(pairs):
+    value = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("Повторный ключ JSON")
+        value[key] = item
+    return value
+
+
+def reject_constant(value):
+    raise ValueError("Неконечное число JSON")
+
+
+def make_server(host, port, token):
+    if len(token) < 32:
+        raise ValueError("ML_SERVICE_TOKEN должен содержать не менее 32 символов")
+    slots = threading.BoundedSemaphore(4)
+
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(15)
+
+        def log_message(self, *_):
+            pass  # Never log payloads, credentials, or individual animal records.
+
+        def reply(self, status, body):
+            raw = json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            if self.path == "/health":
+                self.reply(200, {"ok": True, "contract_version": CONTRACT_VERSION})
+            else:
+                self.reply(404, {"code": "not_found"})
+
+        def do_POST(self):
+            self.close_connection = True
+            if self.path != "/v1/evaluate":
+                self.reply(404, {"code": "not_found"})
+                return
+            supplied = self.headers.get("Authorization", "").encode()
+            if not hmac.compare_digest(supplied, ("Bearer " + token).encode()):
+                self.reply(401, {"code": "unauthorized"})
+                return
+            if self.headers.get("Transfer-Encoding"):
+                self.reply(400, {"code": "invalid_transfer_encoding"})
+                return
+            if self.headers.get_content_type() != "application/json":
+                self.reply(415, {"code": "json_required"})
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "-1"))
+            except ValueError:
+                size = -1
+            if size < 0 or size > MAX_BODY:
+                self.reply(413 if size > MAX_BODY else 411, {"code": "invalid_body_size"})
+                return
+            if not slots.acquire(blocking=False):
+                self.reply(503, {"code": "busy"})
+                return
+            try:
+                raw = self.rfile.read(size)
+                if len(raw) != size:
+                    raise ValueError("Неполное тело запроса")
+                request = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object, parse_constant=reject_constant)
+                result = evaluate_snapshot(request)
+                self.reply(200, result)
+            except (ValueError, TypeError, KeyError, OverflowError, RecursionError):
+                self.reply(422, {"code": "invalid_snapshot", "message": "Проверьте контракт снимка данных"})
+            except (TimeoutError, ConnectionError):
+                pass
+            except Exception:
+                logging.exception("Rule evaluation failed")
+                self.reply(500, {"code": "evaluation_failed"})
+            finally:
+                slots.release()
+
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8090)
+    args = parser.parse_args()
+    server = make_server(args.host, args.port, os.environ.get("ML_SERVICE_TOKEN", ""))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

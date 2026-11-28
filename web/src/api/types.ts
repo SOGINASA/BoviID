@@ -416,7 +416,7 @@ export interface TodayRow {
 }
 
 export interface TodayList {
-  key: 'milk_withhold' | 'preg_check' | 'calvings' | 'repeat_breeders' | 'high_scc' | 'overdue_tests'
+  key: 'milk_withhold' | 'preg_check' | 'calvings' | 'repeat_breeders' | 'high_scc' | 'overdue_tests' | 'data_review'
   title: string
   empty: string
   total: number
