@@ -62,8 +62,8 @@ type Result struct {
 }
 
 type Client struct {
-	endpoint, token string
-	http            *http.Client
+	base, endpoint, token string
+	http                  *http.Client
 }
 
 func New(baseURL, token string) (*Client, error) {
@@ -74,7 +74,8 @@ func New(baseURL, token string) (*Client, error) {
 	if len(token) < 32 {
 		return nil, errors.New("ML_SERVICE_TOKEN requires at least 32 characters")
 	}
-	return &Client{strings.TrimRight(baseURL, "/") + "/v1/evaluate", token,
+	base := strings.TrimRight(baseURL, "/")
+	return &Client{base, base + "/v1/evaluate", token,
 		&http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
