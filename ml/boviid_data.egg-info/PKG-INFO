@@ -1,0 +1,23 @@
+Metadata-Version: 2.4
+Name: boviid-data
+Version: 0.1.2
+Summary: Local Excel audit and data preparation for BoviID
+Requires-Python: >=3.11
+Requires-Dist: openpyxl<4,>=3.1
+Requires-Dist: tzdata>=2024.1
+Provides-Extra: serving
+Requires-Dist: numpy<3,>=1.26; extra == "serving"
+Requires-Dist: pandas<3,>=2.2; extra == "serving"
+Requires-Dist: scikit-learn<2,>=1.5; extra == "serving"
+Requires-Dist: scipy<2,>=1.12; extra == "serving"
+Requires-Dist: joblib<2,>=1.4; extra == "serving"
+Requires-Dist: threadpoolctl<4,>=3.1; extra == "serving"
+Requires-Dist: xgboost-cpu<4,>=2.1; platform_system == "Linux" and extra == "serving"
+Provides-Extra: training
+Requires-Dist: numpy<3,>=1.26; extra == "training"
+Requires-Dist: pandas<3,>=2.2; extra == "training"
+Requires-Dist: scikit-learn<2,>=1.5; extra == "training"
+Requires-Dist: scipy<2,>=1.12; extra == "training"
+Requires-Dist: joblib<2,>=1.4; extra == "training"
+Requires-Dist: threadpoolctl<4,>=3.1; extra == "training"
+Requires-Dist: xgboost<4,>=2.1; extra == "training"

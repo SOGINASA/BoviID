@@ -1,0 +1,8 @@
+[console_scripts]
+boviid-attention = boviid_ml.rules.attention_report:main
+boviid-improve-conception = boviid_ml.models.conception_v2:main
+boviid-milk-review = boviid_ml.rules.legacy:main
+boviid-rules-service = boviid_ml.service:main
+boviid-stage = boviid_ml.importer.pipeline:main
+boviid-task-proposals = boviid_ml.rules.task_report:main
+boviid-train-conception = boviid_ml.models.conception:main
