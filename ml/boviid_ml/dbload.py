@@ -170,8 +170,11 @@ def build(db, replace=False):
     imp = dict(db.get("import") or {})
     started = imp.pop("started_at", None) or db["meta"].get("built_at")
     imp.pop("id", None)
-    s.copy("import_batches", ["id", "file_name", "file_sha256", "status", "started_at", "finished_at", "stats"],
-           [(batch_id, db["meta"]["file_name"], db["meta"]["file_sha256"], "done", started, started, imp)])
+    # Upsert: an upload through the API has already created this batch as «running».
+    s.sql("INSERT INTO import_batches (id, file_name, file_sha256, status, started_at, finished_at, stats) VALUES "
+          f"({literal(batch_id)}, {literal(db['meta']['file_name'])}, {literal(db['meta']['file_sha256'])}, 'done', "
+          f"{literal(started)}, now(), {literal(dumps(imp))}::jsonb) ON CONFLICT (id) DO UPDATE SET status = 'done', "
+          "finished_at = now(), stats = EXCLUDED.stats, error = NULL;")
 
     counts["animals"] = s.copy("animals", ["id", "sex", "birth_date", "breed_id", "name", "origin", "origin_country", "foreign_id",
                                            "arrival_date", "sire_bull_id", "status", "created_from"],

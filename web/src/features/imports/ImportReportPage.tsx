@@ -140,8 +140,21 @@ export default function ImportReportPage() {
         }
       />
       {q.isPending && <Skeleton className="h-96 w-full" />}
+      {b && (b.status === 'running' || b.status === 'queued') && (
+        <div role="status" className="card mb-6 flex items-center gap-3 px-5 py-4 text-md">
+          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" aria-hidden />
+          Идёт загрузка: очистка, сопоставление и запись в базу занимают около двух минут. Страница обновится
+          сама.
+        </div>
+      )}
+      {b?.status === 'failed' && (
+        <div role="alert" className="card mb-6 border-l-4 border-l-[var(--danger)] px-5 py-4 text-md">
+          <span className="font-medium text-danger">Импорт не выполнен.</span>{' '}
+          {b.error ?? 'Не удалось обработать файл'}. Данные не изменены.
+        </div>
+      )}
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
-      {b && (
+      {b && b.status === 'done' && (
         <div className="space-y-6">
           <div className="grid grid-cols-5 divide-x divide-border border-y border-border tablet:grid-cols-2 tablet:divide-x-0">
             {[

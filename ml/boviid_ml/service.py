@@ -7,8 +7,9 @@ import json
 import logging
 import os
 import threading
+import urllib.parse
 
-from . import serving
+from . import serving, workbook_import
 from .integration import CONTRACT_VERSION, evaluate_snapshot
 
 MAX_BODY = 16 * 1024 * 1024
@@ -75,6 +76,9 @@ def make_server(host, port, token):
             routes = {"/v1/evaluate": evaluate_snapshot, "/v1/predict/conception": serving.predict_conception,
                       "/v1/predict/batch": serving.predict_batch}
             handler = routes.get(self.path)
+            if self.path == "/v1/import":
+                self.import_workbook()
+                return
             if handler is None:
                 self.reply(404, {"code": "not_found"})
                 return
@@ -115,6 +119,37 @@ def make_server(host, port, token):
             finally:
                 slots.release()
 
+        def import_workbook(self):
+            if not self.authorized():
+                return
+            if self.headers.get("Transfer-Encoding") or self.headers.get_content_type() != "application/octet-stream":
+                self.reply(415, {"code": "xlsx_bytes_required"})
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "-1"))
+            except ValueError:
+                size = -1
+            if size <= 0 or size > MAX_BODY:
+                self.reply(413 if size > MAX_BODY else 411, {"code": "invalid_body_size"})
+                return
+            try:
+                raw = self.rfile.read(size)
+                if len(raw) != size:
+                    raise ValueError("Неполное тело запроса")
+                name = urllib.parse.unquote(self.headers.get("X-File-Name", "upload.xlsx"))
+                self.reply(200, workbook_import.import_workbook(raw, name))
+            except workbook_import.ImportUnavailable as error:
+                self.reply(503, {"code": "import_unavailable", "message": str(error)})
+            except workbook_import.ImportFailed as error:
+                self.reply(409, {"code": "import_failed", "message": str(error)})
+            except ValueError as error:
+                self.reply(422, {"code": "invalid_workbook", "message": str(error)})
+            except (TimeoutError, ConnectionError):
+                pass
+            except Exception:
+                logging.exception("Workbook import failed")
+                self.reply(500, {"code": "import_failed", "message": "Не удалось обработать файл"})
+
     return ThreadingHTTPServer((host, port), Handler)
 
 
@@ -124,11 +159,12 @@ def main():
     parser.add_argument("--port", type=int, default=8090)
     args = parser.parse_args()
     server = make_server(args.host, args.port, os.environ.get("ML_SERVICE_TOKEN", ""))
-    try:
-        bundle = serving.load_conception()
-        logging.warning("conception model: %s", bundle["metadata"]["model_version"] if bundle else "not configured")
-    except serving.ModelNotReady as error:
-        logging.warning("conception model unavailable: %s", error)
+    for name, loader in (("conception", serving.load_conception), ("cull_risk_90d", serving.load_cull)):
+        try:
+            bundle = loader()
+            logging.warning("%s model: %s", name, bundle["metadata"]["model_version"] if bundle else "not configured")
+        except serving.ModelNotReady as error:
+            logging.warning("%s model unavailable: %s", name, error)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

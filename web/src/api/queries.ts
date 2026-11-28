@@ -152,7 +152,16 @@ export const usePredictInsemination = (
   extra: InseminationPlanExtra = {},
 ) =>
   useQuery({
-    queryKey: ['predict', 'insemination', animalId, bullId, date, extra.sexed, extra.technician, extra.heat_detection],
+    queryKey: [
+      'predict',
+      'insemination',
+      animalId,
+      bullId,
+      date,
+      extra.sexed,
+      extra.technician,
+      extra.heat_detection,
+    ],
     queryFn: async () =>
       readPredictionResponse(
         predictionSchema,
@@ -194,7 +203,13 @@ export const useDictionaries = () =>
 export const useImports = () =>
   useQuery({ queryKey: ['imports'], queryFn: () => api.get<T.ImportBatch[]>('/imports') })
 export const useImport = (id: string) =>
-  useQuery({ queryKey: ['imports', id], queryFn: () => api.get<T.ImportBatch>(`/imports/${id}`) })
+  useQuery({
+    queryKey: ['imports', id],
+    queryFn: () => api.get<T.ImportBatch>(`/imports/${id}`),
+    // a fresh upload is loaded in the background: poll until it settles
+    refetchInterval: (q) =>
+      q.state.data?.status === 'running' || q.state.data?.status === 'queued' ? 3000 : false,
+  })
 
 export const useIssueCounts = (enabled = true) =>
   useQuery({

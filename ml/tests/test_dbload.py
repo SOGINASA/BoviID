@@ -76,3 +76,23 @@ class LoaderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorkbookImportTests(unittest.TestCase):
+    def test_safe_name_and_guards(self):
+        import os
+        from unittest.mock import patch
+        from boviid_ml import workbook_import as wi
+        self.assertEqual(wi.safe_name("../../etc/Кейс 1.xlsx"), "Кейс 1.xlsx")
+        self.assertEqual(wi.safe_name("script.sh"), "upload.xlsx")
+        with patch.dict(os.environ, {"DATABASE_URL": ""}):
+            with self.assertRaises(wi.ImportUnavailable):
+                wi.import_workbook(b"PK..", "a.xlsx")
+        with patch.dict(os.environ, {"DATABASE_URL": "postgres://x"}):
+            with self.assertRaises(ValueError):
+                wi.import_workbook(b"not a zip", "a.xlsx")
+
+    def test_batch_is_upserted_for_api_uploads(self):
+        script, report = dbload.build(fixtures())
+        self.assertIn("ON CONFLICT (id) DO UPDATE SET status = 'done'", script)
+        self.assertEqual(report["batch_id"], dbload.uid("batch", "0" * 64))

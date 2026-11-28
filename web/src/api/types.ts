@@ -466,6 +466,8 @@ export interface ImportBatch {
   totals: { rows: number; accepted: number; fixed: number; review: number; rejected: number }
   sheets: ImportSheetReport[]
   new_calves_from_calving_log: number
+  /** Why a failed import stopped (Russian, from the import service). */
+  error?: string | null
 }
 
 export interface IssueCandidate {

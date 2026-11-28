@@ -55,7 +55,7 @@ type Audit struct { ID string `gorm:"primaryKey;type:uuid"`; UserID *string `gor
 func (Audit) TableName() string { return "audit_log" }
 type PublicLink struct { ID string `gorm:"primaryKey;type:uuid"`; AnimalID string `gorm:"type:uuid;index"`; TokenHash string `gorm:"uniqueIndex"`; TokenCiphertext []byte; CreatedBy string `gorm:"type:uuid"`; CreatedAt time.Time; RevokedAt *time.Time }
 func (PublicLink) TableName() string { return "public_links" }
-type ImportBatch struct { ID string `gorm:"primaryKey;type:uuid"`; FileName string; FileSHA256 string `gorm:"uniqueIndex"`; Status string; StartedAt time.Time; FinishedAt *time.Time; UserID *string `gorm:"type:uuid"`; Stats datatypes.JSON }
+type ImportBatch struct { ID string `gorm:"primaryKey;type:uuid"`; FileName string; FileSHA256 string `gorm:"uniqueIndex"`; Status string; StartedAt time.Time; FinishedAt *time.Time; UserID *string `gorm:"type:uuid"`; Stats datatypes.JSON; Error *string }
 func (ImportBatch) TableName() string { return "import_batches" }
 
 var permissions = map[string][]string{
@@ -98,7 +98,7 @@ func main() {
 	}
 	asOfDate = strings.TrimSpace(os.Getenv("AS_OF_DATE"))
 	if asOfDate != "" { if _,err:=time.Parse("2006-01-02",asOfDate);err!=nil { logger.Error("AS_OF_DATE must use YYYY-MM-DD"); os.Exit(1) } }
-	if asOfDate == "" { var latest *time.Time; database.Raw("SELECT max(event_date) FROM animal_events WHERE deleted_at IS NULL").Scan(&latest); if latest != nil { asOfDate = latest.Format("2006-01-02") } else { loc,err:=time.LoadLocation("Asia/Qyzylorda"); if err!=nil { loc=time.UTC }; asOfDate = time.Now().In(loc).Format("2006-01-02") } }
+	if asOfDate == "" { var latest *time.Time; database.Raw("SELECT max(event_date) FROM animal_events WHERE deleted_at IS NULL").Scan(&latest); if latest != nil && !latest.IsZero() { asOfDate = latest.Format("2006-01-02") } else { loc,err:=time.LoadLocation("Asia/Qyzylorda"); if err!=nil { loc=time.UTC }; asOfDate = time.Now().In(loc).Format("2006-01-02") } }
 	if err:=configureRules();err!=nil{logger.Error("rules configuration invalid","error",err);os.Exit(1)}
 	startPredictionWorker()
 	r := gin.New(); r.Use(requestID(), gin.Recovery(), accessLog())

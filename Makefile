@@ -28,7 +28,8 @@ train: stage
 	  --output ml/artifacts/conception/v2.1-$(STAMP) \
 	  --as-of $(AS_OF) --evaluate-reused-holdout --promote
 	$(PYTHON) web/mock/build_fixtures.py "$(XLSX)"
-	$(PYTHON) -m boviid_ml.models.cull_risk --fixtures web/mock/.data/db.json 	  --output ml/artifacts/cull_risk_90d/v1.0-$(STAMP) --promote
+	$(PYTHON) -m boviid_ml.models.cull_risk --fixtures web/mock/.data/db.json \
+	  --output ml/artifacts/cull_risk_90d/v1.0-$(STAMP) --promote
 
 test-ml:
 	cd ml && $(PYTHON) -m pytest -q
