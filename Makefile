@@ -7,7 +7,14 @@ STAMP   := $(shell date +%Y%m%d-%H%M%S)
 export PYTHONPATH := ml
 export LOKY_MAX_CPU_COUNT := 2
 
-.PHONY: stage train test-ml
+.PHONY: stage train load-db test-ml
+
+## Перенос данных Excel в PostgreSQL запущенного docker compose (пустая база).
+## REPLACE=1 — сначала очистить животных и импорт (пользователи и группы сохраняются).
+load-db:
+	$(PYTHON) web/mock/build_fixtures.py "$(XLSX)"
+	$(PYTHON) -m boviid_ml.dbload --fixtures web/mock/.data/db.json --output data/load.sql $(if $(REPLACE),--replace,)
+	docker compose exec -T db sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < data/load.sql
 
 ## Проверенный пакет данных из Excel (data/staged/<batch_id>)
 stage:
