@@ -199,6 +199,17 @@
     transform: none;
   }
 }
+@keyframes scan-line {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translateY(calc(min(460px, 100vw - 32px) * 0.72 - 2px));
+    opacity: 1;
+  }
+}
 @keyframes sheet-up {
   from {
     opacity: 0;

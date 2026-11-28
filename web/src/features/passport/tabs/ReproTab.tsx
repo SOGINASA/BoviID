@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { useReproduction } from '@/api/queries'
+import { usePredictions, useReproduction } from '@/api/queries'
+import { PredictionPending, PredictionView } from '../PredictionCard'
 import type { AnimalDetail } from '@/api/types'
 import { Empty, ErrorState, Section, Skeleton, SourceNote } from '@/ui/States'
 import { Table, Td, Th, THead, Tr } from '@/ui/Table'
@@ -8,13 +9,27 @@ import { date, daysBetween, EASE_TITLE, inv, num, sourceRef } from '@/lib/format
 
 export function ReproTab({ a }: { a: AnimalDetail }) {
   const q = useReproduction(a.id)
+  const pred = usePredictions(a.id)
   const r = a.state.repro
   if (q.isPending) return <Skeleton className="h-64 w-full" />
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />
   const { inseminations, calvings } = q.data
 
+  const conception = pred.data?.conception
   return (
     <div className="space-y-6">
+      {a.sex === 'female' && a.status === 'in_herd' && (
+        <section aria-label="Прогноз оплодотворения" className="card">
+          {conception ? (
+            <PredictionView p={conception} title="Шанс оплодотворения" />
+          ) : (
+            <PredictionPending
+              what="Прогноз шанса оплодотворения с объяснением причин"
+              className="px-5 py-4"
+            />
+          )}
+        </section>
+      )}
       {r && (
         <div className="grid grid-cols-4 divide-x divide-border border-y border-border tablet:grid-cols-2">
           <div className="py-3 pr-4">

@@ -369,6 +369,41 @@ function todayFor(u: T.User): T.Today {
   }).sort((x, y) => cmp(String(x.group), String(y.group)) || (x.inv ?? 0) - (y.inv ?? 0))
   lists.push({ key: 'milk_withhold', title: 'Молоко не сдавать', empty: 'Сегодня нет коров с ограничением по молоку', total: milk.length, columns: [{ key: 'drug', title: 'Препарат' }, { key: 'diagnosis', title: 'Диагноз' }, { key: 'until', title: 'Можно сдавать с' }, { key: 'left', title: 'Осталось, дн.', numeric: true }], rows: milk })
 
+  // Запуск: стельная дойная корова, до отёла ≈ dry_off_days — пора переводить в сухостой
+  if (can(u, 'repro:read') || can(u, 'movements:write')) {
+    const dryDays = cfg.dry_off_days ?? 60
+    const lead = cfg.dry_off_lead_days ?? 10
+    const dry: T.TodayRow[] = []
+    for (const a of live) {
+      const s = db.states[a.id]
+      const r = s?.repro
+      // calving date already passed → it is «перехаживает» in the calvings list, too late to dry off
+      if (!r || r.state !== 'pregnant' || !r.expected_calving || r.expected_calving <= asOf() || s.dim == null) continue
+      const kind = groupKind.get(s.group)
+      if (kind !== 'lactating') continue
+      const dryOn = addDays(r.expected_calving, -dryDays)
+      const left = daysBetween(asOf(), dryOn)
+      if (left > lead) continue
+      const lastMilk = s.last_milk?.kg ?? null
+      dry.push(row(a, { dry_on: dryOn, left, calving: r.expected_calving, milk: lastMilk, note: left < 0 ? `просрочен на ${-left} дн.` : left === 0 ? 'сегодня' : null }))
+    }
+    dry.sort((x, y) => Number(x.cells.left) - Number(y.cells.left))
+    lists.push({
+      key: 'dry_off',
+      title: 'Запуск — перевод в сухостой',
+      empty: `Нет коров, которым пора в сухостой в ближайшие ${lead} дней`,
+      total: dry.length,
+      columns: [
+        { key: 'dry_on', title: 'Дата запуска' },
+        { key: 'left', title: 'Через, дн.', numeric: true },
+        { key: 'calving', title: 'Ожидаемый отёл' },
+        { key: 'milk', title: 'Посл. удой, кг', numeric: true },
+        { key: 'note', title: '' },
+      ],
+      rows: dry,
+    })
+  }
+
   if (can(u, 'repro:read')) {
     const checks: T.TodayRow[] = []
     const calvings: T.TodayRow[] = []
@@ -925,6 +960,127 @@ route('GET', '/herd/gaps', ({ req, query }) => {
     page: paged(items, query),
   }
 })
+// ------------------------------------------------------------------ analytics
+
+/** Wilson 95% interval — honest uncertainty for small samples. */
+function wilson(k: number, n: number): [number, number] {
+  if (!n) return [0, 0]
+  const z = 1.96
+  const p = k / n
+  const d = 1 + (z * z) / n
+  const c = (p + (z * z) / (2 * n)) / d
+  const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d
+  return [Math.max(0, c - h), Math.min(1, c + h)]
+}
+
+let attemptNo: Map<string, number> | null = null
+function attempts() {
+  if (attemptNo) return attemptNo
+  attemptNo = new Map()
+  for (const [aid, m] of evByAnimal) {
+    const calv = (m.get('calving') ?? []).map((c) => c.date)
+    let n = 0
+    let lastCalv = ''
+    for (const e of m.get('insemination') ?? []) {
+      const c = calv.filter((d) => d <= e.date).at(-1) ?? ''
+      if (c !== lastCalv) {
+        n = 0
+        lastCalv = c
+      }
+      n += 1
+      attemptNo.set(e.id, n)
+    }
+    void aid
+  }
+  return attemptNo
+}
+
+route('GET', '/analytics/reproduction', ({ req, query }) => {
+  need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
+  const period = query.get('period') === 'all' ? 'all' : '12m'
+  const from = period === 'all' ? '0000' : addDays(asOf(), -365)
+  const att = attempts()
+  const rows = db.events.insemination.filter((e) => e.check_result && e.date >= from)
+  const herdK = rows.filter((e) => e.check_result === 'pregnant').length
+  const herd = rows.length ? herdK / rows.length : 0
+  const group = (keyOf: (e: Raw) => string | null, label: (k: string) => string, extra?: (k: string) => string | null): T.ReproStat[] => {
+    const m = new Map<string, { n: number; k: number }>()
+    for (const e of rows) {
+      const key = keyOf(e)
+      if (!key) continue
+      const x = m.get(key) ?? { n: 0, k: 0 }
+      x.n++
+      if (e.check_result === 'pregnant') x.k++
+      m.set(key, x)
+    }
+    return [...m.entries()]
+      .map(([key, x]) => {
+        const [lo, hi] = wilson(x.k, x.n)
+        return { key, label: label(key), sub: extra?.(key) ?? null, n: x.n, pregnant: x.k, rate: x.k / x.n, ci_low: lo, ci_high: hi, small: x.n < 30 }
+      })
+      .sort((a, b) => b.rate - a.rate)
+  }
+  const res: T.ReproAnalytics = {
+    as_of: asOf(),
+    period,
+    total: rows.length,
+    pregnant: herdK,
+    herd_rate: herd,
+    by_bull: group(
+      (e) => e.bull_id,
+      (k) => bullById.get(k)?.name ?? k,
+      (k) => {
+        const b = bullById.get(k)
+        return b ? `${b.code} · ${b.breed}${b.country ? ` · ${b.country}` : ''}` : null
+      },
+    ),
+    by_technician: group((e) => e.technician, (k) => k),
+    by_detection: group((e) => e.heat_detection, (k) => (k === 'synchronization' ? 'Синхронизация' : 'Наблюдение (по охоте)')),
+    by_attempt: group(
+      (e) => { const n = att.get(e.id) ?? 1; return n >= 4 ? '4' : String(n) },
+      (k) => (k === '4' ? '4-я и далее' : `${k}-я попытка`),
+    ).sort((a, b) => a.key.localeCompare(b.key)),
+    by_sexed: group((e) => (e.sexed ? 'sexed' : 'conv'), (k) => (k === 'sexed' ? 'Сексированное семя' : 'Обычное семя')),
+  }
+  return res
+})
+
+// Predictions are served by the ML service (XGBoost + SHAP). Until models are trained
+// the API honestly reports that — the mock never computes or invents scores.
+route('GET', '/animals/:id/predictions', ({ req, params }) => {
+  need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
+  requireAnimal(params.id)
+  const res: T.Predictions = { models_ready: false, conception: null, cull_risk_90d: null }
+  return res
+})
+route('POST', '/predict/insemination', ({ req }) => {
+  need(currentUser(req), 'repro:read', 'зоотехнику, ветврачу и руководителю')
+  throw new HttpError(503, 'model_not_ready', 'Модель ещё не обучена')
+})
+
+/** Camera scan → animal: verify-QR link from the printout, INZH (any spelling) or inventory number. */
+route('GET', '/scan/resolve', ({ req, query }) => {
+  currentUser(req)
+  const code = (query.get('code') ?? '').trim()
+  if (!code) throw new HttpError(422, 'validation', 'Пустой код')
+  const token = /\/verify\/([A-Za-z0-9_-]+)/.exec(code)?.[1]
+  if (token) {
+    const id = publicLinks.get(token)
+    if (!id) throw new HttpError(404, 'not_found', 'QR от отозванной или чужой выписки')
+    return { animal_id: id, matched: 'qr' }
+  }
+  const compact = code.replace(/\s+/g, '').toUpperCase()
+  const inzh = compact.startsWith('T') ? 'KZ' + compact : compact
+  const digits = compact.replace(/\D/g, '')
+  const byInzh = db.animals.filter((a) => a.inzh && (a.inzh === inzh || (digits.length === 9 && a.inzh.endsWith(digits))))
+  if (byInzh.length === 1) return { animal_id: byInzh[0].id, matched: 'inzh' }
+  if (/^\d{1,6}$/.test(compact)) {
+    const ids = (invIndex.get(Number(compact)) ?? []).map((id) => byId.get(id)).filter((a) => a.status === 'in_herd')
+    if (ids.length === 1) return { animal_id: ids[0].id, matched: 'inv' }
+  }
+  throw new HttpError(404, 'not_found', `Код «${code.slice(0, 40)}» не найден среди животных`)
+})
+
 route('GET', '/today', ({ req }) => todayFor(currentUser(req)))
 route('GET', '/dictionaries', ({ req }) => (currentUser(req), dictionaries()))
 

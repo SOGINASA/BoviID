@@ -4,7 +4,15 @@ import { Controller, useForm, type FieldValues, type Path, type UseFormReturn } 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ApiError } from '@/api/client'
-import { useAnimal, useBulkVetProcedure, useCreateEvent, useDictionaries, useUndoEvent } from '@/api/queries'
+import {
+  useAnimal,
+  useBulkVetProcedure,
+  useCreateEvent,
+  useDictionaries,
+  usePredictInsemination,
+  useUndoEvent,
+} from '@/api/queries'
+import { PredictionPending, PredictionView } from '@/features/passport/PredictionCard'
 import type { AnimalDetail, NewEventType, SearchHit } from '@/api/types'
 import { useAuth } from '@/app/auth'
 import { Button } from '@/ui/Button'
@@ -178,6 +186,28 @@ const DateField = (
     )}
   </Field>
 )
+
+/** Model hint under the bull choice; quiet when the model is not trained yet. */
+function ConceptionHint({
+  animalId,
+  bullId,
+  date: d,
+}: {
+  animalId: string | null
+  bullId: string
+  date: string
+}) {
+  const q = usePredictInsemination(animalId, bullId, d)
+  if (!animalId || !bullId) return null
+  if (q.isFetching && !q.data) return <div className="skeleton h-10 w-full rounded-lg" aria-hidden />
+  if (q.data)
+    return (
+      <div className="rounded-lg border border-border bg-raised px-4 py-3">
+        <PredictionView p={q.data} title="Шанс с этим быком" compact />
+      </div>
+    )
+  return <PredictionPending what="Шанс оплодотворения с выбранным быком" />
+}
 
 // ------------------------------------------------------------------ forms
 
@@ -372,6 +402,11 @@ function InseminationForm({ initial, asOf }: { initial: string | null; asOf: str
           </Select>
         )}
       </Field>
+      <ConceptionHint
+        animalId={sel.hit?.id ?? null}
+        bullId={form.watch('bull_id')}
+        date={form.watch('date')}
+      />
       <Field label="Как выявили охоту">
         {() => (
           <Controller

@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, Beef, Droplets, FileWarning, Milk, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Beef, Droplets, FileWarning, Milk, type LucideIcon } from 'lucide-react'
 import { useCountUp } from '@/lib/motion'
+import { useAuth } from '@/app/auth'
+import { ButtonLink } from '@/ui/Button'
 import { useHerdSummary } from '@/api/queries'
 import type { HerdGroupRow } from '@/api/types'
 import { ErrorState, PageHeader, Section, Skeleton } from '@/ui/States'
@@ -88,6 +90,7 @@ function CountNum({ value, digits = 0 }: { value: number | null; digits?: number
 }
 
 export default function HerdPage() {
+  const { can } = useAuth()
   const q = useHerdSummary()
   const nav = useNavigate()
   const d = q.data
@@ -100,6 +103,13 @@ export default function HerdPage() {
           d
             ? `Состояние на ${date(d.as_of)}. Клик по числу открывает список животных.`
             : 'Состояние стада на дату данных'
+        }
+        actions={
+          can('repro:read') ? (
+            <ButtonLink to="/herd/reproduction" variant="soft">
+              Быки и техники <ArrowRight size={16} aria-hidden />
+            </ButtonLink>
+          ) : null
         }
       />
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
