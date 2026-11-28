@@ -15,7 +15,7 @@ from boviid_ml.rules import (CalvingEvent, InseminationEvent, MilkObservation, P
                              evaluate_reproduction, evaluate_scc)
 from boviid_ml.rules.attention_report import build_attention_report, policy_from_file
 from boviid_ml.importer.pipeline import build_package
-from test_pipeline import make_workbook, load_jsonl
+from .test_pipeline import make_workbook, load_jsonl
 
 
 def day(value):

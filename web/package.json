@@ -12,7 +12,7 @@
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint src --ext .ts,.tsx",
     "format": "prettier --write src",
-    "test": "vitest run",
+    "test": "vitest run --config vitest.config.ts",
     "e2e": "playwright test"
   },
   "dependencies": {
