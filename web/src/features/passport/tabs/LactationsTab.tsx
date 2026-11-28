@@ -89,7 +89,7 @@ function Curves({ lacs }: { lacs: Lactation[] }) {
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
         <span className="flex items-center gap-2">
-          <span aria-hidden className="h-0.5 w-5 bg-accent" /> Лактация {last?.lac}
+          <span aria-hidden className="h-0.5 w-5 bg-ed-graphite" /> Лактация {last?.lac}
           {last?.current ? ' (текущая)' : ' (последняя)'}
         </span>
         {series.length > 1 && (
@@ -138,14 +138,14 @@ function Curves({ lacs }: { lacs: Lactation[] }) {
                   dataKey="milk"
                   name={`Лактация ${s.lac}`}
                   type="monotone"
-                  stroke={isLast ? 'var(--accent)' : 'var(--border-strong)'}
+                  stroke={isLast ? 'var(--ed-graphite)' : 'var(--border-strong)'}
                   strokeWidth={isLast ? 2 : 1.5}
                   dot={<SuspectDot />}
                   activeDot={{
                     r: 4,
                     stroke: 'var(--surface)',
                     strokeWidth: 2,
-                    fill: isLast ? 'var(--accent)' : 'var(--ink-muted)',
+                    fill: isLast ? 'var(--ed-graphite)' : 'var(--ink-muted)',
                   }}
                   isAnimationActive={false}
                 />

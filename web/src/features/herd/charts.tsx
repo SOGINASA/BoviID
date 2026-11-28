@@ -1,9 +1,9 @@
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -35,7 +35,7 @@ export function MonthlyMilkChart({ data }: { data: { month: string; avg_kg: numb
   return (
     <div className="h-[240px] w-full" role="img" aria-label="Средний удой на корову по месяцам">
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 12, right: 16, bottom: 0, left: -8 }}>
+        <AreaChart data={data} margin={{ top: 12, right: 16, bottom: 0, left: -8 }}>
           <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" />
           <XAxis
             dataKey="month"
@@ -59,17 +59,28 @@ export function MonthlyMilkChart({ data }: { data: { month: string; avg_kg: numb
             tickCount={5}
             tickFormatter={(v: number) => num(v)}
           />
-          <Tooltip content={<MilkTip />} cursor={{ stroke: 'var(--border-strong)', strokeWidth: 1 }} />
-          <Line
+          <Tooltip
+            content={<MilkTip />}
+            cursor={{ stroke: 'var(--ed-graphite)', strokeWidth: 1, strokeDasharray: '3 3' }}
+          />
+          <defs>
+            <linearGradient id="milk-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--ed-mint)" stopOpacity={0.85} />
+              <stop offset="100%" stopColor="var(--ed-mint)" stopOpacity={0.1} />
+            </linearGradient>
+          </defs>
+          <Area
             type="monotone"
             dataKey="avg_kg"
-            stroke="var(--accent)"
+            stroke="var(--ed-graphite)"
             strokeWidth={2}
+            fill="url(#milk-fill)"
+            baseValue="dataMin"
             dot={false}
-            activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }}
+            activeDot={{ r: 4.5, fill: 'var(--ed-graphite)', stroke: 'var(--surface)', strokeWidth: 2 }}
             isAnimationActive={false}
           />
-        </LineChart>
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   )
@@ -115,8 +126,8 @@ export function DisposalReasonsChart({ data }: { data: { reason: string; count: 
           <Tooltip content={<ReasonTip />} cursor={{ fill: 'var(--surface-sunken)' }} />
           <Bar
             dataKey="count"
-            fill="var(--chart-4)"
-            radius={[0, 3, 3, 0]}
+            fill="var(--ed-sage)"
+            radius={[0, 4, 4, 0]}
             maxBarSize={16}
             isAnimationActive={false}
             label={{ position: 'right', fill: 'var(--ink)', fontSize: 13, formatter: (v: number) => num(v) }}

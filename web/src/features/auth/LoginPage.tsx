@@ -7,7 +7,8 @@ import type { Role } from '@/api/types'
 import { useLogin } from '@/app/auth'
 import { Button } from '@/ui/Button'
 import { Field, Input } from '@/ui/Field'
-import { Logo, OrnamentBand, Rosette } from '@/ui/brand'
+import { Logo } from '@/ui/brand'
+import { EdIcon, Eyebrow, Mark } from '@/ui/editorial'
 import { ROLE_TITLE } from '@/lib/format'
 
 const WHAT_YOU_SEE: Record<Role, string> = {
@@ -51,28 +52,25 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-bg">
-      <Rosette
-        className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 text-gold-soft"
-        strokeWidth={2.6}
-      />
-      <Rosette
-        className="pointer-events-none absolute -bottom-28 -right-28 h-96 w-96 text-accent-soft"
-        strokeWidth={2.6}
-      />
+    <div className="relative isolate min-h-screen overflow-hidden bg-ed-milk">
+      <div aria-hidden className="ed-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
       <div className="relative mx-auto grid min-h-screen max-w-[1120px] grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-14 px-6 py-10 tablet:grid-cols-1 tablet:gap-8 phone:px-4">
         <section aria-labelledby="login-title" className="enter max-w-[380px] tablet:max-w-none">
           <Link
             to="/"
-            className="mb-10 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-ink"
+            className="mb-10 inline-flex items-center gap-2 text-sm text-[#4d4d4d] transition-colors hover:text-ed-graphite"
           >
             <ArrowLeft size={16} aria-hidden /> О сервисе
           </Link>
           <Logo className="mb-8 flex" />
-          <h1 id="login-title" className="text-3xl">
-            Вход
+          <Eyebrow className="mb-4">Рабочая область</Eyebrow>
+          <h1
+            id="login-title"
+            className="font-display text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-ed-graphite phone:text-[32px]"
+          >
+            <Mark>Вход</Mark> в паспорт стада
           </h1>
-          <p className="mt-1.5 text-md text-muted">Цифровой паспорт КРС · ТОО «Якорь-СК»</p>
+          <p className="mt-3 text-md text-[#4d4d4d]">Цифровой паспорт КРС · ТОО «Якорь-СК»</p>
           <form onSubmit={submit} className="mt-8 flex flex-col gap-4" noValidate>
             <Field label="Логин">
               {(id) => (
@@ -111,22 +109,25 @@ export default function LoginPage() {
 
         <section
           aria-labelledby="demo-title"
-          className="enter card relative"
+          className="enter relative overflow-hidden rounded-[28px] bg-ed-mint phone:rounded-[22px]"
           style={{ '--i': 2 } as React.CSSProperties}
         >
-          <OrnamentBand className="text-gold" opacity={0.45} height={14} />
-          <div className="px-6 pb-4 pt-5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-gold-soft px-3 py-1 text-sm font-medium text-gold-ink">
+          <span aria-hidden className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-ed-peach" />
+          <div className="relative px-7 pb-4 pt-7 phone:px-5 phone:pt-6">
+            <span className="inline-flex items-center gap-2 rounded-full bg-ed-graphite px-3 py-1 text-sm font-medium text-ed-milk">
               Для жюри
             </span>
-            <h2 id="demo-title" className="mt-3 text-xl">
+            <h2
+              id="demo-title"
+              className="mt-4 font-display text-[26px] font-semibold tracking-[-0.02em] text-ed-graphite"
+            >
               Демо-доступ в один клик
             </h2>
-            <p className="mt-1 text-md text-muted">
+            <p className="mt-1 max-w-[46ch] text-md text-ed-graphite">
               Каждая роль видит и вносит данные в пределах своей работы. Все данные — из файла заказчика.
             </p>
           </div>
-          <ul className="space-y-1 px-3 pb-3">
+          <ul className="relative space-y-2 px-4 pb-5 phone:px-3">
             {(demo.data ?? []).map((a, i) => {
               const Icon = ROLE_ICON[a.role]
               return (
@@ -135,19 +136,23 @@ export default function LoginPage() {
                     onClick={() => enter(a.login, a.password, a.login)}
                     disabled={!!pending}
                     aria-label={`Войти как ${ROLE_TITLE[a.role].toLowerCase()}`}
-                    className="group flex w-full items-center gap-4 rounded-lg border border-transparent px-3 py-3 text-left transition-[background-color,border-color,transform] duration-200 hover:border-border hover:bg-raised active:scale-[0.99] disabled:opacity-60"
+                    className="group flex w-full items-center gap-4 rounded-[18px] border border-transparent bg-ed-milk px-4 py-3.5 text-left text-ed-graphite transition-[background-color,border-color,transform] duration-200 hover:border-ed-graphite hover:bg-surface active:scale-[0.99] disabled:opacity-60 phone:gap-3 phone:px-3"
                   >
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent transition-transform duration-300 group-hover:scale-105">
-                      <Icon size={20} aria-hidden />
-                    </span>
+                    <EdIcon
+                      tone={(['mint', 'peach', 'sage', 'white'] as const)[i % 4]}
+                      size={44}
+                      className="transition-transform duration-300 group-hover:scale-105"
+                    >
+                      <Icon size={20} />
+                    </EdIcon>
                     <span className="min-w-0 flex-1">
                       <span className="block text-md font-medium">{ROLE_TITLE[a.role]}</span>
-                      <span className="block text-sm text-muted">{WHAT_YOU_SEE[a.role]}</span>
+                      <span className="block text-sm text-[#4d4d4d]">{WHAT_YOU_SEE[a.role]}</span>
                       <span className="mt-0.5 block font-mono text-xs text-faint">
                         {a.login} / {a.password}
                       </span>
                     </span>
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sunken text-muted transition-[background-color,color,transform] duration-200 group-hover:translate-x-0.5 group-hover:bg-accent group-hover:text-white">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface text-ed-graphite transition-[background-color,color,transform] duration-200 group-hover:translate-x-0.5 group-hover:bg-accent group-hover:text-white">
                       {pending === a.login ? (
                         <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                       ) : (

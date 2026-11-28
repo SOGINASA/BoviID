@@ -11,6 +11,8 @@ import { SkeletonRows, Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { age, inv, kg, num, PHYS_TITLE, STATUS_TITLE } from '@/lib/format'
 import type { PhysState } from '@/api/types'
 import { PhysTag, RowFlags } from './bits'
+import { AnimalsMobile } from './AnimalsMobile'
+import { usePhone } from '@/mobile/useMedia'
 
 const LIMIT = 50
 
@@ -30,6 +32,11 @@ const FLAG_FILTERS = [
 ] as const
 
 export default function AnimalsPage() {
+  const phone = usePhone()
+  return phone ? <AnimalsMobile /> : <AnimalsDesktop />
+}
+
+function AnimalsDesktop() {
   const { me } = useAuth()
   const nav = useNavigate()
   const { get, set } = useUrlState()
@@ -71,6 +78,7 @@ export default function AnimalsPage() {
     <>
       <PageHeader
         title="Животные"
+        mark="Животные"
         sub={
           q.data
             ? `${num(q.data.total)} ${showDisposed ? 'в реестре, включая выбывших' : 'в стаде'}${active.length ? ' по фильтру' : ''}`

@@ -57,6 +57,24 @@
   }
 }
 
+@layer base {
+  @media (max-width: 639px) {
+    html {
+      /* we provide our own pull-to-refresh; stop Chrome's native one */
+      overscroll-behavior-y: none;
+    }
+    body {
+      -webkit-touch-callout: none;
+    }
+    /* iOS zooms into inputs under 16px — keep every field ≥ 17px on phones */
+    input,
+    select,
+    textarea {
+      font-size: 17px !important;
+    }
+  }
+}
+
 @layer components {
   /* Card: soft surface, rounded, barely-there shadow */
   .card {
@@ -81,15 +99,17 @@
     animation: shimmer 1.6s ease-in-out infinite;
   }
   /* Content entrance, staggered by --i */
+  /* `backwards`, not `both`: a finished animation must not leave a transform behind
+     (it would turn the element into a containing block and break position: fixed inside) */
   .enter {
-    animation: enter 420ms var(--ease-out) both;
+    animation: enter 420ms var(--ease-out) backwards;
     animation-delay: calc(var(--i, 0) * 45ms);
   }
   .enter-fade {
-    animation: fade 320ms var(--ease-out) both;
+    animation: fade 320ms var(--ease-out) backwards;
   }
   .page-enter {
-    animation: enter 360ms var(--ease-out) both;
+    animation: enter 360ms var(--ease-out) backwards;
   }
   /* Scroll reveal (landing) */
   .reveal {
@@ -210,6 +230,64 @@
     opacity: 1;
   }
 }
+/* iOS sheets: spring in from the bottom, quick ease out */
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+/* notifications: drop from the top with a spring, leave upwards */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% - 24px)) scale(0.9);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-100% - 24px)) scale(0.94);
+  }
+}
+@keyframes toast-swipe-out {
+  from {
+    transform: translateY(var(--radix-toast-swipe-end-y));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--radix-toast-swipe-end-y) - 60px));
+  }
+}
+@keyframes toast-icon {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes toast-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes toast-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
 @keyframes sheet-up {
   from {
     opacity: 0;
@@ -240,4 +318,78 @@
   .draw path {
     stroke-dashoffset: 0;
   }
+}
+
+/* ── Editorial layer (direction B, shared by the landing and the app) ── */
+
+/* «плашка» behind a heading phrase: an inline background that wraps with the text */
+.ed-mark {
+  background-image: linear-gradient(var(--mark), var(--mark));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 100% 74%;
+  padding: 0 0.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: ed-mark 900ms var(--ease-out) 450ms backwards;
+}
+.ed-mark-mint {
+  --mark: var(--ed-mint);
+}
+.ed-mark-peach {
+  --mark: var(--ed-peach);
+}
+.ed-mark-milk {
+  --mark: var(--ed-milk);
+}
+@keyframes ed-mark {
+  from {
+    background-size: 0% 74%;
+  }
+}
+.reveal .ed-mark {
+  animation: none;
+  background-size: 0% 74%;
+  transition: background-size 900ms var(--ease-out) 250ms;
+}
+.reveal.is-visible .ed-mark {
+  background-size: 100% 74%;
+}
+
+/* small caps label with a short graphite rule */
+.ed-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ed-graphite);
+}
+.ed-eyebrow::before {
+  content: '';
+  width: 2rem;
+  height: 1px;
+  flex-shrink: 0;
+  background: currentColor;
+}
+
+/* faint paper grid that fades out — page headers, empty states */
+.ed-grid {
+  background-image: linear-gradient(rgba(51, 51, 51, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(51, 51, 51, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 85%);
+}
+
+/* round icon with a graphite outline, filled with an editorial tone */
+.ed-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--ed-graphite);
+  color: var(--ed-graphite);
 }

@@ -2,7 +2,10 @@ import type { ReactNode } from 'react'
 import { ApiError } from '@/api/client'
 import { Button } from './Button'
 import { Horn } from './brand'
+import { Eyebrow, withMark } from './editorial'
 import { cn } from '@/lib/cn'
+import { LargeTitle } from '@/mobile/LargeTitle'
+import { usePhone } from '@/mobile/useMedia'
 
 /** Empty: one line explaining what the emptiness means + optional action, with a quiet horn. */
 export function Empty({
@@ -71,31 +74,59 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn('skeleton h-4', className)} />
 }
 
-/** Page header: one dominant title, quiet supporting line, actions on the right. */
+/**
+ * Page header, editorial: small-caps eyebrow with a rule, one dominant title
+ * (optionally with a «плашка» on `mark`), quiet supporting line, actions on the right,
+ * a faint paper grid behind and a hairline rule below.
+ */
 export function PageHeader({
   title,
   sub,
   actions,
   eyebrow,
+  mark,
+  tone = 'mint',
 }: {
   title: ReactNode
   sub?: ReactNode
   actions?: ReactNode
   eyebrow?: ReactNode
+  /** substring of a string `title` to highlight */
+  mark?: string
+  tone?: 'mint' | 'peach'
 }) {
+  const phone = usePhone()
+  const shown = withMark(title, mark, tone)
+  if (phone)
+    return (
+      <header className="mb-5">
+        <LargeTitle text={typeof title === 'string' ? title : null} sub={sub}>
+          {shown}
+        </LargeTitle>
+        {actions && <div className="mt-3 flex flex-wrap items-center gap-2">{actions}</div>}
+      </header>
+    )
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 phone:mb-5">
-      <div className="min-w-0">
-        {eyebrow && <div className="mb-1.5 text-sm text-muted">{eyebrow}</div>}
-        <h1 className="text-3xl phone:text-2xl">{title}</h1>
-        {sub && <p className="mt-1.5 max-w-[72ch] text-md text-muted">{sub}</p>}
+    <header className="relative isolate mb-8 border-b border-[rgba(51,51,51,0.12)] pb-6">
+      <div
+        aria-hidden
+        className="ed-grid pointer-events-none absolute -inset-x-8 -top-8 bottom-0 -z-10 tablet:-inset-x-4"
+      />
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
+          <h1 className="font-display text-[40px] font-semibold leading-[1.1] tracking-[-0.03em] text-ed-graphite tablet:text-[32px]">
+            {shown}
+          </h1>
+          {sub && <p className="mt-3 max-w-[72ch] text-md leading-[1.55] text-[#4d4d4d]">{sub}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   )
 }
 
-/** Card section with a header row. */
+/** Card section with a header row: a small graphite square marks the title. */
 export function Section({
   title,
   aside,
@@ -103,8 +134,11 @@ export function Section({
   className,
   id,
   style,
+  marker,
 }: {
   title: ReactNode
+  /** replaces the default graphite square in front of the title */
+  marker?: ReactNode
   aside?: ReactNode
   children: ReactNode
   className?: string
@@ -114,7 +148,10 @@ export function Section({
   return (
     <section id={id} style={style} className={cn('card overflow-hidden', className)}>
       <div className="flex min-h-[56px] flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-3">
-        <h2 className="text-lg">{title}</h2>
+        <h2 className="flex items-center gap-2.5 text-lg text-ed-graphite">
+          {marker ?? <span aria-hidden className="h-2 w-2 shrink-0 bg-ed-graphite" />}
+          {title}
+        </h2>
         {aside}
       </div>
       {children}

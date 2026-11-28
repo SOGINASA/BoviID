@@ -2,6 +2,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Beef, Droplets, FileWarning, Milk, type LucideIcon } from 'lucide-react'
 import { useCountUp } from '@/lib/motion'
 import { useAuth } from '@/app/auth'
+import { usePhone } from '@/mobile/useMedia'
+import { HerdGroupsMobile } from './HerdGroupsMobile'
 import { ButtonLink } from '@/ui/Button'
 import { useHerdSummary } from '@/api/queries'
 import type { HerdGroupRow } from '@/api/types'
@@ -9,6 +11,7 @@ import { ErrorState, PageHeader, Section, Skeleton } from '@/ui/States'
 import { ShareBar, Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { Flag } from '@/ui/Tag'
 import { cn } from '@/lib/cn'
+import { EdIcon } from '@/ui/editorial'
 import { count, date, monthLong, num } from '@/lib/format'
 import { DisposalReasonsChart, MonthlyMilkChart } from './charts'
 
@@ -43,18 +46,13 @@ function Stat({
   tone?: 'accent' | 'gold' | 'ok' | 'warning'
   i: number
 }) {
-  const chip = {
-    accent: 'bg-accent-soft text-accent',
-    gold: 'bg-gold-soft text-gold-ink',
-    ok: 'bg-ok-soft text-ok',
-    warning: 'bg-warning-soft text-warning',
-  }[tone]
+  const chip = ({ accent: 'mint', gold: 'milk', ok: 'sage', warning: 'peach' } as const)[tone]
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <span className={cn('grid h-10 w-10 place-items-center rounded-lg', chip)}>
-          <Icon size={20} aria-hidden />
-        </span>
+        <EdIcon tone={chip} size={44}>
+          <Icon size={20} />
+        </EdIcon>
         {to && (
           <ArrowUpRight
             size={18}
@@ -63,8 +61,10 @@ function Stat({
           />
         )}
       </div>
-      <div className="mt-4 font-display text-3xl font-semibold leading-9 tracking-tight">{value}</div>
-      <div className="mt-1 text-sm text-muted">{label}</div>
+      <div className="mt-5 font-display text-[40px] font-semibold leading-none tracking-[-0.04em] text-ed-graphite phone:text-[32px]">
+        {value}
+      </div>
+      <div className="mt-2 text-sm text-[#4d4d4d]">{label}</div>
       {sub && <div className="text-xs text-faint">{sub}</div>}
     </>
   )
@@ -91,6 +91,7 @@ function CountNum({ value, digits = 0 }: { value: number | null; digits?: number
 
 export default function HerdPage() {
   const { can } = useAuth()
+  const phone = usePhone()
   const q = useHerdSummary()
   const nav = useNavigate()
   const d = q.data
@@ -99,6 +100,7 @@ export default function HerdPage() {
     <>
       <PageHeader
         title="Картина стада"
+        mark="стада"
         sub={
           d
             ? `Состояние на ${date(d.as_of)}. Клик по числу открывает список животных.`
@@ -174,7 +176,9 @@ export default function HerdPage() {
             </div>
           )}
 
+          {phone && <HerdGroupsMobile groups={d.groups} />}
           <Section
+            className="phone:hidden"
             title="Группы и состояние"
             aside={<span className="text-sm text-muted">в производственном порядке</span>}
           >

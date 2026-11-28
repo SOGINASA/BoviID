@@ -13,6 +13,9 @@ import {
   useUndoEvent,
 } from '@/api/queries'
 import { PredictionPending, PredictionView } from '@/features/passport/PredictionCard'
+import { StickyActionBar } from '@/mobile/StickyActionBar'
+import { SegmentedControl } from '@/mobile/SegmentedControl'
+import { usePhone } from '@/mobile/useMedia'
 import type { AnimalDetail, NewEventType, SearchHit } from '@/api/types'
 import { useAuth } from '@/app/auth'
 import { Button } from '@/ui/Button'
@@ -111,10 +114,13 @@ interface Done {
   message: string
 }
 
+/** After a save: toast with «Отменить» + back to the working home screen («Сегодня»). */
 function useOnSaved(type: NewEventType) {
   const toast = useToast()
   const undo = useUndoEvent()
-  return (r: Done) =>
+  const nav = useNavigate()
+  return (r: Done) => {
+    nav('/today')
     toast({
       text: r.message,
       tone: type === 'treatment' && /молоко/.test(r.message) ? 'danger' : 'ok',
@@ -127,6 +133,7 @@ function useOnSaved(type: NewEventType) {
           }),
       },
     })
+  }
 }
 
 function FormShell({
@@ -160,12 +167,18 @@ function FormShell({
           {error}
         </p>
       )}
-      <div className="flex items-center gap-3 border-t border-border pt-5">
-        <Button type="submit" variant="primary" size="lg" pending={pending} className="tablet:flex-1">
+      <StickyActionBar className="flex items-center gap-3 border-t border-border pt-5 phone:border-t-0">
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          pending={pending}
+          className="tablet:flex-1 phone:h-[50px] phone:rounded-[12px] phone:text-[17px] phone:font-semibold"
+        >
           {pending ? 'Сохраняем…' : submitLabel}
         </Button>
         <span className="text-sm text-faint tablet:hidden">Enter — сохранить</span>
-      </div>
+      </StickyActionBar>
     </form>
   )
 }
@@ -898,6 +911,7 @@ function VetBulkForm({ asOf }: { asOf: string }) {
   const dict = useDictionaries()
   const m = useBulkVetProcedure()
   const toast = useToast()
+  const nav = useNavigate()
   const [err, setErr] = useState<string | null>(null)
   const schema = z.object({
     date: isoDate,
@@ -925,7 +939,7 @@ function VetBulkForm({ asOf }: { asOf: string }) {
         result: proc?.kind === 'test' ? body.result : null,
       })
       toast({ text: r.message, tone: 'ok' })
-      form.reset({ ...body, group: '' })
+      nav('/today')
     } catch (e) {
       setErr(applyServerError(form, e))
     }
@@ -1002,6 +1016,7 @@ function VetBulkForm({ asOf }: { asOf: string }) {
 // ------------------------------------------------------------------ page
 
 export default function NewEventPage() {
+  const phone = usePhone()
   const { type = '' } = useParams()
   const [sp] = useSearchParams()
   const { me, can } = useAuth()
@@ -1043,9 +1058,20 @@ export default function NewEventPage() {
           )
         }
         title={kind.title}
+        mark={kind.title}
         sub={`Дата по умолчанию — ${date(asOf)}, исполнитель — ${me.user.full_name}`}
       />
-      {others.length > 1 && (
+      {others.length > 1 && phone && (
+        <SegmentedControl
+          scroll
+          label="Тип события"
+          value={type}
+          onChange={(v) => nav(`/events/new/${v}${initial ? `?animal=${initial}` : ''}`, { replace: true })}
+          options={others.map((k) => ({ value: k.type, label: k.short }))}
+          className="mb-6"
+        />
+      )}
+      {others.length > 1 && !phone && (
         <div className="-mt-2 mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Тип события">
           {others.map((k) => (
             <button

@@ -1,0 +1,22 @@
+{
+  "name": "BoviID — цифровой паспорт КРС",
+  "short_name": "BoviID",
+  "description": "Паспорт каждого животного, дела на сегодня и картина стада — для зоотехника, ветврача, оператора и руководителя.",
+  "lang": "ru",
+  "start_url": "/today",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F4EC",
+  "theme_color": "#F7F4EC",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Сегодня", "url": "/today" },
+    { "name": "Внести лечение", "url": "/events/new/treatment" },
+    { "name": "Животные", "url": "/animals" }
+  ]
+}

@@ -355,6 +355,8 @@ export default function ReviewPage() {
           </Link>
         }
         title="Очередь разбора"
+        mark="разбора"
+        tone="peach"
         sub="Записи, которые нельзя было привязать автоматически. Автоматически не склеиваем — решает человек."
       />
       <div className="mb-4 flex flex-wrap gap-3">

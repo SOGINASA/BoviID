@@ -27,6 +27,8 @@ export default function GapsPage() {
           </Link>
         }
         title="Неполная история"
+        mark="история"
+        tone="peach"
         sub="Животные в стаде, у которых в истории есть пробелы или противоречия. Причина — в каждой строке."
       />
       <div className="grid grid-cols-[280px_minmax(0,1fr)] items-start gap-6 tablet:grid-cols-1">

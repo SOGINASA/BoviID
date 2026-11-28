@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Printer } from 'lucide-react'
 import { useToday } from '@/api/queries'
+import { usePhone } from '@/mobile/useMedia'
+import { TodayMobile } from './TodayMobile'
 import type { TodayList } from '@/api/types'
 import { useAuth } from '@/app/auth'
 import { ButtonLink } from '@/ui/Button'
@@ -13,7 +15,8 @@ import { count, date, inv, num, ROLE_TITLE } from '@/lib/format'
 const PREVIEW = 10
 
 function cell(v: string | number | null | undefined, key: string) {
-  if (v == null || v === '') return key === 'note' || key === 'overdue' ? null : <span className="text-faint">—</span>
+  if (v == null || v === '')
+    return key === 'note' || key === 'overdue' ? null : <span className="text-faint">—</span>
   if (typeof v === 'number') return num(v, Number.isInteger(v) ? 0 : 1)
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return date(v)
   if (key === 'overdue' || key === 'note') return <Tag tone="warning">{v}</Tag>
@@ -115,14 +118,13 @@ function ListSection({ list }: { list: TodayList }) {
         'scroll-mt-24',
         isMilk && list.total > 0 && 'border-[#f1c9c4] [&>div:first-child]:bg-danger-soft',
       )}
+      marker={
+        isMilk && list.total > 0 ? (
+          <span aria-hidden className="pulse-dot h-2 w-2 shrink-0 rounded-full bg-danger text-danger" />
+        ) : undefined
+      }
       title={
         <span className="flex items-baseline gap-2">
-          {isMilk && list.total > 0 && (
-            <span
-              aria-hidden
-              className="pulse-dot mr-1 h-2 w-2 self-center rounded-full bg-danger text-danger"
-            />
-          )}
           <span className={cn(isMilk && list.total > 0 && 'text-danger')}>{list.title}</span>
           <span className="text-base font-normal text-muted">{num(list.total)}</span>
         </span>
@@ -157,6 +159,12 @@ function ListSection({ list }: { list: TodayList }) {
 }
 
 export default function TodayPage() {
+  const phone = usePhone()
+  if (phone) return <TodayMobile />
+  return <TodayDesktop />
+}
+
+function TodayDesktop() {
   const { me } = useAuth()
   const q = useToday()
   const total = q.data?.lists.reduce((s, l) => s + l.total, 0) ?? 0
@@ -165,6 +173,7 @@ export default function TodayPage() {
     <>
       <PageHeader
         title="Сегодня"
+        mark="Сегодня"
         eyebrow={`${ROLE_TITLE[me.user.role]} · ${me.user.full_name}`}
         sub={
           q.data ? (
@@ -194,19 +203,24 @@ export default function TodayPage() {
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data && (
         <>
-          <nav aria-label="Списки" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 text-sm [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&>a]:shrink-0 [&>a]:whitespace-nowrap">
+          <nav
+            aria-label="Списки"
+            className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 text-sm [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&>a]:shrink-0 [&>a]:whitespace-nowrap"
+          >
             {q.data.lists.map((l) => (
               <a
                 key={l.key}
                 href={`#${l.key}`}
-                className="enter inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-muted shadow-card transition-[color,border-color,transform] hover:-translate-y-0.5 hover:border-border-strong hover:text-ink"
+                className="enter inline-flex h-10 items-center gap-2 rounded-full border border-[rgba(51,51,51,0.18)] bg-surface pl-4 pr-1.5 text-ed-graphite transition-[background-color,border-color,color,transform] hover:-translate-y-0.5 hover:border-ed-graphite hover:bg-ed-graphite hover:text-ed-milk"
                 style={{ '--i': q.data.lists.indexOf(l) } as React.CSSProperties}
               >
                 {l.title}{' '}
                 <span
                   className={cn(
-                    'font-medium',
-                    l.key === 'milk_withhold' && l.total ? 'text-danger' : 'text-ink',
+                    'min-w-[28px] rounded-full px-2 text-center font-medium leading-7 tabular-nums',
+                    l.key === 'milk_withhold' && l.total
+                      ? 'bg-danger-soft text-danger'
+                      : 'bg-ed-mint text-ed-graphite',
                   )}
                 >
                   {num(l.total)}

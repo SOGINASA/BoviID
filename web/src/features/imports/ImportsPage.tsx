@@ -105,6 +105,7 @@ export default function ImportsPage() {
     <>
       <PageHeader
         title="Импорт данных"
+        mark="данных"
         sub="Перенос существующих таблиц служб в единый паспорт. Видно, что исправлено автоматически, а что ждёт человека."
         actions={
           can('imports:write') && counts.data && counts.data.total_open > 0 ? (

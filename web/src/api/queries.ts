@@ -134,7 +134,8 @@ export const usePredictions = (id: string, enabled = true) =>
 export const usePredictInsemination = (animalId: string | null, bullId: string, date: string) =>
   useQuery({
     queryKey: ['predict', 'insemination', animalId, bullId, date],
-    queryFn: () => api.post<T.Prediction>('/predict/insemination', { animal_id: animalId, bull_id: bullId, date }),
+    queryFn: () =>
+      api.post<T.Prediction>('/predict/insemination', { animal_id: animalId, bull_id: bullId, date }),
     enabled: !!animalId && !!bullId && !!date,
     retry: false,
     staleTime: 60_000,

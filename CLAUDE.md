@@ -37,3 +37,10 @@ node e2e/shots.mjs # скриншоты экранов (WIDTHS=1440,768 FULL=0 P
 - Нельзя: выдуманные цифры, эмодзи, «ИИ/умный», круговые диаграммы.
 - Язык фермы: «дни доения», «сом. клетки, тыс./мл», «стельная», «яловая».
 - Маршруты: `/` — главная (публичная), `/today` — рабочий экран.
+
+Мобильная версия (телефон < 640 px, стиль iOS):
+- Компоненты — `web/src/mobile/`: NavBar, LargeTitle (через TitleContext), Sheet, ActionSheet, SegmentedControl, InsetList/ListRow, SearchScreen, PullToRefresh, StickyActionBar, haptics, useMedia (`usePhone`).
+- Экраны с отдельной мобильной разметкой: `TodayMobile`, `AnimalsMobile`, `PassportMobileHeader`, `HerdGroupsMobile`; `PageHeader` на телефоне сам рисует большой заголовок.
+- Меню и выбор — шторки/action sheet, не выпадающие списки; поля ≥ 17 px; цели нажатия ≥ 44 px.
+- Анимации появления только с `fill-mode: backwards` (иначе ломается `position: fixed`).
+- Проверка: `node e2e/.shots/ios.mjs` (эмуляция iPhone 13) — скрипт локальный, в .gitignore.

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import * as DM from '@radix-ui/react-dropdown-menu'
 import { ChevronDown, Printer } from 'lucide-react'
@@ -11,10 +10,14 @@ import { ErrorState, Skeleton } from '@/ui/States'
 import { TabList, TabPanel, Tabs } from '@/ui/Tabs'
 import { Tag } from '@/ui/Tag'
 import { cn } from '@/lib/cn'
-import { age, date, inv, num, ORIGIN_TITLE, plural, sexTitle, STATUS_TITLE } from '@/lib/format'
+import { age, date, inv, num, ORIGIN_TITLE, sexTitle, STATUS_TITLE } from '@/lib/format'
 import { EVENT_KINDS } from '@/features/events/catalog'
 import { PhysTag } from '@/features/animals/bits'
 import { QrBlock } from './QrBlock'
+import { Alarms, Completeness } from './HeaderParts'
+import { PassportMobileHeader } from './PassportMobileHeader'
+import { SegmentedControl } from '@/mobile/SegmentedControl'
+import { usePhone } from '@/mobile/useMedia'
 import { OrnamentBand } from '@/ui/brand'
 import { TimelineTab } from './tabs/TimelineTab'
 import { ReproTab } from './tabs/ReproTab'
@@ -48,75 +51,6 @@ function AddEventMenu({ a }: { a: AnimalDetail }) {
         </DM.Content>
       </DM.Portal>
     </DM.Root>
-  )
-}
-
-function Alarms({ a }: { a: AnimalDetail }) {
-  const w = a.state.milk_withhold
-  const leuk = a.alarms.find((x) => x.code === 'leukosis_positive')
-  if (!w && !leuk) return null
-  return (
-    <div className="mt-5 space-y-2">
-      {w && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-x-1 rounded-lg border border-[#f1c9c4] bg-danger-soft px-4 py-3 text-base"
-        >
-          <span className="font-semibold text-danger">Молоко не сдавать до {date(w.until)}</span>
-          <span className="text-ink">
-            {' '}
-            · {w.drug}, {w.diagnosis.charAt(0).toLowerCase() + w.diagnosis.slice(1)}
-          </span>
-        </div>
-      )}
-      {leuk && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-x-1 rounded-lg border border-[#f1c9c4] bg-danger-soft px-4 py-3 text-base"
-        >
-          <span className="font-semibold text-danger">Лейкоз: положительный результат</span>
-          <span className="text-ink"> · исследование {date(leuk.date)}</span>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Completeness({ a, onShow }: { a: AnimalDetail; onShow: () => void }) {
-  const [open, setOpen] = useState(false)
-  if (!a.gaps.length)
-    return (
-      <p className="mt-4 text-base text-muted">
-        История: <span className="text-ok">нет пробелов</span>
-      </p>
-    )
-  return (
-    <div className="mt-4 text-base">
-      <span className="text-warning">
-        История неполная — {a.gaps.length} {plural(a.gaps.length, 'пробел', 'пробела', 'пробелов')}
-      </span>{' '}
-      <button
-        className="text-accent underline-offset-2 hover:underline"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-      >
-        {open ? 'скрыть' : 'показать'}
-      </button>
-      {open && (
-        <ul className="mt-2 space-y-1 rounded-lg border border-[#ecd7a8] bg-warning-soft px-4 py-3">
-          {a.gaps.map((g, i) => (
-            <li key={i} className="text-sm">
-              {g.text}
-            </li>
-          ))}
-          <li className="pt-1">
-            <button className="text-sm text-accent hover:underline" onClick={onShow}>
-              Открыть журнал изменений →
-            </button>
-          </li>
-        </ul>
-      )}
-    </div>
   )
 }
 
@@ -221,10 +155,11 @@ export default function PassportPage() {
     { value: 'log', label: 'Журнал изменений' },
   ]
   const tab = tabs.some((t) => t.value === get('tab')) ? get('tab') : 'timeline'
+  const phone = usePhone()
 
   return (
     <div>
-      <nav className="mb-4 text-sm">
+      <nav className="mb-4 text-sm phone:hidden">
         <Link to="/animals" className="text-muted hover:text-ink">
           ← Животные
         </Link>
@@ -240,9 +175,29 @@ export default function PassportPage() {
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {a && (
         <>
-          <Header a={a} asOf={me.as_of_date} onLog={() => set({ tab: 'log' })} />
-          <Tabs value={tab} onValueChange={(v) => set({ tab: v === 'timeline' ? null : v })} className="mt-6">
-            <TabList tabs={tabs} value={tab} />
+          {phone ? (
+            <PassportMobileHeader a={a} asOf={me.as_of_date} onLog={() => set({ tab: 'log' })} />
+          ) : (
+            <Header a={a} asOf={me.as_of_date} onLog={() => set({ tab: 'log' })} />
+          )}
+          <Tabs
+            value={tab}
+            onValueChange={(v) => set({ tab: v === 'timeline' ? null : v })}
+            className="mt-6 phone:mt-4"
+          >
+            {phone ? (
+              <div className="sticky top-[calc(env(safe-area-inset-top)+52px)] z-10 -mx-4 bg-[rgba(245,241,232,0.9)] px-4 py-2 backdrop-blur-xl">
+                <SegmentedControl
+                  scroll
+                  label="Разделы паспорта"
+                  value={tab}
+                  onChange={(v) => set({ tab: v === 'timeline' ? null : v })}
+                  options={tabs.map((t) => ({ value: t.value, label: t.label, count: t.count ?? null }))}
+                />
+              </div>
+            ) : (
+              <TabList tabs={tabs} value={tab} />
+            )}
             <TabPanel value="timeline">
               <TimelineTab id={a.id} />
             </TabPanel>

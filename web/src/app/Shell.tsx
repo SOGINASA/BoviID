@@ -20,6 +20,10 @@ import { Logo, OrnamentBand } from '@/ui/brand'
 import { useAuth } from './auth'
 import { GlobalSearch } from './GlobalSearch'
 import { BottomNav } from './BottomNav'
+import { usePhone } from '@/mobile/useMedia'
+import { TitleProvider } from '@/mobile/TitleContext'
+import { MobileChrome } from '@/mobile/MobileChrome'
+import { PullToRefresh } from '@/mobile/PullToRefresh'
 import { EVENT_KINDS } from '@/features/events/catalog'
 
 interface NavItem {
@@ -50,48 +54,49 @@ function useNav(): { main: NavItem[]; admin: NavItem[] } {
 
 function SideLink({ item }: { item: NavItem }) {
   const Icon = item.icon
+  const { pathname } = useLocation()
+  // «Стадо» owns /herd/*, except the analytics page that has its own item
+  const own = item.to === '/herd' && pathname.startsWith('/herd/reproduction') ? false : undefined
   return (
     <NavLink
       to={item.to}
-      className={({ isActive }) =>
-        cn(
-          'group relative flex h-10 items-center gap-3 rounded-lg px-3 text-md transition-[background-color,color,box-shadow] duration-200',
+      className={({ isActive: hit }) => {
+        const isActive = own ?? hit
+        return cn(
+          'group relative flex h-11 items-center gap-3 rounded-[14px] pl-1.5 pr-3 text-md transition-[background-color,color] duration-200 active:scale-[0.98]',
           isActive
-            ? 'bg-surface font-medium text-accent-ink shadow-card'
-            : 'text-ink hover:bg-[rgba(28,36,32,0.045)]',
+            ? 'bg-ed-graphite font-medium text-ed-milk'
+            : 'text-ed-graphite hover:bg-[rgba(51,51,51,0.06)]',
         )
-      }
+      }}
     >
-      {({ isActive }) => (
-        <>
-          <span
-            aria-hidden
-            className={cn(
-              'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-accent transition-[opacity,transform] duration-300',
-              isActive ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0',
-            )}
-          />
-          <Icon
-            size={18}
-            aria-hidden
-            className={cn(
-              'transition-transform duration-200 group-hover:scale-110',
-              isActive ? 'text-accent' : 'text-muted',
-            )}
-          />
-          <span className="flex-1">{item.label}</span>
-          {item.count != null && item.count > 0 && (
+      {({ isActive: hit }) => {
+        const isActive = own ?? hit
+        return (
+          <>
             <span
+              aria-hidden
               className={cn(
-                'rounded-full px-2 text-xs leading-5',
-                isActive ? 'bg-accent-soft text-accent-ink' : 'bg-[rgba(28,36,32,0.06)] text-muted',
+                'grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors duration-200',
+                isActive ? 'bg-ed-mint text-ed-graphite' : 'text-[#5e5e5e] group-hover:text-ed-graphite',
               )}
             >
-              {item.count}
+              <Icon size={17} className="transition-transform duration-200 group-hover:scale-110" />
             </span>
-          )}
-        </>
-      )}
+            <span className="flex-1 truncate">{item.label}</span>
+            {item.count != null && item.count > 0 && (
+              <span
+                className={cn(
+                  'rounded-full px-2 text-xs font-medium leading-5 tabular-nums',
+                  isActive ? 'bg-ed-milk text-ed-graphite' : 'bg-[rgba(51,51,51,0.07)] text-ed-graphite',
+                )}
+              >
+                {item.count}
+              </span>
+            )}
+          </>
+        )
+      }}
     </NavLink>
   )
 }
@@ -218,94 +223,118 @@ export function Shell() {
   const loc = useLocation()
   const { main, admin } = useNav()
   const bar = main.slice(0, 4)
+  const phone = usePhone()
+  const onForm = loc.pathname.startsWith('/events/new')
 
   return (
-    <div className="min-h-screen">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-surface focus:px-3 focus:py-2"
-      >
-        К содержимому
-      </a>
-
-      {/* Sidebar ≥1024 */}
-      <aside className="fixed inset-y-0 left-0 z-30 flex w-[var(--sidebar-w)] flex-col border-r border-border bg-[#f2eee4] px-3 pb-3 tablet:hidden">
-        <NavLink
-          to="/today"
-          className="flex h-[var(--topbar-h)] items-center px-2"
-          aria-label="BoviID — Сегодня"
+    <TitleProvider>
+      <div className="min-h-screen">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-surface focus:px-3 focus:py-2"
         >
-          <Logo />
-        </NavLink>
-        <nav aria-label="Основное" className="mt-3 flex flex-col gap-1">
-          {main.map((i) => (
-            <SideLink key={i.to} item={i} />
-          ))}
-        </nav>
-        <div className="my-5 px-1">
-          <AddMenu variant="side" />
-        </div>
-        {admin.length > 0 && (
-          <nav aria-label="Администрирование" className="flex flex-col gap-1">
-            <div className="eyebrow px-3 pb-1">Управление</div>
-            {admin.map((i) => (
+          К содержимому
+        </a>
+
+        {/* Sidebar ≥1024 */}
+        <aside className="fixed inset-y-0 left-0 z-30 flex w-[var(--sidebar-w)] flex-col border-r border-[rgba(51,51,51,0.12)] bg-ed-milk px-3 pb-3 tablet:hidden">
+          <NavLink
+            to="/"
+            className="flex h-[var(--topbar-h)] items-center px-2"
+            aria-label="BoviID — на главную"
+          >
+            <Logo />
+          </NavLink>
+          <nav aria-label="Основное" className="mt-3 flex flex-col gap-1">
+            {main.map((i) => (
               <SideLink key={i.to} item={i} />
             ))}
           </nav>
-        )}
-        <div className="mt-auto">
-          <OrnamentBand className="mb-3 text-gold" opacity={0.55} height={14} />
-          <div className="flex items-center gap-1 rounded-lg bg-surface p-1.5 shadow-card">
-            <div className="min-w-0 flex-1">
-              <UserMenu />
+          <div className="my-5 px-1">
+            <AddMenu variant="side" />
+          </div>
+          {admin.length > 0 && (
+            <nav aria-label="Администрирование" className="flex flex-col gap-1">
+              <div className="ed-eyebrow px-2 pb-2 text-[11px]">Управление</div>
+              {admin.map((i) => (
+                <SideLink key={i.to} item={i} />
+              ))}
+            </nav>
+          )}
+          <div className="mt-auto">
+            <OrnamentBand className="mb-3 text-gold" opacity={0.55} height={14} />
+            <div className="flex items-center gap-1 rounded-[18px] border border-[rgba(51,51,51,0.12)] bg-surface p-1.5">
+              <div className="min-w-0 flex-1">
+                <UserMenu />
+              </div>
+              <button
+                onClick={async () => {
+                  await logout()
+                  nav('/login')
+                }}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                aria-label="Выйти"
+                title="Выйти"
+              >
+                <LogOut size={17} />
+              </button>
             </div>
-            <button
-              onClick={async () => {
-                await logout()
-                nav('/login')
-              }}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger"
-              aria-label="Выйти"
-              title="Выйти"
-            >
-              <LogOut size={17} />
-            </button>
           </div>
-        </div>
-      </aside>
+        </aside>
 
-      {/* Top bar */}
-      <header className="sticky top-0 z-20 border-b border-border bg-[rgba(247,244,236,0.86)] pl-[var(--sidebar-w)] backdrop-blur-md tablet:pl-0">
-        <div className="mx-auto flex h-[var(--topbar-h)] max-w-[1360px] items-center gap-4 px-8 tablet:gap-3 tablet:px-4">
-          <NavLink to="/today" className="hidden shrink-0 tablet:block" aria-label="BoviID — Сегодня">
-            <Logo compact />
-          </NavLink>
-          <GlobalSearch />
-          <div className="ml-auto flex items-center gap-3">
-            <span
-              className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-muted md:flex"
-              title="Последняя дата событий в загруженных данных — «сегодня» для всех списков"
-            >
-              <span aria-hidden className="pulse-dot h-1.5 w-1.5 rounded-full bg-ok text-ok" />
-              Данные на <span className="font-medium text-ink">{date(me.as_of_date)}</span>
-            </span>
-            <span className="hidden tablet:block">
-              <UserMenu compact />
-            </span>
-          </div>
-        </div>
-      </header>
+        {phone && <MobileChrome />}
 
-      <main id="main" className="pl-[var(--sidebar-w)] tablet:pb-[calc(var(--bottombar-h)+20px)] tablet:pl-0">
-        <div
-          key={loc.pathname}
-          className="page-enter mx-auto max-w-[1360px] px-8 py-8 tablet:px-4 tablet:py-5"
+        {/* Top bar (tablet / desktop) */}
+        <header
+          hidden={phone}
+          className="sticky top-0 z-20 border-b border-[rgba(51,51,51,0.12)] bg-[rgba(245,241,232,0.86)] pl-[var(--sidebar-w)] backdrop-blur-md tablet:pl-0"
         >
-          <Outlet />
-        </div>
-      </main>
+          <div className="mx-auto flex h-[var(--topbar-h)] max-w-[1360px] items-center gap-4 px-8 tablet:gap-3 tablet:px-4">
+            <NavLink to="/" className="hidden shrink-0 tablet:block" aria-label="BoviID — на главную">
+              <Logo compact />
+            </NavLink>
+            <GlobalSearch />
+            <div className="ml-auto flex items-center gap-3">
+              <span
+                className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-[rgba(51,51,51,0.18)] bg-surface px-3 py-1.5 text-sm text-[#4d4d4d] md:flex"
+                title="Последняя дата событий в загруженных данных — «сегодня» для всех списков"
+              >
+                <span aria-hidden className="pulse-dot h-1.5 w-1.5 rounded-full bg-ok text-ok" />
+                Данные на <span className="font-medium text-ink">{date(me.as_of_date)}</span>
+              </span>
+              <span className="hidden tablet:block">
+                <UserMenu compact />
+              </span>
+            </div>
+          </div>
+        </header>
 
-      <BottomNav items={bar} />
-    </div>
+        <main
+          id="main"
+          className={cn(
+            'pl-[var(--sidebar-w)] tablet:pb-[calc(var(--bottombar-h)+20px)] tablet:pl-0',
+            phone && 'pt-[calc(env(safe-area-inset-top)+52px)]',
+            phone && onForm && 'pb-[calc(env(safe-area-inset-bottom)+96px)]',
+          )}
+        >
+          {phone ? (
+            <PullToRefresh disabled={onForm}>
+              <div key={loc.pathname} className="page-enter mx-auto px-4 pb-4 pt-1">
+                <Outlet />
+              </div>
+            </PullToRefresh>
+          ) : (
+            <div
+              key={loc.pathname}
+              className="page-enter mx-auto max-w-[1360px] px-8 py-8 tablet:px-4 tablet:py-5"
+            >
+              <Outlet />
+            </div>
+          )}
+        </main>
+
+        {!(phone && onForm) && <BottomNav items={bar} />}
+      </div>
+    </TitleProvider>
   )
 }

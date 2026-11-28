@@ -27,6 +27,7 @@ export default {
       warning: { DEFAULT: v('warning'), soft: v('warning-soft') },
       ok: { DEFAULT: v('ok'), soft: v('ok-soft') },
       info: { DEFAULT: v('info'), soft: v('info-soft') },
+      ed: { milk: v('ed-milk'), sage: v('ed-sage'), graphite: v('ed-graphite'), mint: v('ed-mint'), peach: v('ed-peach') },
       chart: { 1: v('chart-1'), 2: v('chart-2'), 3: v('chart-3'), 4: v('chart-4'), 5: v('chart-5'), 6: v('chart-6') },
     },
     fontFamily: { sans: v('font-sans'), display: v('font-display'), mono: v('font-mono') },

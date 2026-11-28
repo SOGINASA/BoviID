@@ -15,7 +15,7 @@ export const TabPanel = ({
   <RT.Content
     value={value}
     className={cn(
-      'pt-6 focus-visible:shadow-none data-[state=active]:animate-[enter_360ms_var(--ease-out)_both]',
+      'pt-6 focus-visible:shadow-none data-[state=active]:animate-[enter_360ms_var(--ease-out)_backwards]',
       className,
     )}
   >

@@ -6,11 +6,11 @@
  */
 :root {
   /* поверхности: тёплый войлок и белое */
-  --bg: #f7f4ec;
+  --bg: #f5f1e8;
   --surface: #ffffff;
-  --surface-sunken: #f1ede3;
+  --surface-sunken: #efeadf;
   --surface-raised: #fffdf8;
-  --border: #e6dfd1;
+  --border: #e3dccd;
   --border-strong: #cfc6b4;
   /* текст */
   --ink: #1c2420;
@@ -25,6 +25,13 @@
   --gold: #c9a227;
   --gold-soft: #fbf3dc;
   --gold-ink: #8a6a12;
+  /* редакционная палитра главной (направление B): только для иллюстративных секций,
+     кнопки и логотип остаются брендовыми. На шалфее — только графитовый текст (4.9:1). */
+  --ed-milk: #f5f1e8;
+  --ed-sage: #91a88d;
+  --ed-graphite: #333333;
+  --ed-mint: #b9ddb6;
+  --ed-peach: #ffbdb0;
   /* смысловые */
   --danger: #b3261e;
   --danger-soft: #fbe6e3; /* молоко не сдавать, полож. тест */
