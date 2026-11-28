@@ -109,7 +109,9 @@
   background: transparent;
   padding: 10px 2px;
   color: #68716b;
-  font: 500 13px/1 'Golos Text', sans-serif;
+  font:
+    500 13px/1 'Golos Text',
+    sans-serif;
   cursor: pointer;
 }
 
@@ -124,39 +126,104 @@
 }
 
 @keyframes intro-mark-arrive {
-  0% { opacity: 0; transform: translateY(8px) scale(0.82); }
-  18% { opacity: 1; transform: translateY(0) scale(1.04); }
-  27%, 68% { opacity: 1; transform: translateY(0) scale(1); }
-  78%, 100% { opacity: 0; transform: translateY(-3px) scale(1); }
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.82);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.04);
+  }
+  27%,
+  68% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(-3px) scale(1);
+  }
 }
 
 @keyframes intro-halo {
-  0% { opacity: 0; transform: scale(0.68); }
-  22% { opacity: 1; transform: scale(1.04); }
-  35%, 67% { opacity: 0.65; transform: scale(1); }
-  78%, 100% { opacity: 0; transform: scale(1.12); }
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  35%,
+  67% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
 }
 
 @keyframes intro-lockup-in {
-  0%, 8% { opacity: 0; transform: translateY(5px); }
-  24%, 68% { opacity: 1; transform: translateY(0); }
-  78%, 100% { opacity: 0; transform: translateY(-4px); }
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  24%,
+  68% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 @keyframes intro-copy-in {
-  0%, 22% { opacity: 0; transform: translateX(7px); }
-  38%, 68% { opacity: 1; transform: translateX(0); }
-  78%, 100% { opacity: 0; transform: translateX(-3px); }
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateX(7px);
+  }
+  38%,
+  68% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateX(-3px);
+  }
 }
 
 @keyframes intro-green-wipe {
-  0%, 67% { transform: scaleX(0); }
-  89%, 100% { transform: scaleX(1); }
+  0%,
+  67% {
+    transform: scaleX(0);
+  }
+  89%,
+  100% {
+    transform: scaleX(1);
+  }
 }
 
 @keyframes intro-screen-out {
-  0%, 90% { opacity: 1; visibility: visible; }
-  100% { opacity: 0; visibility: hidden; }
+  0%,
+  90% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 @media (max-width: 640px) {
@@ -209,7 +276,9 @@
 }
 
 @keyframes intro-mobile-rule-fill {
-  to { transform: scaleX(1); }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

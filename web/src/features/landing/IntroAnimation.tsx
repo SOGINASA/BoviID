@@ -34,7 +34,9 @@ export function IntroAnimation({ onFinish }: { onFinish: () => void }) {
           <LogoMark size={52} className="intro-mark" />
         </div>
         <div className="intro-word-block">
-          <div className="intro-wordmark">Bovi<span>ID</span></div>
+          <div className="intro-wordmark">
+            Bovi<span>ID</span>
+          </div>
           <div className="intro-caption">Цифровой паспорт КРС</div>
         </div>
       </div>
@@ -44,12 +46,18 @@ export function IntroAnimation({ onFinish }: { onFinish: () => void }) {
           <span className="intro-halo" />
           <LogoMark size={52} className="intro-mark" />
         </div>
-        <div className="intro-wordmark">Bovi<span>ID</span></div>
-        <div className="intro-mobile-rule"><span /></div>
+        <div className="intro-wordmark">
+          Bovi<span>ID</span>
+        </div>
+        <div className="intro-mobile-rule">
+          <span />
+        </div>
         <div className="intro-caption">Цифровой паспорт КРС</div>
       </div>
 
-      <span className="sr-only" role="status">BoviID загружается</span>
+      <span className="sr-only" role="status">
+        BoviID загружается
+      </span>
     </div>
   )
 }

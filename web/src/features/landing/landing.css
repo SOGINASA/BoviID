@@ -1,0 +1,83 @@
+/* Landing-only motion. Calm, editorial: things draw and settle, nothing bounces. */
+
+/* share bars grow when their block is revealed */
+.reveal .reveal-bar {
+  transform: scaleX(0);
+  transition: transform 1100ms var(--ease-out) 200ms;
+}
+.reveal.is-visible .reveal-bar {
+  transform: none;
+}
+
+/* history line: the axis is drawn, then the stages settle one by one */
+.history-line .history-axis {
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1400ms var(--ease-out);
+}
+.history-line .history-axis-v {
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 1400ms var(--ease-out);
+}
+.history-line.is-visible .history-axis,
+.history-line.is-visible .history-axis-v {
+  transform: none;
+}
+.history-line .history-stage {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 600ms var(--ease-out),
+    transform 600ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 140ms + 250ms);
+}
+.history-line .history-node {
+  transform: scale(0.6);
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition-delay: calc(var(--i, 0) * 140ms + 250ms);
+}
+.history-line.is-visible .history-stage {
+  opacity: 1;
+  transform: none;
+}
+.history-line.is-visible .history-node {
+  transform: none;
+}
+/* the list itself is revealed by its children, not as one block */
+.history-line.reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* hero illustration breathes very slowly (Ken Burns) */
+.landing-float {
+  animation: landing-breathe 18s ease-in-out infinite alternate;
+  transform-origin: 40% 50%;
+}
+@keyframes landing-breathe {
+  to {
+    transform: scale(1.045);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-mark,
+  .reveal .ed-mark,
+  .reveal .reveal-bar,
+  .history-line .history-axis,
+  .history-line .history-axis-v,
+  .history-line .history-stage,
+  .history-line .history-node {
+    animation: none;
+    transition: none;
+    transform: none;
+    opacity: 1;
+  }
+  .reveal .ed-mark {
+    background-size: 100% 74%;
+  }
+  .landing-float {
+    animation: none;
+  }
+}
