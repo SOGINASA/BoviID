@@ -89,7 +89,7 @@ func (h *Handler) today(c *gin.Context) {
 	if t.can("vet:write") || u.Role == auth.RoleManager {
 		lists = append(lists, t.overdueTestsList())
 	}
-	c.JSON(http.StatusOK, gin.H{"as_of": h.asOfDate, "lists": lists})
+	c.JSON(http.StatusOK, gin.H{"as_of": h.asOf(), "lists": lists})
 }
 
 // milkWithholdList: cows whose milk must not be sold today. Visible to every role.

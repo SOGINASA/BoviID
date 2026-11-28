@@ -58,7 +58,7 @@ func (h *Handler) herdSummary(c *gin.Context) {
 		OnTreatment int64
 		WithGaps    int64
 	}
-	if err := h.db.Raw(herdGroupsQuery, h.asOfDate).Scan(&groups).Error; err != nil {
+	if err := h.db.Raw(herdGroupsQuery, h.asOf()).Scan(&groups).Error; err != nil {
 		respond.Error(c, http.StatusInternalServerError, "internal", "Не удалось загрузить картину стада")
 		return
 	}
@@ -86,7 +86,7 @@ func (h *Handler) herdSummary(c *gin.Context) {
 	var milkWithhold int64
 	h.db.Model(&model.AnimalState{}).
 		Joins("JOIN animals a ON a.id = animal_state.animal_id").
-		Where("a.status = 'in_herd' AND milk_withhold_until >= ?", h.asOfDate).
+		Where("a.status = 'in_herd' AND milk_withhold_until >= ?", h.asOf()).
 		Count(&milkWithhold)
 
 	var alarmCount int64
@@ -96,7 +96,7 @@ func (h *Handler) herdSummary(c *gin.Context) {
 		Count(&alarmCount)
 
 	c.JSON(http.StatusOK, gin.H{
-		"as_of": h.asOfDate,
+		"as_of": h.asOf(),
 		"totals": gin.H{
 			"in_herd":            total,
 			"lactating":          lactating,

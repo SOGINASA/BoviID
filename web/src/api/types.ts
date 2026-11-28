@@ -466,6 +466,8 @@ export interface ImportBatch {
   totals: { rows: number; accepted: number; fixed: number; review: number; rejected: number }
   sheets: ImportSheetReport[]
   new_calves_from_calving_log: number
+  /** Why a failed import stopped (Russian, from the import service). */
+  error?: string | null
 }
 
 export interface IssueCandidate {
@@ -606,8 +608,109 @@ export interface Predictions {
   cull_risk_90d: Prediction | null
 }
 
+/** GET /herd/predictions: model-selected risk threshold; scores are not computed in the UI. */
+export interface HerdPredictions {
+  models_ready: boolean
+  as_of: string
+  threshold: number | null
+  total: number
+  limit: number
+  offset: number
+  items: {
+    animal_id: string
+    inv: number | null
+    name: string | null
+    group: string | null
+    prediction: Prediction
+  }[]
+}
+
 /** GET /scan/resolve?code= — camera scan of a printout QR or an ear-tag barcode. */
 export interface ScanResolved {
   animal_id: string
   matched: 'qr' | 'inzh' | 'inv'
+}
+
+/** GET /ml/models — metrics.json of each served model (ml/boviid_ml/models/conception_v2.py: summary). */
+export interface ModelMetrics {
+  n: number
+  positive_rate: number
+  mean_prediction: number
+  roc_auc: number | null
+  average_precision: number | null
+  brier: number
+  log_loss: number
+}
+
+export interface CalibrationBin {
+  from: number
+  to: number
+  n: number
+  mean_prediction: number | null
+  observed_rate: number | null
+}
+
+export interface ModelCard {
+  model: string
+  model_version: string
+  trained_at: string
+  algorithm: string
+  candidate: string
+  target: string
+  training: { n: number; animals: number; dates: [string, string] }
+  development: { model: ModelMetrics; logistic_v1: ModelMetrics; herd_rate: ModelMetrics }
+  candidates: {
+    id: string
+    algorithm: string
+    log_loss: number
+    roc_auc: number | null
+    brier: number
+    selection_checks: { log_loss_gain: number; winning_folds: number; unseen_guard_passed: boolean } | null
+  }[]
+  historical_2026: {
+    status: string
+    model: ModelMetrics
+    v1_reference: ModelMetrics
+    herd_rate?: ModelMetrics
+    unseen_animals: ModelMetrics | null
+    calibration: CalibrationBin[]
+  } | null
+  calibration: CalibrationBin[]
+  herd_rate: { value: number; n: number; from: string; to: string }
+  global_importance: { feature: string; label: string; mean_abs_pp: number }[]
+  explanation_method: string
+  ready_for_live_predictions: boolean
+  independent_validation_available: boolean
+  requires_review: string[]
+}
+
+export interface ModelRegistry {
+  models: (ModelCard | CullModelCard)[]
+}
+
+/** metrics.json of cull_risk_90d (ml/boviid_ml/models/cull_risk.py: summary). */
+export interface CullModelCard {
+  model: 'cull_risk_90d'
+  model_version: string
+  trained_at: string
+  algorithm: string
+  candidate: string
+  target: string
+  training: { n: number; animals: number; positives: number; snapshots: [string, string] }
+  test_period: { n: number; animals: number; positives: number; snapshots: [string, string] }
+  candidates: { id: string; algorithm: string; log_loss: number; roc_auc: number | null; brier: number; average_precision: number | null }[]
+  validation_herd_rate: ModelMetrics
+  test: {
+    model: ModelMetrics
+    logistic: ModelMetrics
+    herd_rate: ModelMetrics
+    unseen_animals: ModelMetrics | null
+    at_threshold: { flagged_share: number; precision: number | null; recall: number | null; lift: number | null }
+  }
+  calibration: CalibrationBin[]
+  threshold: { value: number; rule: string }
+  herd_rate: { value: number }
+  global_importance: { feature: string; label: string; mean_abs_pp: number }[]
+  explanation_method: string
+  ready_for_live_predictions: boolean
 }

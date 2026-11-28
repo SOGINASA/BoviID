@@ -26,7 +26,6 @@ func (h *Handler) batchDTO(b model.ImportBatch) gin.H {
 		}
 	}
 
-	emptyTotals := gin.H{"rows": 0, "accepted": 0, "fixed": 0, "review": 0, "rejected": 0}
 	return gin.H{
 		"id":                          b.ID,
 		"file_name":                   b.FileName,
@@ -35,9 +34,10 @@ func (h *Handler) batchDTO(b model.ImportBatch) gin.H {
 		"finished_at":                 b.FinishedAt,
 		"status":                      b.Status,
 		"user":                        user,
-		"totals":                      coalesceJSON(stats["totals"], emptyTotals),
+		"totals":                      coalesceJSON(stats["totals"], sheetTotals(stats["sheets"])),
 		"sheets":                      coalesceJSON(stats["sheets"], []any{}),
-		"new_calves_from_calving_log": 0,
+		"new_calves_from_calving_log": coalesceJSON(stats["new_calves_from_calving_log"], 0),
+		"error":                       b.Error,
 	}
 }
 
@@ -61,8 +61,8 @@ func (h *Handler) importDetail(c *gin.Context) {
 }
 
 // uploadImport accepts an .xlsx workbook. A file with a known SHA-256 is reported as a
-// duplicate. The Excel importer is not connected yet, so new files are rejected with 503
-// before any batch is created and the database is left unchanged.
+// duplicate (a failed attempt may be retried). A new file is loaded into an empty database
+// in the background by the ML service (see import_upload.go).
 func (h *Handler) uploadImport(c *gin.Context) {
 	maxBytes := h.cfg.UploadMaxBytes
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBytes)
@@ -97,7 +97,7 @@ func (h *Handler) uploadImport(c *gin.Context) {
 	sum := hex.EncodeToString(hash.Sum(nil))
 
 	var existing model.ImportBatch
-	if h.db.Where("file_sha256 = ?", sum).First(&existing).Error == nil {
+	if h.db.Where("file_sha256 = ? AND status <> 'failed'", sum).First(&existing).Error == nil {
 		c.JSON(http.StatusOK, gin.H{
 			"duplicate": true,
 			"batch":     h.batchDTO(existing),
@@ -105,6 +105,5 @@ func (h *Handler) uploadImport(c *gin.Context) {
 		})
 		return
 	}
-	respond.Error(c, http.StatusServiceUnavailable, "import_unavailable",
-		"Обработчик Excel пока не настроен; файл не принят и данные не изменены")
+	h.startImport(c, file, sum)
 }

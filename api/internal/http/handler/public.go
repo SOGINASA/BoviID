@@ -351,7 +351,7 @@ func (h *Handler) publicOverview(c *gin.Context) {
 		"vet_procedures":      byType[model.EventVetProcedure],
 		"treatments":          byType[model.EventTreatment],
 		"period_from":         nilIfEmpty(periodFrom),
-		"period_to":           h.asOfDate,
+		"period_to":           h.asOf(),
 		"from_calving_log":    calvesFromLog,
 		"milk_withhold_now":   milkWithhold,
 		"milk_withhold_drugs": drugs,

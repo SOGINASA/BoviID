@@ -1,5 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import {
+  herdPredictionsSchema,
+  predictionSchema,
+  predictionsSchema,
+  readPredictionResponse,
+} from './predictions'
 import type * as T from './types'
 
 type Q = Record<string, string | number | boolean | null | undefined>
@@ -125,18 +131,62 @@ export const useReproAnalytics = (period: '12m' | 'all') =>
 export const usePredictions = (id: string, enabled = true) =>
   useQuery({
     queryKey: ['animal', id, 'predictions'],
-    queryFn: () => api.get<T.Predictions>(`/animals/${id}/predictions`),
-    enabled,
+    queryFn: async () =>
+      readPredictionResponse(predictionsSchema, await api.get<unknown>(`/animals/${id}/predictions`)),
+    enabled: enabled && !!id,
+    retry: false,
     staleTime: 5 * 60_000,
   })
 
 /** Conception chance for a planned insemination; 503 model_not_ready until ML is trained. */
-export const usePredictInsemination = (animalId: string | null, bullId: string, date: string) =>
+export interface InseminationPlanExtra {
+  sexed?: boolean
+  technician?: string
+  heat_detection?: 'observation' | 'synchronization'
+}
+
+export const usePredictInsemination = (
+  animalId: string | null,
+  bullId: string,
+  date: string,
+  extra: InseminationPlanExtra = {},
+) =>
   useQuery({
-    queryKey: ['predict', 'insemination', animalId, bullId, date],
-    queryFn: () =>
-      api.post<T.Prediction>('/predict/insemination', { animal_id: animalId, bull_id: bullId, date }),
+    queryKey: [
+      'predict',
+      'insemination',
+      animalId,
+      bullId,
+      date,
+      extra.sexed,
+      extra.technician,
+      extra.heat_detection,
+    ],
+    queryFn: async () =>
+      readPredictionResponse(
+        predictionSchema,
+        await api.post<unknown>('/predict/insemination', {
+          animal_id: animalId,
+          bull_id: bullId,
+          date,
+          ...extra,
+          technician: extra.technician?.trim() || undefined,
+        }),
+      ),
     enabled: !!animalId && !!bullId && !!date,
+    retry: false,
+    staleTime: 60_000,
+  })
+
+export const useHerdPredictions = (offset = 0, enabled = true) =>
+  useQuery({
+    queryKey: ['herd-predictions', offset],
+    queryFn: async () =>
+      readPredictionResponse(
+        herdPredictionsSchema,
+        await api.get<unknown>('/herd/predictions', { limit: 10, offset }),
+      ),
+    enabled,
     retry: false,
     staleTime: 60_000,
   })
@@ -153,7 +203,13 @@ export const useDictionaries = () =>
 export const useImports = () =>
   useQuery({ queryKey: ['imports'], queryFn: () => api.get<T.ImportBatch[]>('/imports') })
 export const useImport = (id: string) =>
-  useQuery({ queryKey: ['imports', id], queryFn: () => api.get<T.ImportBatch>(`/imports/${id}`) })
+  useQuery({
+    queryKey: ['imports', id],
+    queryFn: () => api.get<T.ImportBatch>(`/imports/${id}`),
+    // a fresh upload is loaded in the background: poll until it settles
+    refetchInterval: (q) =>
+      q.state.data?.status === 'running' || q.state.data?.status === 'queued' ? 3000 : false,
+  })
 
 export const useIssueCounts = (enabled = true) =>
   useQuery({
@@ -265,3 +321,11 @@ export function useUndoEvent() {
     onSuccess: (r) => invalidate(r.animal_id),
   })
 }
+
+/** Served models with validation metrics (Go proxies the ML service registry). */
+export const useMlModels = () =>
+  useQuery({
+    queryKey: ['ml', 'models'],
+    queryFn: () => api.get<T.ModelRegistry>('/ml/models'),
+    staleTime: 10 * 60_000,
+  })

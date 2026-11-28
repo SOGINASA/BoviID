@@ -9,12 +9,18 @@ description = "Local Excel audit and data preparation for BoviID"
 requires-python = ">=3.11"
 dependencies = ["openpyxl>=3.1,<4", "tzdata>=2024.1"]
 
+[project.optional-dependencies]
+serving = ["numpy>=1.26,<3", "pandas>=2.2,<3", "scikit-learn>=1.5,<2", "scipy>=1.12,<2", "joblib>=1.4,<2", "threadpoolctl>=3.1,<4", "xgboost-cpu>=2.1,<4; platform_system == 'Linux'"]
+training = ["numpy>=1.26,<3", "pandas>=2.2,<3", "scikit-learn>=1.5,<2", "scipy>=1.12,<2", "joblib>=1.4,<2", "threadpoolctl>=3.1,<4", "xgboost>=2.1,<4"]
+
 [project.scripts]
 boviid-stage = "boviid_ml.importer.pipeline:main"
 boviid-milk-review = "boviid_ml.rules.legacy:main"
 boviid-attention = "boviid_ml.rules.attention_report:main"
 boviid-task-proposals = "boviid_ml.rules.task_report:main"
 boviid-rules-service = "boviid_ml.service:main"
+boviid-train-conception = "boviid_ml.models.conception:main"
+boviid-improve-conception = "boviid_ml.models.conception_v2:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

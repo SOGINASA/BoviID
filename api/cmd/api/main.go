@@ -60,7 +60,9 @@ func run(logger *slog.Logger) error {
 
 	r := gin.New()
 	r.Use(middleware.RequestID(), gin.Recovery(), middleware.AccessLog(logger))
-	handler.New(database, cfg, asOfDate, logger, docs, rules).Register(r)
+	h := handler.New(database, cfg, asOfDate, logger, docs, rules)
+	h.Register(r)
+	h.StartPredictionWorker()
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

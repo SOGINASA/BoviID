@@ -1069,7 +1069,7 @@
           "Imports"
         ],
         "summary": "Загрузить книгу Excel",
-        "description": "Требуется imports:write. Принимает multipart/form-data, поле file, формат .xlsx, лимит UPLOAD_MAX_BYTES. Excel-обработчик пока не подключён; для нового файла ответ 503 и изменения в БД не выполняются.",
+        "description": "Требуется imports:write. Тот же файл повторно — duplicate=true. Новый файл в пустую базу — 202: загрузка идёт в фоне (партия running → done или failed с полем error), затем пересчитываются прогнозы. В заполненную базу — 409 db_not_empty.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1381,6 +1381,219 @@
             "$ref": "#/components/responses/Error"
           },
           "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/animals/{id}/predictions": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Получить прогнозы животного",
+        "description": "Требуется repro:read. conception — шанс оплодотворения при осеменении на дату учёта (самка в стаде, не стельная), считается обученной моделью ML-сервиса; для остальных null. models_ready=false — модель не обучена или сервис не настроен. cull_risk_90d — риск выбраковки или падежа за 90 дней, читается из таблицы predictions (самки в стаде). Вероятности не вычисляются из правил сигналов.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AnimalId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Доступность моделей и прогнозы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimalPredictions"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/herd/predictions": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Получить группу риска выбраковки за 90 дней",
+        "description": "Требуется disposal:read. Коровы в стаде с риском выбраковки или падежа за 90 дней не ниже порога модели (верхние 10% на проверочном периоде), по убыванию риска, с SHAP-факторами. Читает таблицу predictions. models_ready=false — модель не подключена; 503 predictions_pending — стадо ещё пересчитывается.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageLimit"
+          },
+          {
+            "$ref": "#/components/parameters/PageOffset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Группа риска и доступность модели",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HerdPredictions"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/predict/insemination": {
+      "post": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Оценить шанс для выбранного быка",
+        "description": "Требуется repro:read. Прокси в ML-сервис: история животного читается из PostgreSQL, модель conception возвращает вероятность, долю по стаду и топ-3 SHAP-фактора в п.п. Подсказка не записывает осеменение. Необязательные sexed, technician, heat_detection уточняют план; не переданные параметры модель усредняет. 503 model_not_ready — модель не обучена; 422 — дата раньше проверенного периода (с 01.01.2026); 502 — сервис прогнозов недоступен.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "animal_id",
+                  "bull_id",
+                  "date"
+                ],
+                "properties": {
+                  "animal_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "bull_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "sexed": {
+                    "type": "boolean"
+                  },
+                  "technician": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "heat_detection": {
+                    "type": "string",
+                    "enum": [
+                      "observation",
+                      "synchronization"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Прогноз модели оплодотворения",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/ml/recompute": {
+      "post": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Пересчитать прогнозы по стаду",
+        "description": "Требуется imports:write. Ставит полный пересчёт в фоновую очередь.",
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/ml/models": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Версии моделей, дата обучения и метрики",
+        "description": "metrics.json каждой обслуживаемой модели: временная валидация, сравнение с долей по стаду и логистической регрессией, калибровка, глобальная важность признаков (средний |SHAP|, п.п.). Пустой список — модель не подключена.",
+        "responses": {
+          "200": {
+            "description": "Реестр моделей",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "models"
+                  ],
+                  "properties": {
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "502": {
             "$ref": "#/components/responses/Error"
           }
         }
@@ -2290,6 +2503,164 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          }
+        }
+      },
+      "Prediction": {
+        "type": "object",
+        "required": [
+          "score",
+          "herd_avg",
+          "factors",
+          "model",
+          "model_version",
+          "computed_at"
+        ],
+        "properties": {
+          "score": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "herd_avg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "delta_pp"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "delta_pp": {
+                  "type": "number",
+                  "description": "Вклад фактора в процентных пунктах; конечное число"
+                }
+              }
+            }
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "computed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AnimalPredictions": {
+        "type": "object",
+        "required": [
+          "models_ready",
+          "conception",
+          "cull_risk_90d"
+        ],
+        "properties": {
+          "models_ready": {
+            "type": "boolean"
+          },
+          "conception": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Prediction"
+              }
+            ],
+            "nullable": true
+          },
+          "cull_risk_90d": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Prediction"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "HerdPredictions": {
+        "type": "object",
+        "required": [
+          "models_ready",
+          "as_of",
+          "threshold",
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "properties": {
+          "models_ready": {
+            "type": "boolean"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date"
+          },
+          "threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "animal_id",
+                "inv",
+                "name",
+                "group",
+                "prediction"
+              ],
+              "properties": {
+                "animal_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "inv": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "group": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "prediction": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
           }
         }
       }

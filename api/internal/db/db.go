@@ -42,5 +42,8 @@ func Migrate(database *gorm.DB, dir string) error {
 func LatestEventDate(database *gorm.DB) *time.Time {
 	var latest *time.Time
 	database.Raw("SELECT max(event_date) FROM animal_events WHERE deleted_at IS NULL").Scan(&latest)
+	if latest != nil && latest.IsZero() {
+		return nil
+	}
 	return latest
 }

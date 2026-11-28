@@ -50,6 +50,7 @@ func (h *Handler) deleteEvent(c *gin.Context) {
 		respond.Error(c, http.StatusInternalServerError, "internal", "Не удалось отменить запись")
 		return
 	}
+	h.refreshPredictionsAsync(e.AnimalID)
 	c.JSON(http.StatusOK, gin.H{"ok": true, "animal_id": e.AnimalID})
 }
 

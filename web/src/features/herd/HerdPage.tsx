@@ -14,6 +14,7 @@ import { cn } from '@/lib/cn'
 import { EdIcon } from '@/ui/editorial'
 import { count, date, monthLong, num } from '@/lib/format'
 import { DisposalReasonsChart, MonthlyMilkChart } from './charts'
+import { CullRiskPanel } from './CullRiskPanel'
 
 type Col = {
   key: keyof HerdGroupRow
@@ -245,6 +246,8 @@ export default function HerdPage() {
               </tfoot>
             </Table>
           </Section>
+
+          {can('disposal:read') && <CullRiskPanel />}
 
           <div className="grid grid-cols-2 gap-6 tablet:grid-cols-1">
             <Section

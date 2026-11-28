@@ -16,6 +16,7 @@ type ImportBatch struct {
 	FinishedAt *time.Time
 	UserID     *string `gorm:"type:uuid"`
 	Stats      datatypes.JSON
+	Error      *string
 }
 
 func (ImportBatch) TableName() string { return "import_batches" }

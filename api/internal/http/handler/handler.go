@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/boviid/boviid/api/internal/config"
@@ -34,20 +35,41 @@ type Handler struct {
 	// rules is the Python rules service; nil means the Go lists are used for /today.
 	rules *mlclient.Client
 
-	// asOfDate (YYYY-MM-DD) is the business "today" of the data set.
+	// asOfDate (YYYY-MM-DD) is the business "today" of the data set. It moves forward
+	// after a workbook import through the UI, so it is read through asOf().
+	asOfMu   sync.RWMutex
 	asOfDate string
+
+	// predictions serialises model recomputes (see predictions_store.go).
+	predictions predictionWorker
 }
 
 // New creates a Handler. asOfDate must already be resolved (see main); rules may be nil.
 func New(
 	db *gorm.DB, cfg config.Config, asOfDate string, logger *slog.Logger, docs Docs, rules *mlclient.Client,
 ) *Handler {
-	return &Handler{db: db, cfg: cfg, log: logger, docs: docs, rules: rules, asOfDate: asOfDate}
+	return &Handler{
+		db: db, cfg: cfg, log: logger, docs: docs, rules: rules, asOfDate: asOfDate,
+		predictions: predictionWorker{queue: make(chan []string, 256)},
+	}
+}
+
+// asOf returns the business date (YYYY-MM-DD).
+func (h *Handler) asOf() string {
+	h.asOfMu.RLock()
+	defer h.asOfMu.RUnlock()
+	return h.asOfDate
+}
+
+func (h *Handler) setAsOf(date string) {
+	h.asOfMu.Lock()
+	h.asOfDate = date
+	h.asOfMu.Unlock()
 }
 
 // businessDate is the date the herd picture is computed for.
 func (h *Handler) businessDate() time.Time {
-	if t, err := time.Parse(time.DateOnly, h.asOfDate); err == nil {
+	if t, err := time.Parse(time.DateOnly, h.asOf()); err == nil {
 		return t
 	}
 	return time.Now()

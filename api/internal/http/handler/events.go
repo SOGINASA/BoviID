@@ -110,6 +110,7 @@ func (h *Handler) createEvent(eventType string) gin.HandlerFunc {
 		if ev.calfID != "" {
 			response["calf_id"] = ev.calfID
 		}
+		h.refreshPredictionsAsync(a.ID)
 		c.JSON(http.StatusCreated, response)
 	}
 }

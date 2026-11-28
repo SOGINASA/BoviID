@@ -28,7 +28,7 @@ func (h *Handler) meDTO(u model.User) gin.H {
 	return gin.H{
 		"user":        userDTO(u),
 		"permissions": auth.Permissions[u.Role],
-		"as_of_date":  h.asOfDate,
+		"as_of_date":  h.asOf(),
 	}
 }
 

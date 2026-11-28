@@ -166,7 +166,7 @@ func (h *Handler) listAnimals(c *gin.Context) {
 		add("g.name = ?", v)
 	}
 	if c.Query("milk_withhold") == "1" {
-		add("s.milk_withhold_until >= ?", h.asOfDate)
+		add("s.milk_withhold_until >= ?", h.asOf())
 	}
 	if c.Query("gaps") == "1" {
 		add("EXISTS (SELECT 1 FROM animal_gaps ag WHERE ag.animal_id = a.id)")
@@ -179,7 +179,7 @@ func (h *Handler) listAnimals(c *gin.Context) {
 			AND ev.type = 'vet_procedure' AND ev.deleted_at IS NULL AND ev.payload->>'result' = 'positive')`)
 	}
 	if v := c.Query("phys"); v == "on_treatment" {
-		add("(s.treatment_until >= ? OR s.milk_withhold_until >= ?)", h.asOfDate, h.asOfDate)
+		add("(s.treatment_until >= ? OR s.milk_withhold_until >= ?)", h.asOf(), h.asOf())
 	} else if v != "" {
 		add("s.phys = ?", v)
 	}
@@ -199,7 +199,7 @@ func (h *Handler) listAnimals(c *gin.Context) {
 	}
 	limit, offset := parsePage(c)
 
-	fromArgs := append([]any{h.asOfDate, h.asOfDate}, args...)
+	fromArgs := append([]any{h.asOf(), h.asOf()}, args...)
 
 	var total int64
 	countSQL := "SELECT count(*)" + animalListFrom + whereSQL

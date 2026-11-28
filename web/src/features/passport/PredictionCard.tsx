@@ -3,8 +3,9 @@ import type { Prediction } from '@/api/types'
 import { cn } from '@/lib/cn'
 import { date, num, pct } from '@/lib/format'
 import { Horn } from '@/ui/brand'
+import { Link } from 'react-router-dom'
 
-const fmtPp = (x: number) => `${x > 0 ? '+' : '−'} ${num(Math.abs(x), 0)} п.п.`
+const fmtPp = (x: number) => `${x === 0 ? '' : x > 0 ? '+ ' : '− '}${num(Math.abs(x), 1)} п.п.`
 
 /**
  * Model hint (spec «Прогнозы»): big number + herd average, «Почему» — top-3 factors
@@ -21,7 +22,8 @@ export function PredictionView({
   higherIsGood?: boolean
   compact?: boolean
 }) {
-  const maxAbs = Math.max(5, ...p.factors.map((f) => Math.abs(f.delta_pp)))
+  const factors = [...p.factors].sort((a, b) => Math.abs(b.delta_pp) - Math.abs(a.delta_pp)).slice(0, 3)
+  const maxAbs = Math.max(5, ...factors.map((f) => Math.abs(f.delta_pp)))
   const diff = (p.score - p.herd_avg) * 100
   const good = higherIsGood ? diff >= 0 : diff <= 0
   return (
@@ -33,11 +35,11 @@ export function PredictionView({
           по стаду {pct(p.herd_avg * 100)}
         </span>
       </div>
-      {p.factors.length > 0 && (
+      {factors.length > 0 ? (
         <>
           <div className="mt-4 eyebrow">Почему</div>
           <ul className="mt-2 space-y-2">
-            {p.factors.slice(0, 3).map((f, i) => {
+            {factors.map((f, i) => {
               const w = `${(Math.abs(f.delta_pp) / maxAbs) * 50}%`
               const up = f.delta_pp > 0
               const positive = higherIsGood ? up : !up
@@ -71,9 +73,15 @@ export function PredictionView({
             })}
           </ul>
         </>
+      ) : (
+        <p className="mt-3 text-sm text-muted">Объяснение прогноза не передано.</p>
       )}
       <p className="mt-4 text-xs text-faint">
-        Подсказка модели от {date(p.computed_at.slice(0, 10))}, решение принимает специалист.
+        Подсказка модели от {date(p.computed_at.slice(0, 10))}, решение принимает специалист. Версия:{' '}
+        {p.model_version}.{' '}
+        <Link to="/herd/model" className="underline hover:text-ink">
+          Как работает модель
+        </Link>
       </p>
     </div>
   )
@@ -84,7 +92,7 @@ export function PredictionPending({ what, className }: { what: string; className
   return (
     <div className={cn('flex items-start gap-3 text-sm text-muted', className)}>
       <Horn className="mt-0.5 h-4 w-8 shrink-0 text-gold" strokeWidth={3.4} />
-      <span>{what} появится, когда модель обучат на истории осеменений комплекса.</span>
+      <span>{what} появится после подключения обученной модели.</span>
     </div>
   )
 }

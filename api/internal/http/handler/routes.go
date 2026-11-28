@@ -64,6 +64,7 @@ func (h *Handler) Register(r *gin.Engine) {
 	secured.GET("/animals/:id/timeline", h.timeline)
 	secured.GET("/animals/:id/lactations", h.lactations)
 	secured.GET("/animals/:id/reproduction", require("repro:read"), h.reproduction)
+	secured.GET("/animals/:id/predictions", require("repro:read"), h.animalPredictions)
 	secured.GET("/animals/:id/calvings", h.eventList(model.EventCalving))
 	secured.GET("/animals/:id/health", require("vet:read"), h.health)
 	secured.GET("/animals/:id/movements", h.eventList(model.EventMovement))
@@ -72,6 +73,12 @@ func (h *Handler) Register(r *gin.Engine) {
 	secured.GET("/animals/:id/certificate", h.certificate)
 	secured.POST("/animals/:id/public-link", h.createPublicLink)
 	secured.DELETE("/animals/:id/public-link", h.revokePublicLink)
+
+	// Model predictions (ML service, see docs/ML.md).
+	secured.POST("/predict/insemination", require("repro:read"), h.predictInsemination)
+	secured.GET("/herd/predictions", require("disposal:read"), h.herdPredictions)
+	secured.GET("/ml/models", h.mlModels)
+	secured.POST("/ml/recompute", require("imports:write"), h.recomputeNow)
 
 	// Data entry.
 	for _, route := range eventRoutes {
@@ -104,7 +111,7 @@ func (h *Handler) Register(r *gin.Engine) {
 }
 
 func (h *Handler) healthCheck(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"ok": true, "mode": "api", "as_of": h.asOfDate})
+	c.JSON(http.StatusOK, gin.H{"ok": true, "mode": "api", "as_of": h.asOf()})
 }
 
 func (h *Handler) openAPISpec(c *gin.Context) {
