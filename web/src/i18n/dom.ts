@@ -14,7 +14,7 @@ const attrOrig = new WeakMap<Element, Record<string, string>>()
 
 function skipped(el: Element | null): boolean {
   for (let e = el; e; e = e.parentElement) {
-    if (SKIP.has(e.tagName) || e.getAttribute('translate') === 'no' || e.isContentEditable) return true
+    if (SKIP.has(e.tagName) || e.getAttribute('translate') === 'no' || (e as HTMLElement).isContentEditable) return true
   }
   return false
 }
