@@ -80,3 +80,23 @@ test('7–8: vet records mastitis → operator sees «milk withhold», operator 
   await page.goto('/events/new/disposal')
   await expect(page.getByText('Этот раздел доступен руководителю.')).toBeVisible()
 })
+
+test('scanner: no camera → manual entry of an ear-tag INZH opens the passport', async ({ page }) => {
+  await loginAs(page, 'зоотехник')
+  await page.getByRole('button', { name: 'Сканировать бирку камерой' }).click()
+  await expect(page.getByRole('dialog', { name: /Сканировать бирку/ })).toBeVisible()
+  const manual = page.getByRole('button', { name: 'Ввести номер вручную' })
+  if (await manual.isVisible()) await manual.click()
+  await page.getByLabel('Номер с бирки').fill('kz t1 49332680')
+  await page.getByRole('button', { name: 'Найти' }).click()
+  await expect(page).toHaveURL(/\/animals\/a00035/)
+  await expect(page.getByRole('heading', { level: 1, name: '1034' })).toBeVisible()
+})
+
+test('dry-off list and bulls analytics are on screen for the zootech', async ({ page }) => {
+  await loginAs(page, 'зоотехник')
+  await expect(page.getByRole('heading', { name: /Запуск — перевод в сухостой/ })).toBeVisible()
+  await page.goto('/herd/reproduction')
+  await expect(page.getByRole('heading', { name: 'Быки', exact: true })).toBeVisible()
+  await expect(page.getByText('95% интервал')).toBeVisible()
+})

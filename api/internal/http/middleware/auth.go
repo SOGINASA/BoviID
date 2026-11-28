@@ -31,9 +31,14 @@ func Auth(db *gorm.DB, secret []byte) gin.HandlerFunc {
 			respond.Error(c, http.StatusUnauthorized, "unauthorized", "Войдите в систему")
 			return
 		}
-		c.Set(userKey, user)
+		SetUser(c, user)
 		c.Next()
 	}
+}
+
+// SetUser stores the authenticated user in the request context.
+func SetUser(c *gin.Context, user model.User) {
+	c.Set(userKey, user)
 }
 
 // CurrentUser returns the authenticated user, responding 401 when there is none.

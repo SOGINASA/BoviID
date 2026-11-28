@@ -9,6 +9,7 @@ import (
 
 	"github.com/boviid/boviid/api/internal/config"
 	"github.com/boviid/boviid/api/internal/http/respond"
+	"github.com/boviid/boviid/api/internal/mlclient"
 	"github.com/boviid/boviid/api/internal/model"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -30,13 +31,18 @@ type Handler struct {
 	log  *slog.Logger
 	docs Docs
 
+	// rules is the Python rules service; nil means the Go lists are used for /today.
+	rules *mlclient.Client
+
 	// asOfDate (YYYY-MM-DD) is the business "today" of the data set.
 	asOfDate string
 }
 
-// New creates a Handler. asOfDate must already be resolved (see main).
-func New(db *gorm.DB, cfg config.Config, asOfDate string, logger *slog.Logger, docs Docs) *Handler {
-	return &Handler{db: db, cfg: cfg, log: logger, docs: docs, asOfDate: asOfDate}
+// New creates a Handler. asOfDate must already be resolved (see main); rules may be nil.
+func New(
+	db *gorm.DB, cfg config.Config, asOfDate string, logger *slog.Logger, docs Docs, rules *mlclient.Client,
+) *Handler {
+	return &Handler{db: db, cfg: cfg, log: logger, docs: docs, rules: rules, asOfDate: asOfDate}
 }
 
 // businessDate is the date the herd picture is computed for.

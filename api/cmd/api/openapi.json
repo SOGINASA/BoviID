@@ -50,6 +50,90 @@
     }
   ],
   "paths": {
+    "/signals": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Рассчитать сигналы и предложения заданий через Python",
+        "description": "Читает согласованный снимок PostgreSQL на дату учёта. SCC и воспроизводство рассчитываются Python-модулями; результаты и предложения заданий фильтруются по правам пользователя. Предложения не сохраняются и не являются назначенными заданиями. Календарь и клинический допуск молока ещё не подключены. При недоступности расчёта возвращает 503.",
+        "responses": {
+          "200": {
+            "description": "Версии, сигналы, основания и предложения заданий",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "contract_version",
+                    "signals_version",
+                    "workflow_version",
+                    "as_of",
+                    "signals",
+                    "task_proposals",
+                    "tasks_persisted"
+                  ],
+                  "properties": {
+                    "contract_version": {
+                      "type": "integer",
+                      "enum": [
+                        1
+                      ]
+                    },
+                    "signals_version": {
+                      "type": "string"
+                    },
+                    "workflow_version": {
+                      "type": "string"
+                    },
+                    "as_of": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "task_proposals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "tasks_persisted": {
+                      "type": "boolean",
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "policy_source": {
+                      "type": "string"
+                    },
+                    "availability_assumption": {
+                      "type": "string"
+                    },
+                    "calendar_state": {
+                      "type": "string"
+                    },
+                    "milk_state": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [

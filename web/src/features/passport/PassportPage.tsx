@@ -137,11 +137,9 @@ function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () =
   const r = a.state.repro
   return (
     <header className="card enter relative px-6 pb-5 pt-7 phone:px-4">
-      <OrnamentBand
-        className="absolute left-5 right-5 top-2.5 !w-auto text-gold"
-        opacity={0.45}
-        height={11}
-      />
+      <div aria-hidden className="absolute left-5 right-5 top-2.5">
+        <OrnamentBand className="text-gold" opacity={0.45} height={11} />
+      </div>
       <div className="flex items-start gap-5 tablet:flex-col tablet:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">

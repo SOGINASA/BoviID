@@ -83,7 +83,8 @@ func (h *Handler) Register(r *gin.Engine) {
 	// Herd picture and work lists.
 	secured.GET("/herd/summary", h.herdSummary)
 	secured.GET("/herd/gaps", h.herdGaps)
-	secured.GET("/today", h.today)
+	secured.GET("/today", h.integratedToday)
+	secured.GET("/signals", h.signalProposals)
 	secured.GET("/dictionaries", h.dictionaries)
 
 	// Import center.

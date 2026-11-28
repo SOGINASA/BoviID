@@ -53,10 +53,14 @@ func run(logger *slog.Logger) error {
 
 	asOfDate := resolveAsOfDate(cfg.AsOfDate, database)
 	docs := handler.Docs{OpenAPI: openAPISpec, SwaggerPage: swaggerPage}
+	rules, err := handler.NewRulesClient(cfg)
+	if err != nil {
+		return errors.Join(errors.New("rules configuration invalid"), err)
+	}
 
 	r := gin.New()
 	r.Use(middleware.RequestID(), gin.Recovery(), middleware.AccessLog(logger))
-	handler.New(database, cfg, asOfDate, logger, docs).Register(r)
+	handler.New(database, cfg, asOfDate, logger, docs, rules).Register(r)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

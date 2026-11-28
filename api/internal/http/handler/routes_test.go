@@ -21,7 +21,7 @@ func newTestRouter(t *testing.T) *gin.Engine {
 	cfg := config.Config{JWTSecret: []byte(strings.Repeat("s", 32)), UploadMaxBytes: 1 << 20}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	r := gin.New()
-	New(nil, cfg, "2025-10-31", logger, Docs{OpenAPI: []byte(`{}`)}).Register(r)
+	New(nil, cfg, "2025-10-31", logger, Docs{OpenAPI: []byte(`{}`)}, nil).Register(r)
 	return r
 }
 
@@ -64,6 +64,7 @@ func TestRegisterExposesTheWholeContract(t *testing.T) {
 		"GET /api/v1/herd/summary",
 		"GET /api/v1/herd/gaps",
 		"GET /api/v1/today",
+		"GET /api/v1/signals",
 		"GET /api/v1/dictionaries",
 		"GET /api/v1/imports",
 		"GET /api/v1/imports/:id",

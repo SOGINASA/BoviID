@@ -13,8 +13,8 @@ import { count, date, inv, num, ROLE_TITLE } from '@/lib/format'
 const PREVIEW = 10
 
 function cell(v: string | number | null | undefined, key: string) {
-  if (v == null || v === '') return <span className="text-faint">—</span>
-  if (typeof v === 'number') return num(v)
+  if (v == null || v === '') return key === 'note' || key === 'overdue' ? null : <span className="text-faint">—</span>
+  if (typeof v === 'number') return num(v, Number.isInteger(v) ? 0 : 1)
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return date(v)
   if (key === 'overdue' || key === 'note') return <Tag tone="warning">{v}</Tag>
   return v
@@ -50,7 +50,7 @@ function TodayTable({ list, full }: { list: TodayList; full: boolean }) {
                     .filter((c) => r.cells[c.key] != null && r.cells[c.key] !== '')
                     .map(
                       (c) =>
-                        `${c.title ? c.title.toLowerCase() + ': ' : ''}${typeof r.cells[c.key] === 'number' ? num(r.cells[c.key] as number) : /^\d{4}-\d{2}-\d{2}$/.test(String(r.cells[c.key])) ? date(String(r.cells[c.key])) : r.cells[c.key]}`,
+                        `${c.title ? c.title.toLowerCase() + ': ' : ''}${typeof r.cells[c.key] === 'number' ? num(r.cells[c.key] as number, Number.isInteger(r.cells[c.key]) ? 0 : 1) : /^\d{4}-\d{2}-\d{2}$/.test(String(r.cells[c.key])) ? date(String(r.cells[c.key])) : r.cells[c.key]}`,
                     )
                     .join(' · ')}
                 </span>

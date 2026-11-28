@@ -29,6 +29,11 @@ type Config struct {
 	DemoPassword string
 
 	UploadMaxBytes int64
+
+	// MLServiceURL enables the Python rules service for /today and /signals.
+	// MLServiceToken is a separate shared secret; JWT_SECRET is never reused for it.
+	MLServiceURL   string
+	MLServiceToken string
 }
 
 // Load reads and validates the environment.
@@ -46,6 +51,8 @@ func Load() (Config, error) {
 		DemoMode:       strings.EqualFold(os.Getenv("DEMO_MODE"), "true"),
 		DemoPassword:   os.Getenv("DEMO_PASSWORD"),
 		UploadMaxBytes: int64(envInt("UPLOAD_MAX_BYTES", 20<<20)),
+		MLServiceURL:   strings.TrimSpace(os.Getenv("ML_SERVICE_URL")),
+		MLServiceToken: os.Getenv("ML_SERVICE_TOKEN"),
 	}
 
 	if cfg.DatabaseURL == "" {
