@@ -1006,6 +1006,71 @@
         }
       }
     },
+    "/analytics/reproduction": {
+      "get": {
+        "tags": [
+          "Herd"
+        ],
+        "summary": "Доля стельных по быкам, техникам, способу выявления охоты, попытке и семени (95% интервал Вильсона)",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "12m",
+                "all"
+              ],
+              "default": "12m"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/scan/resolve": {
+      "get": {
+        "tags": [
+          "Animals"
+        ],
+        "summary": "Найти животное по отсканированному коду: QR выписки, ИНЖ или инв. №",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/today": {
       "get": {
         "tags": [
@@ -1381,6 +1446,23 @@
             "$ref": "#/components/responses/Error"
           },
           "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/public/models": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Сводка моделей прогноза для главной: цель, период обучения, проверка на отложенном периоде против среднего по стаду, главные факторы",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "429": {
             "$ref": "#/components/responses/Error"
           }
         }

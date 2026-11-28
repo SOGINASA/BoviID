@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F7F4EC" />
+    <meta name="theme-color" content="#F5F1E8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -13,6 +13,13 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="format-detection" content="telephone=no" />
     <title>BoviID — цифровой паспорт КРС</title>
+    <script>
+      // The server also publishes the app under /bovi/ (the API lives at /bovi/api). Assets and
+      // routes are rooted at /, so a /bovi/… page link is opened at the same path without the prefix.
+      if (/^\/bovi(\/|$)/.test(location.pathname) && !/^\/bovi\/api(\/|$)/.test(location.pathname)) {
+        location.replace((location.pathname.replace(/^\/bovi/, '') || '/') + location.search + location.hash)
+      }
+    </script>
     <script src="/runtime-config.js"></script>
   </head>
   <body>

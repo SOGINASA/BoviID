@@ -10,6 +10,7 @@ export const ANCHORS = [
   ['#how', 'Как работает'],
   ['#history', 'Паспорт'],
   ['#roles', 'Для команды'],
+  ['#forecast', 'Прогнозы'],
   ['#milk', 'Контроль молока'],
 ] as const
 

@@ -89,6 +89,7 @@ func (h *Handler) today(c *gin.Context) {
 	if t.can("vet:write") || u.Role == auth.RoleManager {
 		lists = append(lists, t.overdueTestsList())
 	}
+	lists = withDryOff(lists, h.dryOffList(u.Role, t.date))
 	c.JSON(http.StatusOK, gin.H{"as_of": h.asOf(), "lists": lists})
 }
 

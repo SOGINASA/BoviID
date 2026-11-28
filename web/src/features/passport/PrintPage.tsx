@@ -24,7 +24,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function KV({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[170px_1fr] gap-x-4 gap-y-0.5 text-[10pt]">
+    <dl className="grid grid-cols-[210px_1fr] gap-x-4 gap-y-0.5 text-[10pt]">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-[#444]">{k}</dt>
@@ -167,7 +167,7 @@ export default function PrintPage() {
               <tbody>
                 {c.tests.slice(0, 12).map((t) => (
                   <tr key={t.id}>
-                    <td className={td}>{date(t.date)}</td>
+                    <td className={`${td} whitespace-nowrap`}>{date(t.date)}</td>
                     <td className={td}>{t.procedure}</td>
                     <td className={td}>{t.product}</td>
                     <td className={`${td} ${t.result === 'positive' ? 'font-bold' : ''}`}>
@@ -200,10 +200,10 @@ export default function PrintPage() {
               <tbody>
                 {c.vaccinations.slice(0, 12).map((t) => (
                   <tr key={t.id}>
-                    <td className={td}>{date(t.date)}</td>
+                    <td className={`${td} whitespace-nowrap`}>{date(t.date)}</td>
                     <td className={td}>{t.procedure}</td>
                     <td className={td}>{t.product}</td>
-                    <td className={`${td} font-mono`}>{t.batch_no ?? '—'}</td>
+                    <td className={`${td} whitespace-nowrap font-mono`}>{t.batch_no ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -227,7 +227,7 @@ export default function PrintPage() {
               <tbody>
                 {c.diseases_12m.map((t) => (
                   <tr key={t.id}>
-                    <td className={td}>{date(t.date)}</td>
+                    <td className={`${td} whitespace-nowrap`}>{date(t.date)}</td>
                     <td className={td}>{t.diagnosis_raw}</td>
                     <td className={td}>
                       {t.drug}
@@ -257,7 +257,7 @@ export default function PrintPage() {
               <tbody>
                 {c.calvings.map((k) => (
                   <tr key={k.id}>
-                    <td className={td}>{date(k.date)}</td>
+                    <td className={`${td} whitespace-nowrap`}>{date(k.date)}</td>
                     <td className={td}>{k.lactation_no}</td>
                     <td className={td}>{EASE_TITLE[k.ease]}</td>
                     <td className={td}>

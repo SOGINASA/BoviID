@@ -18,6 +18,7 @@ const canResolve = (role: Role, sheet: string) =>
   role === 'admin' || role === 'zootech' || (role === 'vet' && VET_SHEETS.includes(sheet))
 
 type Mode = 'link' | 'inzh' | 'accept'
+const COW_SHEETS = ['Контрольные дойки', 'Осеменения', 'Отёлы', 'Ветжурнал']
 const modeOf = (code: string): Mode =>
   code === 'inzh_missing' || code === 'inzh_invalid'
     ? 'inzh'
@@ -39,9 +40,74 @@ const ACCEPT_LABEL: Record<string, string> = {
   pregnant_no_calving: 'Стельность прервана без записи',
 }
 
+// Column order of the customer's sheets: the server stores the row as JSON, which keeps no key order.
+const SHEET_COLUMNS: Record<string, string[]> = {
+  Реестр: [
+    'Инв. №',
+    'ИНЖ',
+    'Кличка',
+    'Пол',
+    'Порода',
+    'Дата рождения',
+    'Мать',
+    'Отец',
+    'Происхождение',
+    'Номер страны происхождения',
+    'Дата поступления',
+    'Группа',
+    'Статус',
+    'Примечание',
+  ],
+  Осеменения: [
+    'Дата',
+    'Инв. №',
+    'Бык',
+    'Семя с заданным полом',
+    'Техник',
+    'Как выявили готовность',
+    'Дата УЗИ',
+    'Результат УЗИ',
+  ],
+  Отёлы: [
+    'Дата отёла',
+    'Инв. № коровы',
+    '№ лактации',
+    'Ход отёла',
+    'Пол телёнка',
+    'Вес телёнка, кг',
+    'Инв. № телёнка',
+    'Примечание',
+  ],
+  'Контрольные дойки': [
+    'Animal ID',
+    'Test date',
+    'Milk (kg)',
+    'Fat (%)',
+    'Protein (%)',
+    'SCC (x1000/ml)',
+    'DIM',
+  ],
+  Ветжурнал: [
+    'Дата',
+    'Животное',
+    'Диагноз',
+    'Препарат',
+    'Доза',
+    'Способ введения',
+    'Курс, дн.',
+    'Ожидание по молоку, дн.',
+    'Ветврач',
+  ],
+  Ветмероприятия: ['Дата', 'ИНЖ', 'Мероприятие', 'Препарат / метод', 'Серия', 'Результат'],
+  Перемещения: ['Дата', 'Инв. №', 'Откуда', 'Куда', 'Основание'],
+  Выбытие: ['Дата', 'ИНЖ', 'Инв. №', 'Вид выбытия', 'Причина', 'Живой вес, кг', 'Акт №'],
+}
+
 /** The source row as it looked in Excel: header cells + values, monospace grid. */
 function RawRow({ issue }: { issue: ImportIssue }) {
-  const cols = Object.entries(issue.raw)
+  const order = SHEET_COLUMNS[issue.sheet] ?? []
+  const rank = (k: string) => (order.includes(k) ? order.indexOf(k) : order.length)
+  const cols = Object.entries(issue.raw).sort(([a], [b]) => rank(a) - rank(b))
   return (
     <div className="overflow-x-auto rounded border border-border">
       <table className="min-w-full border-collapse font-mono text-sm">
@@ -93,8 +159,10 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
     setInzhErr(undefined)
   }, [issue.id])
 
+  // rows of these sheets always describe a cow; elsewhere the reviewer states the sex
+  const needsSex = !COW_SHEETS.includes(issue.sheet)
   const act = useCallback(
-    (action: 'link' | 'create' | 'ignore' | 'set_inzh' | 'accept') => {
+    (action: 'link' | 'create' | 'ignore' | 'set_inzh' | 'accept', sex?: 'female' | 'male') => {
       if (!allowed || resolve.isPending) return
       if (action === 'link' && !pick) return
       resolve.mutate(
@@ -103,6 +171,7 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
           action,
           animal_id: action === 'link' ? pick! : undefined,
           value: action === 'set_inzh' ? inzh : undefined,
+          sex: action === 'create' ? sex : undefined,
         },
         {
           onSuccess: (r) => {
@@ -126,7 +195,7 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
   )
   useHotkey(
     '2',
-    useCallback(() => mode === 'link' && act('create'), [act, mode]),
+    useCallback(() => mode === 'link' && !needsSex && act('create'), [act, mode, needsSex]),
   )
   useHotkey(
     '3',
@@ -296,9 +365,20 @@ function Detail({ issue, onDone, role }: { issue: ImportIssue; onDone: () => voi
                 >
                   Это она <kbd className="ml-1 font-mono text-xs opacity-70">1</kbd>
                 </Button>
-                <Button size="lg" onClick={() => act('create')} disabled={resolve.isPending}>
-                  Создать новое животное <kbd className="ml-1 font-mono text-xs text-faint">2</kbd>
-                </Button>
+                {needsSex ? (
+                  <>
+                    <Button size="lg" onClick={() => act('create', 'female')} disabled={resolve.isPending}>
+                      Новое животное: тёлка
+                    </Button>
+                    <Button size="lg" onClick={() => act('create', 'male')} disabled={resolve.isPending}>
+                      Новое животное: бычок
+                    </Button>
+                  </>
+                ) : (
+                  <Button size="lg" onClick={() => act('create')} disabled={resolve.isPending}>
+                    Создать новое животное <kbd className="ml-1 font-mono text-xs text-faint">2</kbd>
+                  </Button>
+                )}
               </>
             )}
             {mode === 'accept' && (

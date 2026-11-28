@@ -8,6 +8,7 @@ import { History } from './sections/History'
 import { ImportFlow } from './sections/ImportFlow'
 import { Roles } from './sections/Roles'
 import { HerdQuality } from './sections/HerdQuality'
+import { Forecast } from './sections/Forecast'
 import { Milk } from './sections/Milk'
 import { Verify } from './sections/Verify'
 import { Closing } from './sections/Closing'
@@ -16,7 +17,7 @@ import './landing.css'
 /**
  * Public home page (design/homepage-redesign/PLAN.md): explains the product in the order
  * a farm reads it — one animal's history → moving the journals → who does what →
- * the herd and data quality → milk safety → QR extract → pilot.
+ * the herd and data quality → forecast models → milk safety → QR extract → pilot.
  * Numbers come only from GET /public/overview; on error the number blocks are hidden.
  */
 export default function LandingPage() {
@@ -43,6 +44,7 @@ export default function LandingPage() {
         <ImportFlow data={data} />
         <Roles authed={authed} />
         <HerdQuality data={data} />
+        <Forecast />
         <Milk data={data} loading={loading} />
         <Verify />
         <Closing authed={authed} data={data} />

@@ -112,10 +112,11 @@ func (h *Handler) identifiersDTO(animalID string) (identifiers, previousHolders 
 
 func (h *Handler) pedigreeAnimal(a model.Animal) gin.H {
 	date := h.businessDate()
+	inv, inzh := h.displayIdentifiers(a, date)
 	return gin.H{
 		"id":         a.ID,
-		"inv":        h.inventoryNumber(a.ID, date),
-		"inzh":       nilIfEmpty(h.activeIdentifier(a.ID, identINZH, date)),
+		"inv":        inv,
+		"inzh":       inzh,
 		"name":       a.Name,
 		"birth_date": asDate(a.BirthDate),
 		"breed":      h.breedName(a.BreedID),

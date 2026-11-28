@@ -52,6 +52,7 @@ func (h *Handler) Register(r *gin.Engine) {
 	api.GET("/auth/demo-accounts", h.demoAccounts)
 	api.GET("/public/verify/:token", limiter.Limit("public-verify", 30, time.Minute), h.publicVerify)
 	api.GET("/public/overview", limiter.Limit("public-overview", 60, time.Minute), h.publicOverview)
+	api.GET("/public/models", limiter.Limit("public-models", 60, time.Minute), h.publicModels)
 
 	secured := api.Group("")
 	secured.Use(middleware.Auth(h.db, h.cfg.JWTSecret))
@@ -90,6 +91,8 @@ func (h *Handler) Register(r *gin.Engine) {
 	// Herd picture and work lists.
 	secured.GET("/herd/summary", h.herdSummary)
 	secured.GET("/herd/gaps", h.herdGaps)
+	secured.GET("/analytics/reproduction", require("repro:read"), h.reproAnalytics)
+	secured.GET("/scan/resolve", h.scanResolve)
 	secured.GET("/today", h.integratedToday)
 	secured.GET("/signals", h.signalProposals)
 	secured.GET("/dictionaries", h.dictionaries)

@@ -45,7 +45,7 @@ export function TabList({
     <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]">
       <RT.List
         ref={list}
-        className="relative flex min-w-max gap-1 border-b border-border"
+        className="relative flex min-w-max gap-1 border-b border-[rgba(51,51,51,0.14)]"
         aria-label="Разделы паспорта"
       >
         {tabs.map((t) => (
@@ -54,19 +54,21 @@ export function TabList({
             value={t.value}
             className={cn(
               'relative -mb-px flex h-11 items-center gap-1.5 whitespace-nowrap rounded-t-sm px-3 text-md text-muted transition-colors tablet:h-12',
-              'hover:text-ink data-[state=active]:font-medium data-[state=active]:text-ink',
+              'hover:text-ed-graphite data-[state=active]:font-medium data-[state=active]:text-ed-graphite',
             )}
           >
             {t.label}
             {t.count != null && (
-              <span className="rounded-full bg-sunken px-1.5 text-xs text-muted">{t.count}</span>
+              <span className="rounded-full bg-[rgba(51,51,51,0.07)] px-1.5 text-xs text-ed-graphite">
+                {t.count}
+              </span>
             )}
           </RT.Trigger>
         ))}
         {ind && (
           <span
             aria-hidden
-            className="pointer-events-none absolute bottom-[-1px] h-[3px] rounded-full bg-accent transition-[left,width] duration-300 ease-out"
+            className="pointer-events-none absolute bottom-[-1px] h-[3px] rounded-full bg-ed-graphite transition-[left,width] duration-300 ease-out"
             style={{ left: ind.left + 8, width: ind.width - 16 }}
           />
         )}

@@ -77,14 +77,14 @@ function Header({ a, asOf, onLog }: { a: AnimalDetail; asOf: string; onLog: () =
       <div className="flex items-start gap-5 tablet:flex-col tablet:gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="font-mono text-[34px] font-medium leading-10 tracking-tight phone:text-[28px]">
-              {inv(a.inv)}
+            <h1 className="font-mono text-[34px] font-medium leading-10 tracking-tight text-ed-graphite phone:text-[28px]">
+              <span className="ed-mark ed-mark-mint">{inv(a.inv)}</span>
             </h1>
-            <span className="text-xl text-ink">
+            <span className="font-display text-[22px] font-semibold tracking-[-0.01em] text-ed-graphite">
               {a.name ?? <span className="text-faint">без клички</span>}
             </span>
           </div>
-          <p className="mt-1.5 text-base text-muted">
+          <p className="mt-2 text-base text-[#4d4d4d]">
             {facts.map((f, i) => (
               <span key={i}>
                 {i > 0 && <span className="mx-1.5 text-faint">·</span>}
@@ -159,10 +159,14 @@ export default function PassportPage() {
 
   return (
     <div>
-      <nav className="mb-4 text-sm phone:hidden">
-        <Link to="/animals" className="text-muted hover:text-ink">
+      <nav className="ed-eyebrow mb-5 phone:hidden">
+        <Link to="/animals" className="hover:underline">
           ← Животные
         </Link>
+        <span aria-hidden className="text-[#8a8a8a]">
+          /
+        </span>
+        <span>Паспорт</span>
       </nav>
       {q.isPending && (
         <div className="space-y-3">

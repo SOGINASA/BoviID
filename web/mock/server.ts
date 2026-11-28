@@ -2369,14 +2369,62 @@ route('POST', '/import-issues/:id/resolve', ({ req, params, body }) => {
     i.status = 'ignored'
     i.resolution = 'Пропущено'
   } else if (body.action === 'create') {
+    // same rules as the Go API (issues_create.go): only «animal not found» records,
+    // the number must be free, the sex comes from the sheet or from the reviewer
+    if (!['animal_not_found', 'name_only', 'name_only_inferred'].includes(i.code))
+      throw new HttpError(422, 'validation', 'Для этой записи создание животного не предусмотрено')
+    const r = (i.raw ?? {}) as Record<string, unknown>
+    const inv = Number(r['Инв. №'] ?? r['Инв. № коровы'] ?? r['Animal ID'])
+    if (!Number.isInteger(inv) || inv <= 0)
+      throw new HttpError(
+        422,
+        'validation',
+        'В записи нет инв. № — создать карточку не из чего. Выберите животное из стада или пропустите запись',
+      )
+    const cowSheet = ['Контрольные дойки', 'Осеменения', 'Отёлы', 'Ветжурнал'].includes(i.sheet)
+    const sex = cowSheet ? 'female' : body.sex === 'female' || body.sex === 'male' ? body.sex : null
+    if (!sex) throw new HttpError(422, 'validation', 'Укажите пол животного: по записи его не определить')
+    if ((invIndex.get(inv) ?? []).some((id) => byId.get(id)?.status === 'in_herd'))
+      throw new HttpError(
+        422,
+        'validation',
+        `Инв. № ${inv} уже записан за другим животным — выберите его в списке кандидатов`,
+      )
+    const id = `m${seq++}`
+    const a = {
+      id,
+      inv,
+      inzh: null,
+      name: null,
+      sex,
+      breed: null,
+      birth_date: null,
+      origin: 'own',
+      origin_country: null,
+      foreign_id: null,
+      arrival_date: null,
+      dam_id: null,
+      dam_raw: null,
+      sire_bull_id: null,
+      status: 'in_herd',
+      current_group: null,
+      created_from: 'manual',
+      source: null,
+    }
+    db.animals.push(a)
+    byId.set(id, a)
+    invIndex.set(inv, [...(invIndex.get(inv) ?? []), id])
+    db.states[id] = { group: null, phys: cowSheet ? 'open' : 'young', lactation_no: 0, alarms: [] }
+    db.gaps[id] = []
+    i.animal_id = id
     i.status = 'resolved'
-    i.resolution = 'Создано новое животное'
+    i.resolution = `Создано животное инв. № ${inv}`
   } else throw new HttpError(422, 'validation', 'Неизвестное действие')
   logAudit(
     u,
     'import_issue',
     i.id,
-    body.animal_id ?? null,
+    body.animal_id ?? i.animal_id ?? null,
     'resolve',
     `${i.sheet}, стр. ${i.row}: ${i.resolution}`,
   )
@@ -2408,6 +2456,66 @@ route(
   '/audit',
   ({ req, query }) => (need(currentUser(req), 'audit:read', 'руководителю'), paged(audit, query)),
 )
+/**
+ * GET /public/models — public model cards for the landing page; same shape as the Go API
+ * (api/internal/http/handler/public_models.go). Source: the ML service when connected,
+ * otherwise a registry saved to mock/.data/models.json (git-ignored), otherwise none.
+ */
+function summarizeModels(reg: Raw): Raw[] {
+  const period = (d?: string[]) => (d && d.length >= 2 ? { from: d[0], to: d[d.length - 1] } : null)
+  const metric = (m: Raw | undefined) =>
+    m && m.n
+      ? { n: m.n, positive_rate: m.positive_rate ?? null, roc_auc: m.roc_auc ?? null, brier: m.brier ?? null }
+      : null
+  const rolling = (v: unknown) => {
+    const m = /(\d{4})H([12])_(\d{4})H([12])/.exec(String(v ?? ''))
+    if (!m) return null
+    return {
+      from: `${m[1]}-${m[2] === '2' ? '07-01' : '01-01'}`,
+      to: `${m[3]}-${m[4] === '2' ? '12-31' : '06-30'}`,
+    }
+  }
+  return ((reg?.models ?? []) as Raw[]).flatMap((m) => {
+    const holdout = metric(m.test?.model)
+    const dev = metric(m.development?.model)
+    const check = holdout
+      ? { kind: 'holdout', period: period(m.test_period?.snapshots), metrics: holdout }
+      : dev
+        ? { kind: 'rolling', period: rolling(m.validation), metrics: dev }
+        : null
+    if (!check) return []
+    return [
+      {
+        model: m.model,
+        model_version: m.model_version,
+        trained_at: m.trained_at,
+        algorithm: m.algorithm,
+        target: m.target,
+        explanation: m.explanation_method,
+        ready: !!m.ready_for_live_predictions,
+        train: {
+          n: m.training?.n ?? 0,
+          animals: m.training?.animals ?? 0,
+          period: period(m.training?.dates ?? m.training?.snapshots),
+        },
+        check,
+        baseline: metric(holdout ? m.test?.herd_rate : m.development?.herd_rate),
+        factors: ((m.global_importance ?? []) as Raw[]).slice(0, 5).map((f) => f.label),
+      },
+    ]
+  })
+}
+route('GET', '/public/models', async () => {
+  if (ML_URL) {
+    const r = await ml('/v1/models').catch(() => null)
+    if (r?.status === 200) return { models: summarizeModels(r.json) }
+    return { models: [], unavailable: true }
+  }
+  const saved = path.resolve(__dirname, '.data/models.json')
+  if (fs.existsSync(saved)) return { models: summarizeModels(JSON.parse(fs.readFileSync(saved, 'utf8'))) }
+  return { models: [] }
+})
+
 /** Public aggregates for the landing page (no per-animal data). */
 route('GET', '/public/overview', () => {
   const sheets = db.import.sheets as T.ImportSheetReport[]

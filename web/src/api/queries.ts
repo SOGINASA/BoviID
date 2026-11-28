@@ -284,6 +284,7 @@ export function useResolveIssue() {
       action: 'link' | 'create' | 'ignore' | 'set_inzh' | 'accept'
       animal_id?: string
       value?: string
+      sex?: 'female' | 'male'
     }) => api.post<T.ImportIssue>(`/import-issues/${id}/resolve`, body),
     onSuccess: (r) => invalidate(r.linked_animal?.id),
   })

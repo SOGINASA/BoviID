@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { ApiError } from '@/api/client'
 import { Button } from './Button'
 import { Horn } from './brand'
-import { Eyebrow, withMark } from './editorial'
+import { EdIcon, Eyebrow, Mark, withMark } from './editorial'
+import { Lock } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { LargeTitle } from '@/mobile/LargeTitle'
 import { usePhone } from '@/mobile/useMedia'
@@ -62,10 +63,23 @@ export function ErrorState({
 
 export function NoAccess({ who }: { who: string }) {
   return (
-    <div className="card mx-auto mt-10 max-w-md p-8 text-center page-enter">
-      <Horn className="mx-auto h-6 w-12 text-gold" />
-      <h1 className="mt-4 text-xl">Нет доступа</h1>
-      <p className="mt-2 text-muted">Этот раздел доступен {who}.</p>
+    <div className="mx-auto mt-10 max-w-md rounded-[28px] bg-surface p-8 text-center ring-1 ring-[rgba(51,51,51,0.1)] page-enter phone:p-6">
+      <EdIcon tone="peach" size={52} className="mx-auto">
+        <Lock size={22} />
+      </EdIcon>
+      <Eyebrow className="mt-5 justify-center">Нет доступа</Eyebrow>
+      <h1 className="mt-3 font-display text-[26px] font-semibold tracking-[-0.02em] text-ed-graphite">
+        {who && who !== '—' ? (
+          <>
+            Доступно <Mark tone="mint">{who}</Mark>
+          </>
+        ) : (
+          'Раздел недоступен'
+        )}
+      </h1>
+      <p className="mt-3 text-[#4d4d4d]">
+        Права проверяет сервер: войдите под другой ролью, чтобы открыть этот раздел.
+      </p>
     </div>
   )
 }

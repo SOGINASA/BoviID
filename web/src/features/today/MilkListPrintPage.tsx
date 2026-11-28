@@ -51,7 +51,14 @@ export default function MilkListPrintPage() {
       {[...groups.entries()].map(([g, rows]) => (
         <section key={g} className="avoid-break mt-6">
           <h2 className="mb-2 text-lg font-semibold">{g}</h2>
-          <table className="w-full border-collapse">
+          <table className="w-full table-fixed border-collapse">
+            {/* the same column widths in every group, so the sheet reads as one table */}
+            <colgroup>
+              <col className="w-[16%]" />
+              <col className="w-[20%]" />
+              <col />
+              <col className="w-[24%]" />
+            </colgroup>
             <thead>
               <tr className="border-b border-black text-left text-sm">
                 <th className="py-1 pr-4 font-medium">Инв. №</th>

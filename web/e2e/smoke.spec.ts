@@ -78,7 +78,7 @@ test('7–8: vet records mastitis → operator sees «milk withhold», operator 
   await page.keyboard.press('Escape')
 
   await page.goto('/events/new/disposal')
-  await expect(page.getByText('Этот раздел доступен руководителю.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Доступно руководителю' })).toBeVisible()
 })
 
 test('scanner: no camera → manual entry of an ear-tag INZH opens the passport', async ({ page }) => {

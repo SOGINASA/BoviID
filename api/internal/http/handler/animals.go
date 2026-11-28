@@ -39,6 +39,38 @@ func (h *Handler) inventoryNumber(animalID string, at time.Time) *int {
 	return &n
 }
 
+// lastIdentifier is the latest value the animal carried up to at, even if its period
+// has ended: a sold or culled cow is still referred to by the number she had.
+func (h *Handler) lastIdentifier(animalID, kind string, at time.Time) string {
+	var v string
+	h.db.Model(&model.Identifier{}).
+		Select("value").
+		Where("animal_id = ? AND kind = ? AND valid_from <= ?", animalID, kind, at).
+		Order("valid_from DESC").
+		Limit(1).
+		Scan(&v)
+	return v
+}
+
+// displayIdentifiers: current number and INZH; for an animal no longer in the herd,
+// the last ones it carried.
+func (h *Handler) displayIdentifiers(a model.Animal, at time.Time) (inv any, inzh any) {
+	invText := h.activeIdentifier(a.ID, identInventory, at)
+	inzhText := h.activeIdentifier(a.ID, identINZH, at)
+	if a.Status != "in_herd" {
+		if invText == "" {
+			invText = h.lastIdentifier(a.ID, identInventory, at)
+		}
+		if inzhText == "" {
+			inzhText = h.lastIdentifier(a.ID, identINZH, at)
+		}
+	}
+	if n, err := strconv.Atoi(invText); err == nil {
+		inv = n
+	}
+	return inv, nilIfEmpty(inzhText)
+}
+
 // stateFor returns the animal state; animals without a state row are "young".
 func (h *Handler) stateFor(animalID string) model.AnimalState {
 	var s model.AnimalState
@@ -78,10 +110,7 @@ func (h *Handler) listItem(a model.Animal) gin.H {
 	date := h.businessDate()
 	s := h.stateFor(a.ID)
 
-	var inv any
-	if n := h.inventoryNumber(a.ID, date); n != nil {
-		inv = *n
-	}
+	inv, inzh := h.displayIdentifiers(a, date)
 
 	var gaps int64
 	h.db.Table("animal_gaps").Where("animal_id = ?", a.ID).Count(&gaps)
@@ -95,7 +124,7 @@ func (h *Handler) listItem(a model.Animal) gin.H {
 	return gin.H{
 		"id":                  a.ID,
 		"inv":                 inv,
-		"inzh":                nilIfEmpty(h.activeIdentifier(a.ID, identINZH, date)),
+		"inzh":                inzh,
 		"name":                a.Name,
 		"sex":                 a.Sex,
 		"birth_date":          asDate(a.BirthDate),

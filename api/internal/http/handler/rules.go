@@ -292,8 +292,9 @@ func (h *Handler) integratedToday(c *gin.Context) {
 	c.Header("X-Rules-Engine", "python")
 	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, gin.H{
-		"as_of":           h.asOf(),
-		"lists":           rulesTodayLists(snapshot, result, u.Role, h.businessDate()),
+		"as_of": h.asOf(),
+		"lists": withDryOff(rulesTodayLists(snapshot, result, u.Role, h.businessDate()),
+			h.dryOffList(u.Role, h.businessDate())),
 		"rules_source":    "python",
 		"signals_version": result.SignalsVersion,
 		"policy_source":   result.PolicySource,
