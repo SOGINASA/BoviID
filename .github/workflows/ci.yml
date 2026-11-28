@@ -1,4 +1,4 @@
-name: CI and container publish
+name: CI, publish, and deploy
 
 on:
   push:
@@ -80,12 +80,15 @@ jobs:
         working-directory: ml
 
   image:
-    name: Build and publish image
+    name: Build and publish web and API images
     needs: [web, api, ml]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    outputs:
+      api_tags: ${{ steps.meta-api.outputs.tags }}
+      web_tags: ${{ steps.meta-web.outputs.tags }}
     steps:
       - uses: actions/checkout@v6
       - uses: docker/setup-buildx-action@v3
@@ -96,22 +99,96 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Set image tags
-        id: meta
+      - name: Set API image tags
+        id: meta-api
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ghcr.io/${{ github.repository }}-api
           tags: |
             type=raw,value=main,enable={{is_default_branch}}
             type=ref,event=tag
             type=sha,prefix=sha-
-      - name: Build image (and publish pushes)
+      - name: Set web image tags
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-web
+          tags: |
+            type=raw,value=main,enable={{is_default_branch}}
+            type=ref,event=tag
+            type=sha,prefix=sha-
+      - name: Build and publish API image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: api/Dockerfile
           push: ${{ github.event_name == 'push' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Build and publish web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+  deploy:
+    name: Deploy with Docker Compose over SSH
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Prepare SSH
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/boviid_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/boviid_deploy" "$HOME/.ssh/known_hosts"
+      - name: Log in to GHCR on the host (only for a private package)
+        if: env.GHCR_READ_TOKEN != ''
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+        run: |
+          printf '%s' "$GHCR_READ_TOKEN" | ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" "docker login ghcr.io --username '$GHCR_USERNAME' --password-stdin"
+      - name: Copy Compose file
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_PATH'"
+          scp -P "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes docker-compose.yml "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/docker-compose.yml"
+      - name: Pull and start containers
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          API_TAGS: ${{ needs.image.outputs.api_tags }}
+          WEB_TAGS: ${{ needs.image.outputs.web_tags }}
+        run: |
+          api_image="$(printf '%s\n' "$API_TAGS" | grep ':sha-' | head -n 1)"
+          web_image="$(printf '%s\n' "$WEB_TAGS" | grep ':sha-' | head -n 1)"
+          test -n "$api_image" && test -n "$web_image"
+          ssh -p "$DEPLOY_PORT" -i "$HOME/.ssh/boviid_deploy" -o IdentitiesOnly=yes "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && export BOVIID_API_IMAGE='$api_image' BOVIID_WEB_IMAGE='$web_image' && docker compose pull api web && docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180 && docker compose ps"

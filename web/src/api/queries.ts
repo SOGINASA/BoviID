@@ -115,6 +115,31 @@ export const useHerdGaps = (query: Q) =>
     placeholderData: keepPreviousData,
   })
 
+export const useReproAnalytics = (period: '12m' | 'all') =>
+  useQuery({
+    queryKey: ['analytics', 'repro', period],
+    queryFn: () => api.get<T.ReproAnalytics>('/analytics/reproduction', { period }),
+    placeholderData: keepPreviousData,
+  })
+
+export const usePredictions = (id: string, enabled = true) =>
+  useQuery({
+    queryKey: ['animal', id, 'predictions'],
+    queryFn: () => api.get<T.Predictions>(`/animals/${id}/predictions`),
+    enabled,
+    staleTime: 5 * 60_000,
+  })
+
+/** Conception chance for a planned insemination; 503 model_not_ready until ML is trained. */
+export const usePredictInsemination = (animalId: string | null, bullId: string, date: string) =>
+  useQuery({
+    queryKey: ['predict', 'insemination', animalId, bullId, date],
+    queryFn: () => api.post<T.Prediction>('/predict/insemination', { animal_id: animalId, bull_id: bullId, date }),
+    enabled: !!animalId && !!bullId && !!date,
+    retry: false,
+    staleTime: 60_000,
+  })
+
 export const useToday = () => useQuery({ queryKey: ['today'], queryFn: () => api.get<T.Today>('/today') })
 
 export const useDictionaries = () =>

@@ -16,7 +16,7 @@ from boviid_ml.rules.milk import Administration, Clearance, Treatment, evaluate_
 from boviid_ml.rules.attention_report import build_attention_report
 from boviid_ml.rules.task_report import build_task_report
 from boviid_ml.importer.pipeline import build_package
-from test_pipeline import make_workbook, load_jsonl
+from .test_pipeline import make_workbook, load_jsonl
 
 NOW = datetime.fromisoformat("2026-10-29T08:00:00+05:00")
 

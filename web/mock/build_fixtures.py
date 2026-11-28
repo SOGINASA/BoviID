@@ -32,6 +32,8 @@ CONFIG = {
     "preg_check_to_days": 40,
     "gestation_days": 280,
     "calving_horizon_days": 30,
+    "dry_off_days": 60,
+    "dry_off_lead_days": 10,
     "repeat_breeder_attempts": 3,
     "scc_threshold_k": 200,
     "scc_consecutive": 2,

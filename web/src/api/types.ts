@@ -416,7 +416,7 @@ export interface TodayRow {
 }
 
 export interface TodayList {
-  key: 'milk_withhold' | 'preg_check' | 'calvings' | 'repeat_breeders' | 'high_scc' | 'overdue_tests' | 'data_review'
+  key: 'milk_withhold' | 'dry_off' | 'preg_check' | 'calvings' | 'repeat_breeders' | 'high_scc' | 'overdue_tests' | 'data_review'
   title: string
   empty: string
   total: number
@@ -548,4 +548,58 @@ export interface EventCreated {
   message: string
   milk_ok_from?: string | null
   calf_id?: string | null
+}
+
+export interface ReproStat {
+  key: string
+  label: string
+  sub: string | null
+  n: number
+  pregnant: number
+  rate: number
+  ci_low: number
+  ci_high: number
+  /** n < 30 — interval is wide, do not draw conclusions */
+  small: boolean
+}
+
+export interface ReproAnalytics {
+  as_of: string
+  period: '12m' | 'all'
+  total: number
+  pregnant: number
+  herd_rate: number
+  by_bull: ReproStat[]
+  by_technician: ReproStat[]
+  by_detection: ReproStat[]
+  by_attempt: ReproStat[]
+  by_sexed: ReproStat[]
+}
+
+/** SHAP factor: contribution to the score in percentage points, Russian text from the feature dictionary. */
+export interface PredictionFactor {
+  text: string
+  delta_pp: number
+}
+
+export interface Prediction {
+  score: number
+  herd_avg: number
+  factors: PredictionFactor[]
+  model: string
+  model_version: string
+  computed_at: string
+}
+
+/** GET /animals/{id}/predictions (ML service via Go API). */
+export interface Predictions {
+  models_ready: boolean
+  conception: Prediction | null
+  cull_risk_90d: Prediction | null
+}
+
+/** GET /scan/resolve?code= — camera scan of a printout QR or an ear-tag barcode. */
+export interface ScanResolved {
+  animal_id: string
+  matched: 'qr' | 'inzh' | 'inv'
 }

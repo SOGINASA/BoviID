@@ -1,30 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import {
-  ArrowRight,
-  BookOpen,
-  CalendarCheck,
-  ClipboardList,
-  FileSpreadsheet,
-  FileUp,
-  HardDrive,
-  Menu,
-  MonitorSmartphone,
-  Printer,
-  QrCode,
-  ShieldCheck,
-  Stethoscope,
-  Table2,
-  Users,
-  X,
-} from 'lucide-react'
+import { ArrowDown, ArrowRight, CalendarDays, FileText, Menu, ShieldCheck, X } from 'lucide-react'
 import { api } from '@/api/client'
 import { useMe } from '@/api/queries'
 import { ButtonLink } from '@/ui/Button'
-import { CowIllustration, Horn, HornDivider, Logo, OrnamentBand, Rosette } from '@/ui/brand'
-import { cn } from '@/lib/cn'
-import { useCountUp, useReveal } from '@/lib/motion'
+import { Logo, OrnamentBand } from '@/ui/brand'
+import { useCountUp } from '@/lib/motion'
 import { date, num, plural } from '@/lib/format'
 
 interface Overview {
@@ -56,664 +38,300 @@ const useOverview = () =>
     retry: 1,
   })
 
-function Counter({ value, className }: { value: number | undefined; className?: string }) {
+function Counter({ value }: { value: number | undefined }) {
   const { n, ref } = useCountUp(value)
-  return (
-    <span ref={ref as React.RefObject<HTMLSpanElement>} className={className}>
-      {value == null ? '—' : num(n)}
-    </span>
-  )
+  return <span ref={ref as React.RefObject<HTMLSpanElement>}>{value == null ? '—' : num(n)}</span>
 }
 
-// ----------------------------------------------------------------- nav
-
-const LINKS = [
-  ['#problem', 'Проблема'],
-  ['#features', 'Возможности'],
-  ['#milk', 'Молоко не сдавать'],
+const links = [
+  ['#passport', 'Паспорт'],
+  ['#milk', 'Контроль молока'],
   ['#pilot', 'Пилот'],
 ] as const
 
 function Nav({ authed }: { authed: boolean }) {
-  const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    const h = () => setScrolled(window.scrollY > 8)
-    h()
-    window.addEventListener('scroll', h, { passive: true })
-    return () => window.removeEventListener('scroll', h)
-  }, [])
+
   return (
-    <header
-      className={cn(
-        'sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300',
-        scrolled
-          ? 'border-b border-border bg-[rgba(247,244,236,0.85)] backdrop-blur-md'
-          : 'border-b border-transparent',
-      )}
-    >
-      <div className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-8 px-6 phone:px-4">
+    <header className="sticky top-0 z-40 border-b border-border bg-[rgba(247,244,236,0.86)] backdrop-blur-md">
+      <div className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-10 px-8 phone:px-5">
         <Link to="/" aria-label="BoviID — главная">
           <Logo />
         </Link>
-        <nav aria-label="Разделы" className="flex gap-1 tablet:hidden">
-          {LINKS.map(([href, label]) => (
+        <nav aria-label="Разделы" className="flex items-center gap-1 tablet:hidden">
+          {links.map(([href, label]) => (
             <a
               key={href}
               href={href}
-              className="rounded-full px-3.5 py-2 text-md text-muted transition-colors hover:bg-[rgba(28,36,32,0.05)] hover:text-ink"
+              className="rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:bg-[rgba(28,36,32,0.05)] hover:text-ink"
             >
               {label}
             </a>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          {authed ? (
-            <ButtonLink to="/today" variant="primary">
-              Открыть BoviID <ArrowRight size={16} aria-hidden />
-            </ButtonLink>
-          ) : (
-            <>
-              <ButtonLink to="/login" variant="ghost" className="phone:hidden">
-                Войти
-              </ButtonLink>
-              <ButtonLink to="/login" variant="primary">
-                Демо для жюри
-              </ButtonLink>
-            </>
-          )}
+        <div className="ml-auto flex items-center gap-4">
+          <ButtonLink to={authed ? '/today' : '/login'} variant="primary" size="md" className="phone:hidden">
+            {authed ? 'Рабочий экран' : 'Открыть демо'} <ArrowRight size={15} aria-hidden />
+          </ButtonLink>
           <button
-            className="hidden h-10 w-10 place-items-center rounded-full hover:bg-sunken tablet:grid"
-            onClick={() => setOpen(!open)}
+            type="button"
             aria-expanded={open}
-            aria-label="Разделы страницы"
+            aria-label={open ? 'Закрыть разделы' : 'Открыть разделы'}
+            onClick={() => setOpen((value) => !value)}
+            className="hidden h-11 w-11 items-center justify-center rounded-full border border-border text-ink tablet:flex"
           >
-            {open ? <X size={20} /> : <Menu size={20} />}
+            {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
           </button>
         </div>
       </div>
       {open && (
-        <nav
-          aria-label="Разделы"
-          className="mx-4 mb-3 hidden flex-col rounded-lg border border-border bg-surface p-2 shadow-pop animate-[pop_220ms_var(--ease-out)] tablet:flex"
-        >
-          {LINKS.map(([href, label]) => (
+        <nav aria-label="Разделы" className="hidden border-t border-border bg-bg px-5 py-3 tablet:block">
+          {links.map(([href, label]) => (
             <a
               key={href}
               href={href}
               onClick={() => setOpen(false)}
-              className="rounded-sm px-3 py-3 text-md hover:bg-sunken"
+              className="block rounded-lg px-3 py-3 text-md text-ink hover:bg-sunken"
             >
               {label}
             </a>
           ))}
+          <Link
+            to={authed ? '/today' : '/login'}
+            className="block rounded-lg px-3 py-3 font-medium text-accent"
+          >
+            {authed ? 'Рабочий экран' : 'Открыть демо'}
+          </Link>
         </nav>
       )}
     </header>
   )
 }
 
-// ----------------------------------------------------------------- hero
-
-function FloatChip({
-  children,
-  className,
-  delay = 0,
-}: {
-  children: ReactNode
-  className?: string
-  delay?: number
-}) {
-  return (
-    <div
-      className={cn(
-        'absolute flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-2 text-sm shadow-lift enter float',
-        className,
-      )}
-      style={{ '--i': delay, animationDelay: `${delay * 120}ms, ${delay * 700}ms` } as React.CSSProperties}
-    >
-      {children}
-    </div>
-  )
-}
-
-function Hero({ o, authed }: { o: Overview | undefined; authed: boolean }) {
+function Hero({ overview, authed }: { overview?: Overview; authed: boolean }) {
   return (
     <section className="relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(201,162,39,0.14),transparent_65%)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-32 top-40 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(11,110,117,0.10),transparent_65%)]"
-      />
-      <div className="relative mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] items-center gap-10 px-6 pb-16 pt-10 tablet:grid-cols-1 tablet:pb-10 tablet:pt-4 phone:px-4">
-        <div>
-          <div
-            className="enter inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3.5 text-sm text-muted shadow-card"
-            style={{ '--i': 0 } as React.CSSProperties}
-          >
-            <span className="rounded-full bg-gold-soft px-2.5 py-0.5 font-medium text-gold-ink">
-              Кейс № 1
-            </span>
+      <div className="mx-auto grid min-h-[650px] max-w-[1240px] grid-cols-[0.94fr_1.06fr] items-center gap-14 px-8 py-14 tablet:min-h-0 tablet:grid-cols-1 tablet:gap-10 tablet:px-7 tablet:py-10 phone:px-5">
+        <div className="relative z-10 py-8 tablet:py-0">
+          <div className="enter mb-7 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.14em] text-gold-ink">
+            <span className="h-px w-8 bg-gold" />
             Цифровой паспорт КРС · СКО
           </div>
           <h1
-            className="enter mt-6 font-display text-5xl font-semibold leading-[1.05] tracking-[-0.02em] tablet:text-4xl phone:text-[34px] phone:leading-[40px]"
             style={{ '--i': 1 } as React.CSSProperties}
+            className="enter max-w-[620px] font-display text-[clamp(44px,5.1vw,72px)] font-medium leading-[1.02] tracking-[-0.055em]"
           >
-            Вся история коровы —{' '}
-            <span className="relative whitespace-nowrap text-accent">
-              на одном экране
-              <svg
-                aria-hidden
-                viewBox="0 0 300 14"
-                className="draw absolute -bottom-2 left-0 h-3 w-full text-gold"
-                preserveAspectRatio="none"
-              >
-                <path
-                  d="M2 10C60 3 140 2 298 7"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </svg>
-            </span>
+            У каждого животного — <span className="text-accent">своя история.</span>
           </h1>
           <p
-            className="enter mt-6 max-w-[54ch] text-lg text-muted phone:text-md"
             style={{ '--i': 2 } as React.CSSProperties}
+            className="enter mt-7 max-w-[490px] text-lg leading-[1.65] text-muted"
           >
-            Осеменения, отёлы, удои, лечение и перемещения из девяти журналов служб сведены в единый паспорт —
-            от рождения до сегодняшнего дня. Зоотехник, ветврач, оператор и руководитель видят своё и вносят
-            новое сразу в систему.
+            Осеменения, отёлы, удои и лечение собраны в одном паспорте. История остаётся последовательной, а
+            исходные записи сохраняют ссылку на журнал.
           </p>
-          <div className="enter mt-8 flex flex-wrap gap-3" style={{ '--i': 3 } as React.CSSProperties}>
+          <div
+            style={{ '--i': 3 } as React.CSSProperties}
+            className="enter mt-9 flex flex-wrap items-center gap-5"
+          >
             <ButtonLink to={authed ? '/today' : '/login'} variant="primary" size="xl">
-              {authed ? 'Открыть BoviID' : 'Открыть демо'} <ArrowRight size={18} aria-hidden />
+              {authed ? 'Открыть BoviID' : 'Посмотреть демо'} <ArrowRight size={17} aria-hidden />
             </ButtonLink>
-            <a
-              href="#features"
-              className="inline-flex h-14 items-center gap-2 rounded-lg px-6 text-lg font-medium text-ink transition-colors hover:bg-[rgba(28,36,32,0.05)]"
-            >
-              Что внутри
+            <a href="#passport" className="inline-flex items-center gap-2 py-3 text-md font-medium text-ink">
+              Как это устроено <ArrowDown size={15} className="text-accent" aria-hidden />
             </a>
           </div>
-          <dl
-            className="enter mt-10 grid max-w-[560px] grid-cols-3 gap-6 border-t border-border pt-6 phone:gap-3"
+          <div
             style={{ '--i': 4 } as React.CSSProperties}
+            className="enter mt-14 grid max-w-[520px] grid-cols-3 border-t border-border pt-6 phone:mt-10 phone:gap-3"
           >
             {[
-              [o?.animals, 'паспортов животных'],
-              [o?.rows, `строк из ${o?.sheets ?? 9} журналов`],
-              [o?.in_herd, 'голов сейчас в стаде'],
-            ].map(([v, l]) => (
-              <div key={l as string}>
-                <dt className="sr-only">{l}</dt>
-                <dd>
-                  <Counter
-                    value={v as number | undefined}
-                    className="block font-display text-3xl font-semibold tracking-tight phone:text-2xl"
-                  />
-                  <span className="mt-1 block text-sm text-muted">{l}</span>
-                </dd>
+              [overview?.animals, 'паспортов'],
+              [overview?.rows, `строк в ${overview?.sheets ?? 9} журналах`],
+              [overview?.in_herd, 'животных в стаде'],
+            ].map(([value, label]) => (
+              <div key={label as string} className="pr-3">
+                <div className="font-display text-[28px] font-medium leading-none tracking-tight phone:text-2xl">
+                  <Counter value={value as number | undefined} />
+                </div>
+                <div className="mt-2 text-sm leading-5 text-muted phone:text-xs">{label}</div>
               </div>
             ))}
-          </dl>
+          </div>
+          {overview?.period_to && (
+            <p className="mt-3 text-xs text-faint">Данные по {date(overview.period_to)}</p>
+          )}
         </div>
 
-        <div className="relative mx-auto w-full max-w-[520px] tablet:max-w-[440px]">
-          <div
-            className="enter relative aspect-[480/440] rounded-2xl border border-border bg-raised shadow-lift"
-            style={{ '--i': 2 } as React.CSSProperties}
-          >
-            <OrnamentBand
-              className="absolute left-6 right-6 top-4 !w-auto text-gold"
-              opacity={0.5}
-              height={12}
+        <div
+          className="enter relative rounded-2xl border border-border bg-surface p-2.5 shadow-lift"
+          style={{ '--i': 2 } as React.CSSProperties}
+        >
+          <OrnamentBand className="mb-2 px-3 text-gold" opacity={0.55} height={12} />
+          <div className="relative h-[540px] overflow-hidden rounded-xl bg-sunken tablet:h-[420px] phone:h-[340px]">
+            <img
+              src="/steppe-cow.jpg"
+              alt="Корова на пастбище в степи Северного Казахстана"
+              className="h-full w-full scale-[1.02] object-cover object-[58%_center] transition-transform duration-[1200ms] ease-out hover:scale-[1.06]"
+              fetchPriority="high"
             />
-            <CowIllustration className="absolute inset-0 h-full w-full p-4 pt-8" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#17231e]/60 via-transparent to-[#17231e]/5" />
+            <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between gap-4 p-7 text-white phone:p-5">
+              <div>
+                <div className="text-[11px] uppercase tracking-[0.16em] text-white/80">
+                  Северный Казахстан
+                </div>
+                <div className="mt-1 font-display text-xl font-medium">История, которой можно доверять</div>
+              </div>
+              <div className="hidden border-l border-white/35 pl-4 text-right text-xs leading-5 text-white/80 phone:hidden tablet:block">
+                Источник каждой
+                <br />
+                записи сохранён
+              </div>
+            </div>
           </div>
-          <FloatChip className="-left-6 top-16 tablet:left-0" delay={4}>
-            <span className="h-2 w-2 rounded-full bg-ok" aria-hidden />
-            Стельная, 142 дн.
-          </FloatChip>
-          <FloatChip className="-right-4 top-[46%] phone:right-0" delay={5}>
-            <span className="font-mono text-xs text-muted">ИНЖ</span>
-            <span className="font-mono font-medium">KZT·146·509·510</span>
-          </FloatChip>
-          <FloatChip
-            className="-bottom-4 left-10 border-[#f1c9c4] bg-danger-soft text-danger phone:left-2"
-            delay={6}
-          >
-            <span className="pulse-dot h-2 w-2 rounded-full bg-danger text-danger" aria-hidden />
-            Молоко не сдавать до 04.11
-          </FloatChip>
         </div>
       </div>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-36 -left-36 h-72 w-72 rounded-full bg-[rgba(201,162,39,0.16)] blur-3xl"
+      />
     </section>
   )
 }
 
-// ----------------------------------------------------------------- problem
+const capabilities = [
+  {
+    number: '01',
+    icon: FileText,
+    title: 'Паспорт животного',
+    text: 'Родословная, осеменения, отёлы, лактации, здоровье и перемещения — в одной последовательной истории.',
+  },
+  {
+    number: '02',
+    icon: CalendarDays,
+    title: 'Рабочий день фермы',
+    text: 'Списки на сегодня помогают не пропустить проверку стельности, ожидаемый отёл и другие важные сроки.',
+  },
+  {
+    number: '03',
+    icon: ShieldCheck,
+    title: 'Проверяемый источник',
+    text: 'У импортированной записи остаются название журнала и строка, откуда она пришла.',
+  },
+]
 
-function Problem() {
-  const sources = [
-    {
-      icon: BookOpen,
-      title: 'Бумажные журналы',
-      text: 'Осеменения и лечение пишут от руки, потом переносят',
-    },
-    {
-      icon: FileSpreadsheet,
-      title: 'Таблицы Excel',
-      text: 'Реестр, перемещения, выбытие — каждая служба по-своему',
-    },
-    { icon: HardDrive, title: 'Программы служб', text: 'Контрольные дойки и лаборатория живут отдельно' },
-  ]
-  const chain = ['Пропустили осеменение', 'Сдвинулся отёл', 'Упал удой', 'Выросла себестоимость']
+function Passport() {
   return (
-    <section id="problem" className="scroll-mt-20 py-20 tablet:py-14">
-      <div className="mx-auto max-w-[1200px] px-6 phone:px-4">
-        <div className="reveal max-w-[720px]">
-          <div className="eyebrow text-gold-ink">Проблема</div>
-          <h2 className="mt-3 text-4xl leading-tight tablet:text-3xl">
-            История коровы лежит в трёх местах и у двух людей в памяти
-          </h2>
-          <p className="mt-4 text-lg text-muted">
-            Чтобы решить, осеменять ли корову или выбраковать, приходится опрашивать нескольких специалистов.
-            К ветпроверке и продаже документы собирают вручную, а с уходом сотрудника часть истории уходит
-            вместе с ним.
-          </p>
-        </div>
-        <div className="mt-12 grid grid-cols-[1fr_1fr_1fr_auto_1.1fr] items-stretch gap-4 tablet:grid-cols-1">
-          {sources.map((s, i) => (
-            <div
-              key={s.title}
-              className="reveal card card-hover p-6"
-              style={{ '--i': i } as React.CSSProperties}
-            >
-              <span className="grid h-11 w-11 place-items-center rounded-lg bg-sunken text-muted">
-                <s.icon size={22} aria-hidden />
-              </span>
-              <h3 className="mt-4 text-lg">{s.title}</h3>
-              <p className="mt-1.5 text-md text-muted">{s.text}</p>
-            </div>
-          ))}
-          <div
-            className="reveal grid place-items-center text-gold tablet:py-1"
-            style={{ '--i': 3 } as React.CSSProperties}
-            aria-hidden
-          >
-            <ArrowRight size={28} className="tablet:rotate-90" />
-          </div>
-          <div
-            className="reveal relative overflow-hidden rounded-xl bg-accent p-6 text-white shadow-lift"
-            style={{ '--i': 4 } as React.CSSProperties}
-          >
-            <Rosette className="absolute -right-8 -top-8 h-36 w-36 text-[rgba(255,255,255,0.12)]" />
-            <span className="grid h-11 w-11 place-items-center rounded-lg bg-[rgba(255,255,255,0.14)]">
-              <ShieldCheck size={22} aria-hidden />
-            </span>
-            <h3 className="mt-4 text-lg text-white">Единый паспорт</h3>
-            <p className="mt-1.5 text-md text-[#cfe7e5]">
-              Одна карточка животного: кто, когда и что внёс — с источником каждой записи.
+    <section id="passport" className="scroll-mt-24 border-y border-border bg-raised">
+      <div className="mx-auto max-w-[1240px] px-8 py-24 tablet:px-7 tablet:py-16 phone:px-5">
+        <div className="grid grid-cols-[0.8fr_1.2fr] gap-16 tablet:grid-cols-1 tablet:gap-10">
+          <div className="max-w-[420px]">
+            <div className="eyebrow text-gold-ink">Один паспорт · все службы</div>
+            <h2 className="mt-4 font-display text-4xl font-medium leading-[1.1] tracking-[-0.04em] tablet:text-3xl">
+              Меньше поиска.
+              <br />
+              Больше ясности.
+            </h2>
+            <p className="mt-5 text-md leading-7 text-muted">
+              Важные сведения больше не приходится собирать по разным таблицам и бумажным журналам.
             </p>
           </div>
-        </div>
-        <ol
-          className="reveal mt-10 flex flex-wrap items-center gap-x-3 gap-y-3 rounded-xl border border-dashed border-border-strong bg-raised px-6 py-5"
-          aria-label="Как ошибка тянется дальше"
-        >
-          {chain.map((c, i) => (
-            <li key={c} className="flex items-center gap-3">
-              <span
-                className={cn(
-                  'flex items-center gap-2 rounded-full px-3.5 py-1.5 text-md',
-                  i === chain.length - 1
-                    ? 'bg-danger-soft font-medium text-danger'
-                    : 'bg-surface text-ink shadow-card',
-                )}
+          <div className="divide-y divide-border border-y border-border">
+            {capabilities.map(({ number, icon: Icon, title, text }) => (
+              <article
+                key={number}
+                className="grid grid-cols-[52px_1fr] items-start gap-4 py-6 phone:grid-cols-[38px_1fr] phone:gap-3"
               >
-                <span className="font-mono text-xs text-muted">{i + 1}</span>
-                {c}
-              </span>
-              {i < chain.length - 1 && <ArrowRight size={16} className="text-faint" aria-hidden />}
-            </li>
-          ))}
-        </ol>
+                <span className="font-mono text-xs text-gold-ink">{number}</span>
+                <div>
+                  <div className="flex items-center gap-2.5">
+                    <Icon size={17} className="text-accent" aria-hidden />
+                    <h3 className="text-lg font-medium">{title}</h3>
+                  </div>
+                  <p className="mt-2 max-w-[600px] text-sm leading-6 text-muted">{text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   )
 }
 
-// ----------------------------------------------------------------- features
-
-function MiniTimeline() {
-  const rows = [
-    ['14.10', 'Лечение', 'Мастит · Мастиет форте', 'Ветжурнал, стр. 1412', 'text-danger'],
-    ['02.10', 'Контр. дойка', '31,2 кг · жир 3,71', 'Контрольные дойки', ''],
-    ['17.09', 'Осеменение', 'Қыран · по охоте', 'Осеменения, стр. 6066', ''],
-  ]
+function Milk({ overview }: { overview?: Overview }) {
   return (
-    <div className="mt-6 space-y-2">
-      {rows.map(([d, t, s, src, tone], i) => (
-        <div
-          key={d}
-          className="reveal flex items-start gap-4 rounded-lg border border-border bg-surface px-4 py-3"
-          style={{ '--i': i + 1 } as React.CSSProperties}
-        >
-          <span className="pt-0.5 font-mono text-sm text-muted">{d}</span>
-          <div className="min-w-0">
-            <div className={cn('text-md font-medium', tone)}>{t}</div>
-            <div className="truncate text-sm text-muted">{s}</div>
-            <div className="text-xs text-faint">{src}</div>
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function Feature({
-  icon: Icon,
-  title,
-  text,
-  children,
-  className,
-  i = 0,
-}: {
-  icon: typeof Table2
-  title: string
-  text: string
-  children?: ReactNode
-  className?: string
-  i?: number
-}) {
-  return (
-    <article
-      className={cn('reveal card card-hover flex flex-col p-6', className)}
-      style={{ '--i': i } as React.CSSProperties}
-    >
-      <span className="grid h-11 w-11 place-items-center rounded-lg bg-accent-soft text-accent">
-        <Icon size={22} aria-hidden />
-      </span>
-      <h3 className="mt-4 text-xl">{title}</h3>
-      <p className="mt-2 text-md text-muted">{text}</p>
-      {children}
-    </article>
-  )
-}
-
-function Features({ o }: { o: Overview | undefined }) {
-  const parts = o
-    ? [
-        { v: o.accepted, label: 'принято как есть', c: 'bg-ok' },
-        { v: o.fixed, label: 'исправлено автоматически', c: 'bg-accent' },
-        { v: o.review, label: 'ждёт человека', c: 'bg-gold' },
-      ]
-    : []
-  return (
-    <section id="features" className="scroll-mt-20 bg-[#f2eee4] py-20 tablet:py-14">
-      <div className="mx-auto max-w-[1200px] px-6 phone:px-4">
-        <div className="reveal flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-[640px]">
-            <div className="eyebrow text-gold-ink">Возможности</div>
-            <h2 className="mt-3 text-4xl leading-tight tablet:text-3xl">Шесть модулей, одна модель данных</h2>
-          </div>
-          <p className="max-w-[420px] text-md text-muted">
-            Решение не привязано к доильному оборудованию: работает на Excel и CSV, которые есть у большинства
-            ферм, и на ручном вводе с планшета.
+    <section id="milk" className="scroll-mt-24 bg-ink text-white">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-[1.05fr_0.95fr] items-center gap-16 px-8 py-24 tablet:grid-cols-1 tablet:gap-10 tablet:px-7 tablet:py-16 phone:px-5">
+        <div>
+          <div className="eyebrow text-[#d6c078]">Контроль молока</div>
+          <h2 className="mt-4 max-w-[570px] font-display text-4xl font-medium leading-[1.08] tracking-[-0.04em] tablet:text-3xl">
+            Ограничение видно всей команде.
+          </h2>
+          <p className="mt-5 max-w-[590px] text-md leading-7 text-[#c5ccc7]">
+            После лечения оператор видит, каким животным нельзя сдавать молоко и до какой даты действует
+            ограничение. Запись сохраняется в паспорте и попадает в рабочий список.
           </p>
-        </div>
-
-        <div className="mt-12 grid grid-cols-6 gap-5 tablet:grid-cols-2 phone:grid-cols-1">
-          <Feature
-            icon={Table2}
-            title="Паспорт животного"
-            text="ИНЖ и инвентарный номер, родословная в два поколения, осеменения, отёлы, лактации, лечение, вакцинации, перемещения и выбытие. У каждой записи — лист и строка источника."
-            className="col-span-3 row-span-2 tablet:col-span-2 phone:col-span-1"
-          >
-            <MiniTimeline />
-          </Feature>
-          <Feature
-            icon={FileUp}
-            title="Честный импорт"
-            text="Девять листов разных служб: видно, что исправлено автоматически, а что ждёт решения человека."
-            className="col-span-3 tablet:col-span-2 phone:col-span-1"
-            i={1}
-          >
-            {o && (
-              <div className="mt-5">
-                <div className="flex h-2.5 overflow-hidden rounded-full bg-sunken">
-                  {parts.map((p) => (
-                    <div
-                      key={p.label}
-                      className={cn('h-full origin-left animate-[grow-x_1s_var(--ease-out)_both]', p.c)}
-                      style={{ width: `${(p.v / o.rows) * 100}%`, minWidth: 4 }}
-                    />
-                  ))}
-                </div>
-                <dl className="mt-3 grid grid-cols-3 gap-3 text-sm">
-                  {parts.map((p) => (
-                    <div key={p.label}>
-                      <dt className="flex items-center gap-1.5 text-muted">
-                        <span className={cn('h-2 w-2 rounded-full', p.c)} aria-hidden />
-                        {p.label}
-                      </dt>
-                      <dd className="mt-0.5 font-display text-xl font-semibold">{num(p.v)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            )}
-          </Feature>
-          <Feature
-            icon={ClipboardList}
-            title="Картина стада"
-            text="Головы по группам и состояниям, неполная история с причинами, тревоги по лейкозу. Клик по числу — список животных."
-            className="col-span-3 tablet:col-span-2 phone:col-span-1"
-            i={2}
-          >
-            {o && (
-              <div className="mt-5 space-y-2.5">
-                {o.pregnant_by_group.map((g, k) => (
-                  <div key={g.group} className="flex items-center gap-3 text-sm">
-                    <span className="w-20 shrink-0 text-muted">{g.group}</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded-full bg-sunken">
-                      <span
-                        className="block h-full origin-left rounded-full bg-ok animate-[grow-x_1s_var(--ease-out)_both]"
-                        style={{
-                          width: `${(g.pregnant / Math.max(1, g.total)) * 100}%`,
-                          animationDelay: `${k * 120}ms`,
-                        }}
-                      />
-                    </span>
-                    <span className="w-16 shrink-0 text-right font-medium">
-                      {num(g.pregnant)} / {num(g.total)}
-                    </span>
-                  </div>
-                ))}
-                <p className="pt-1 text-xs text-faint">Стельные по группам на {date(o.period_to)}</p>
-              </div>
-            )}
-          </Feature>
-          <Feature
-            icon={Printer}
-            title="Выписка и QR"
-            text="Паспорт на A4 для ветконтроля и продажи; QR ведёт покупателя на страницу проверки."
-            className="col-span-2 tablet:col-span-1"
-            i={3}
-          >
-            <QrCode size={40} className="mt-auto pt-5 text-ink" aria-hidden />
-          </Feature>
-          <Feature
-            icon={Users}
-            title="Роли"
-            text="Зоотехник, ветврач, оператор и руководитель видят и вносят данные в пределах своей работы. Права проверяет сервер."
-            className="col-span-2 tablet:col-span-1"
-            i={4}
-          >
-            <div className="mt-5 flex flex-wrap gap-2">
-              {['Зоотехник', 'Ветврач', 'Оператор', 'Руководитель'].map((r) => (
-                <span key={r} className="rounded-full border border-border bg-raised px-3 py-1 text-sm">
-                  {r}
-                </span>
-              ))}
-            </div>
-          </Feature>
-          <Feature
-            icon={MonitorSmartphone}
-            title="Планшет в коровнике"
-            text="Формы в 3–5 полей, крупные кнопки, поиск по инв. №, ИНЖ в любом написании или кличке."
-            className="col-span-2 tablet:col-span-2 phone:col-span-1"
-            i={5}
-          />
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ----------------------------------------------------------------- milk withhold (доп. задание)
-
-function Milk({ o }: { o: Overview | undefined }) {
-  return (
-    <section id="milk" className="scroll-mt-20 py-20 tablet:py-14">
-      <div className="mx-auto max-w-[1200px] px-6 phone:px-4">
-        <div className="reveal relative overflow-hidden rounded-2xl bg-ink px-10 py-12 text-white shadow-lift tablet:px-6 tablet:py-10">
-          <OrnamentBand className="absolute inset-x-0 top-0 text-gold" opacity={0.35} height={18} />
-          <Rosette
-            className="absolute -bottom-16 -right-16 h-64 w-64 text-[rgba(201,162,39,0.14)]"
-            strokeWidth={1.8}
-          />
-          <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-12 tablet:grid-cols-1 tablet:gap-8">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(201,162,39,0.18)] px-3 py-1 text-sm font-medium text-[#f0d98a]">
-                Доп. задание · проблема, которой нет в кейсе
-              </span>
-              <h2 className="mt-5 text-4xl leading-tight text-white tablet:text-3xl">Молоко не сдавать</h2>
-              <p className="mt-4 text-lg text-[#c9cfcb]">
-                После лечения антибиотиками молоко коровы нельзя сливать в общий танк, пока не истечёт срок
-                ожидания. Иначе остатки препарата попадут в партию — и переработчик её забракует.
-              </p>
-              <dl className="mt-8 space-y-5">
-                {[
-                  [
-                    'Откуда узнали',
-                    'В ветжурнале есть колонка «Ожидание по молоку, дн.», но ни одна другая таблица её не использует. Доят коров операторы, которые ветжурнал не видят.',
-                  ],
-                  [
-                    'Как закрываем',
-                    'Срок считается на сервере при сохранении лечения. У оператора — список на экране «Сегодня» и печатный лист для доильного зала, в паспорте — красная плашка.',
-                  ],
-                ].map(([t, d]) => (
-                  <div key={t} className="flex gap-4">
-                    <Horn className="mt-1 h-4 w-8 shrink-0 text-gold" strokeWidth={3.4} />
-                    <div>
-                      <dt className="font-medium text-white">{t}</dt>
-                      <dd className="mt-1 text-md text-[#c9cfcb]">{d}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <div className="flex flex-col justify-center gap-4">
-              <div className="rounded-xl bg-[rgba(255,255,255,0.06)] p-6 ring-1 ring-[rgba(255,255,255,0.1)]">
-                <div className="eyebrow text-[#9aa39d]">Формула</div>
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-md">
-                  {['дата лечения', '+', 'курс', '+', 'ожидание по молоку', '='].map((x, i) =>
-                    x === '+' || x === '=' ? (
-                      <span key={i} className="text-[#9aa39d]">
-                        {x}
-                      </span>
-                    ) : (
-                      <span key={i} className="rounded-full bg-[rgba(255,255,255,0.1)] px-3 py-1">
-                        {x}
-                      </span>
-                    ),
-                  )}
-                  <span className="rounded-full bg-gold px-3 py-1 font-medium text-ink">можно сдавать с</span>
-                </div>
-              </div>
-              {o && o.milk_withhold_drugs.length > 0 && (
-                <div className="rounded-xl bg-[rgba(255,255,255,0.06)] p-6 ring-1 ring-[rgba(255,255,255,0.1)]">
-                  <div className="eyebrow text-[#9aa39d]">Сроки ожидания из ветжурнала комплекса</div>
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {o.milk_withhold_drugs.map((d) => (
-                      <li key={d} className="rounded-full bg-[rgba(255,255,255,0.08)] px-3 py-1 text-sm">
-                        {d}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-4 text-sm text-[#9aa39d]">
-                    На {date(o.period_to)} под ограничением — {num(o.milk_withhold_now)}{' '}
-                    {plural(o.milk_withhold_now, 'корова', 'коровы', 'коров')}.
-                  </p>
-                </div>
-              )}
-            </div>
+          <div className="mt-8 flex items-center gap-3 text-sm text-[#d6c078]">
+            <span className="h-px w-8 bg-gold" />
+            Срок определяется при сохранении лечения
           </div>
         </div>
+        <div className="border-l border-white/15 pl-10 tablet:border-l-0 tablet:border-t tablet:pl-0 tablet:pt-8">
+          <div className="text-[11px] uppercase tracking-[0.16em] text-white/60">Период данных</div>
+          <div className="mt-3 font-mono text-sm text-white/75">
+            {overview?.period_to ? date(overview.period_to) : '—'}
+          </div>
+          <div className="mt-8 font-display text-[64px] font-medium leading-none tracking-[-0.05em] text-[#f0d98a] phone:text-[52px]">
+            <Counter value={overview?.milk_withhold_now} />
+          </div>
+          <div className="mt-2 text-sm text-white/65">
+            {plural(overview?.milk_withhold_now ?? 0, 'животное', 'животных', 'животных')} под ограничением по
+            данным журнала
+          </div>
+          {overview?.milk_withhold_drugs && overview.milk_withhold_drugs.length > 0 && (
+            <p className="mt-5 max-w-[420px] text-sm leading-6 text-white/60">
+              В журнале указаны: {overview.milk_withhold_drugs.slice(0, 3).join(', ')}
+              {overview.milk_withhold_drugs.length > 3 ? ' и другие препараты' : ''}.
+            </p>
+          )}
+        </div>
       </div>
     </section>
   )
 }
-
-// ----------------------------------------------------------------- pilot
 
 function Pilot() {
   const steps = [
-    { icon: HardDrive, t: 'Установка', d: 'Сервер комплекса или облако, одна команда docker compose up.' },
-    {
-      icon: FileUp,
-      t: 'Перенос истории',
-      d: 'Загрузка девяти таблиц служб; повторная загрузка дублей не создаёт.',
-    },
-    {
-      icon: Stethoscope,
-      t: 'Разбор очереди',
-      d: 'Зоотехник и ветврач подтверждают спорные записи: «это она» или «новое животное».',
-    },
-    {
-      icon: CalendarCheck,
-      t: 'Ввод с даты X',
-      d: 'Новые события вносятся только в BoviID — с планшета прямо в коровнике.',
-    },
-    {
-      icon: FileSpreadsheet,
-      t: 'Каждый месяц',
-      d: 'Контрольные дойки догружаются тем же импортом из выгрузки системы доения.',
-    },
+    ['Подготовить', 'Собрать выгрузки и сохранить исходные журналы.'],
+    ['Проверить', 'Разобрать неоднозначные записи с профильными специалистами.'],
+    ['Продолжить', 'Вносить новые события в единую историю с планшета.'],
   ]
   return (
-    <section id="pilot" className="scroll-mt-20 pb-20 tablet:pb-14">
-      <div className="mx-auto max-w-[1200px] px-6 phone:px-4">
-        <div className="reveal max-w-[640px]">
-          <div className="eyebrow text-gold-ink">Пилот в Петропавловске</div>
-          <h2 className="mt-3 text-4xl leading-tight tablet:text-3xl">Как запустить у заказчика</h2>
+    <section id="pilot" className="scroll-mt-24">
+      <div className="mx-auto max-w-[1240px] px-8 py-24 tablet:px-7 tablet:py-16 phone:px-5">
+        <div className="flex items-end justify-between gap-8 tablet:flex-col tablet:items-start">
+          <div>
+            <div className="eyebrow text-gold-ink">Пилот · Петропавловск</div>
+            <h2 className="mt-4 font-display text-4xl font-medium tracking-[-0.04em] tablet:text-3xl">
+              Начать можно постепенно.
+            </h2>
+          </div>
+          <p className="max-w-[430px] text-md leading-7 text-muted">
+            Сначала — аккуратно перенести историю, затем подтвердить спорные записи и перейти к новым
+            событиям.
+          </p>
         </div>
-        <ol className="relative mt-12 grid grid-cols-5 gap-5 tablet:grid-cols-1">
-          <span
-            aria-hidden
-            className="absolute left-[10%] right-[10%] top-[22px] h-px bg-[repeating-linear-gradient(90deg,var(--border-strong)_0_6px,transparent_6px_12px)] tablet:hidden"
-          />
-          {steps.map((s, i) => (
+        <ol className="mt-12 grid grid-cols-3 border-y border-border tablet:grid-cols-1">
+          {steps.map(([title, text], i) => (
             <li
-              key={s.t}
-              className="reveal relative tablet:flex tablet:gap-4"
-              style={{ '--i': i } as React.CSSProperties}
+              key={title}
+              className="border-r border-border px-7 py-7 first:pl-0 last:border-0 tablet:border-b tablet:border-r-0 tablet:px-0 tablet:last:border-b-0"
             >
-              <span className="relative z-10 grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-bg bg-gold text-ink shadow-card">
-                <s.icon size={20} aria-hidden />
-              </span>
-              <div className="mt-4 tablet:mt-0">
-                <div className="font-mono text-xs text-muted">шаг {i + 1}</div>
-                <h3 className="mt-1 text-lg">{s.t}</h3>
-                <p className="mt-1.5 text-md text-muted">{s.d}</p>
-              </div>
+              <div className="font-mono text-xs text-gold-ink">0{i + 1}</div>
+              <h3 className="mt-4 text-lg font-medium">{title}</h3>
+              <p className="mt-2 max-w-[300px] text-sm leading-6 text-muted">{text}</p>
             </li>
           ))}
         </ol>
@@ -725,22 +343,19 @@ function Pilot() {
 function FinalCta({ authed }: { authed: boolean }) {
   return (
     <section className="pb-20 tablet:pb-14">
-      <div className="mx-auto max-w-[1200px] px-6 phone:px-4">
-        <div className="reveal relative overflow-hidden rounded-2xl border border-border bg-surface px-10 py-14 text-center shadow-card tablet:px-6">
-          <Rosette className="absolute -left-14 -top-14 h-48 w-48 text-gold-soft" strokeWidth={3} />
-          <Rosette className="absolute -bottom-14 -right-14 h-48 w-48 text-accent-soft" strokeWidth={3} />
-          <div className="relative">
-            <h2 className="mx-auto max-w-[620px] text-4xl leading-tight tablet:text-3xl">
-              Посмотрите на реальных данных комплекса
-            </h2>
-            <p className="mx-auto mt-4 max-w-[520px] text-lg text-muted">
-              Четыре демо-входа — по одному на роль. Логины и пароли на странице входа.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <ButtonLink to={authed ? '/today' : '/login'} variant="primary" size="xl">
-                {authed ? 'Открыть BoviID' : 'Войти в демо'} <ArrowRight size={18} aria-hidden />
-              </ButtonLink>
+      <div className="mx-auto max-w-[1240px] px-8 tablet:px-7 phone:px-5">
+        <div className="relative overflow-hidden rounded-2xl bg-accent px-10 py-12 text-white shadow-lift tablet:px-7 phone:px-5">
+          <OrnamentBand className="absolute inset-x-0 top-3 text-white" opacity={0.2} height={14} />
+          <div className="relative flex items-center justify-between gap-8 tablet:flex-col tablet:items-start">
+            <div>
+              <h2 className="font-display text-3xl font-medium tracking-[-0.03em]">
+                Посмотрите, как это работает.
+              </h2>
+              <p className="mt-2 text-sm text-white/75">Демо доступно для четырёх рабочих ролей.</p>
             </div>
+            <ButtonLink to={authed ? '/today' : '/login'} variant="gold" size="xl">
+              {authed ? 'Открыть BoviID' : 'Войти в демо'} <ArrowRight size={17} aria-hidden />
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -750,44 +365,43 @@ function FinalCta({ authed }: { authed: boolean }) {
 
 export default function LandingPage() {
   const me = useMe()
-  const o = useOverview()
-  const ref = useReveal<HTMLDivElement>()
+  const overview = useOverview()
   const authed = !!me.data
+
   useEffect(() => {
     document.title = 'BoviID — цифровой паспорт КРС'
   }, [])
+
   return (
-    <div ref={ref} className="min-h-screen bg-bg">
+    <div className="min-h-screen bg-bg">
       <Nav authed={authed} />
       <main>
-        <Hero o={o.data} authed={authed} />
-        <OrnamentBand className="text-gold" opacity={0.4} height={18} />
-        <Problem />
-        <Features o={o.data} />
-        <Milk o={o.data} />
+        <Hero overview={overview.data} authed={authed} />
+        <OrnamentBand className="text-gold" opacity={0.45} height={14} />
+        <Passport />
+        <Milk overview={overview.data} />
         <Pilot />
         <FinalCta authed={authed} />
       </main>
       <footer className="border-t border-border bg-[#f2eee4]">
-        <OrnamentBand className="text-gold" opacity={0.35} height={14} />
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 px-6 py-10 phone:px-4">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-6 px-8 py-9 tablet:px-7 phone:px-5">
           <div>
             <Logo />
-            <p className="mt-3 max-w-[420px] text-sm text-muted">
+            <p className="mt-3 max-w-[450px] text-xs leading-5 text-muted">
               Цифровой паспорт КРС для молочно-животноводческого комплекса ТОО «Якорь-СК»,
               Северо-Казахстанская область.
             </p>
           </div>
-          <div className="text-sm text-muted">
+          <div className="text-xs text-muted">
             AI Industry Hackathon by SKO Hub · 2026
-            {o.data && (
-              <div className="mt-1 text-xs text-faint">
-                Данные: {date(o.data.period_from)} — {date(o.data.period_to)}
+            {overview.data && (
+              <div className="mt-1 text-[11px] text-faint">
+                Данные: {date(overview.data.period_from)} — {date(overview.data.period_to)}
               </div>
             )}
           </div>
         </div>
-        <HornDivider className="mx-auto max-w-[1200px] px-6 pb-8" />
+        <OrnamentBand className="text-gold" opacity={0.35} height={12} />
       </footer>
     </div>
   )
