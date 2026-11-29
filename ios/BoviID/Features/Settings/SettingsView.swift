@@ -15,10 +15,21 @@ struct SettingsView: View {
         List {
             if let me = store.me {
                 Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(me.user.fullName).font(.headline)
-                        Text(t(Fmt.roleTitle[me.user.role] ?? me.user.role)).foregroundStyle(Theme.muted)
+                    let r = RoleInfo.of(me.user.role)
+                    HStack(spacing: 14) {
+                        Text(String(me.user.fullName.split(separator: " ").prefix(2).compactMap(\.first)))
+                            .font(Theme.display(22, .bold))
+                            .foregroundStyle(Theme.graphite)
+                            .frame(width: 60, height: 60)
+                            .background(r.tone.fill, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 2))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(me.user.fullName).font(Theme.display(19, .semibold)).foregroundStyle(Theme.ink)
+                            Text(t(Fmt.roleTitle[me.user.role] ?? me.user.role)).font(.subheadline.weight(.medium)).foregroundStyle(Theme.accentInk)
+                            if !r.what.isEmpty { Text(t(r.what)).font(.footnote).foregroundStyle(Theme.muted) }
+                        }
                     }
+                    .padding(.vertical, 6)
                     Fact(k: "Логин", v: me.user.login, mono: true)
                     Fact(k: "Рабочая дата", v: Fmt.date(me.asOfDate))
                 }
@@ -33,8 +44,10 @@ struct SettingsView: View {
                 Fact(k: "Животных на телефоне", v: Fmt.num(store.animals.count))
                 Fact(k: "Записей в очереди", v: Fmt.num(store.pendingCount))
                 if let e = store.syncError { Text(t(e)).font(.footnote).foregroundStyle(Theme.danger) }
-                Button(t("Синхронизировать сейчас")) { Task { await store.sync() } }
-                    .disabled(store.syncing)
+                Button { Task { await store.sync() } } label: {
+                    Label(t("Синхронизировать сейчас"), systemImage: "arrow.triangle.2.circlepath")
+                }
+                .disabled(store.syncing)
                 if let p = store.prefetch {
                     VStack(alignment: .leading, spacing: 6) {
                         ProgressView(value: Double(p.done), total: Double(max(p.total, 1)))
@@ -67,7 +80,16 @@ struct SettingsView: View {
                 Text(t("Пусто — рабочий сервер фермы. Смена адреса выходит из аккаунта и очищает данные на телефоне."))
             }
             Section {
-                Button(t("Выйти"), role: .destructive) { confirmLogout = true }
+                Button(role: .destructive) { confirmLogout = true } label: {
+                    Label(t("Выйти"), systemImage: "rectangle.portrait.and.arrow.right")
+                }
+            } footer: {
+                VStack(spacing: 10) {
+                    OrnamentBand(color: Theme.gold.opacity(0.4), height: 9).frame(width: 120)
+                    Text("BoviID · \(t("Цифровой паспорт КРС"))").font(.caption)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 18)
             }
         }
         .listStyle(.insetGrouped)

@@ -12,7 +12,6 @@ struct PassportView: View {
     @State private var error: APIError?
     @State private var loading = false
     @State private var savedAt: Date?
-    @State private var picking = false
     @State private var recording: RecordKind?
 
     private var listItem: AnimalListItem? { store.animal(id) }
@@ -38,12 +37,21 @@ struct PassportView: View {
                 localHeader(a)
                 pending
             } else if loading {
+                Section {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SkeletonBar(width: 120, height: 10)
+                        SkeletonBar(width: 180, height: 34, radius: 10)
+                        HStack { SkeletonBar(width: 70, height: 22, radius: 11); SkeletonBar(width: 90, height: 22, radius: 11) }
+                    }
+                    .padding(18).shimmer()
+                }
                 Section { ForEach(0..<5, id: \.self) { _ in SkeletonRow() } }
             } else if let error {
                 Section {
-                    Text(error.isNetwork ? t("Паспорт ещё не сохранён на телефоне, а сети нет.") : t(error.message))
-                        .foregroundStyle(Theme.muted)
-                    Button(t("Повторить")) { Task { await load() } }
+                    EmptyCard(symbol: error.isNetwork ? "wifi.slash" : "exclamationmark.triangle",
+                              title: error.isNetwork ? "Паспорт ещё не сохранён на телефоне" : error.message,
+                              text: error.isNetwork ? "Подключитесь к сети, и он загрузится" : nil,
+                              action: "Повторить") { Task { await load() } }
                 }
             }
             if detail != nil, let savedAt, error != nil {
@@ -56,11 +64,6 @@ struct PassportView: View {
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task { await load() }
-        .confirmationDialog(t("Событие"), isPresented: $picking, titleVisibility: .visible) {
-            ForEach(store.kinds.filter { $0 != .animal }) { k in
-                Button(t(k.title), role: k == .disposal ? .destructive : nil) { recording = k }
-            }
-        }
         .sheet(item: $recording) { k in
             NavigationStack {
                 EventForm(kind: k, asOf: store.asOf, preset: [detail.map(AnimalRef.init) ?? listItem.map(AnimalRef.init)].compactMap { $0 })
@@ -95,30 +98,37 @@ struct PassportView: View {
 
     @ViewBuilder private func header(_ d: AnimalDetail) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(Fmt.inv(d.inv)).font(Theme.mono(34, .semibold)).foregroundStyle(Theme.ink)
-                    Text(d.name ?? "").font(Theme.display(22)).foregroundStyle(Theme.muted)
+            VStack(alignment: .leading, spacing: 12) {
+                Eyebrow(text: d.inzh ?? t("нет ИНЖ"))
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(Fmt.inv(d.inv)).font(Theme.mono(40, .semibold)).foregroundStyle(Theme.ink)
+                    if let n = d.name { Marked(text: n, tone: .mint, font: Theme.display(24, .semibold)) }
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        Tag(t(Fmt.statusTitle[d.status] ?? d.status), d.status == "in_herd" ? .accent : .neutral)
-                        if let g = d.state.group { Tag(g) }
-                        if d.status == "in_herd" && d.state.phys != "young" {
-                            PhysTag(phys: d.state.phys, days: d.state.repro?.state == "pregnant" ? d.state.repro?.days : nil)
-                        }
-                        if d.state.lactationNo > 0 {
-                            Tag("\(t("Лактация")) \(d.state.lactationNo)"
-                                + (d.state.dim != nil && d.state.phys != "dry" ? " · \(Fmt.num(d.state.dim)) \(t("дн."))" : ""))
-                        }
+                FlowTags {
+                    Tag(t(Fmt.statusTitle[d.status] ?? d.status), d.status == "in_herd" ? .accent : .neutral)
+                    if let g = d.state.group { Tag(g) }
+                    if d.status == "in_herd" && d.state.phys != "young" {
+                        PhysTag(phys: d.state.phys, days: d.state.repro?.state == "pregnant" ? d.state.repro?.days : nil)
+                    }
+                    if d.state.lactationNo > 0 {
+                        Tag("\(t("Лактация")) \(d.state.lactationNo)"
+                            + (d.state.dim != nil && d.state.phys != "dry" ? " · \(Fmt.num(d.state.dim)) \(t("дн."))" : ""))
                     }
                 }
-                OrnamentBand(color: Theme.gold.opacity(0.45), height: 9)
+                OrnamentBand(color: Theme.gold.opacity(0.5), height: 10)
             }
-            .padding(.vertical, 4)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .topTrailing) {
+                Rosette(color: Theme.gold.opacity(0.18)).frame(width: 130).offset(x: 36, y: -36)
+            }
+            .card()
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .enter(0)
         }
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets())
     }
 
     @ViewBuilder private func localHeader(_ a: AnimalListItem) -> some View {
@@ -131,6 +141,7 @@ struct PassportView: View {
             }
         }
         .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder private func alarms(_ d: AnimalDetail) -> some View {
@@ -162,16 +173,31 @@ struct PassportView: View {
         let kinds = store.kinds.filter { $0 != .animal }
         if d.status == "in_herd" && !kinds.isEmpty {
             Section {
-                Button { picking = true } label: {
-                    Label(t("Событие"), systemImage: "plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(Array(kinds.enumerated()), id: \.element) { i, k in
+                            Button { recording = k } label: {
+                                VStack(spacing: 8) {
+                                    EdIcon(symbol: k.symbol, tone: k.ed, size: 44)
+                                    Text(t(k.short)).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                                }
+                                .frame(width: 84, height: 92)
+                                .card(radius: 18)
+                            }
+                            .buttonStyle(.pressable)
+                            .enter(i + 1)
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 4)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.roundedRectangle(radius: 12))
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .scrollClipDisabled()
+            } header: {
+                Text(t("Внести")).textCase(nil)
             }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets())
         }
     }
 
@@ -216,7 +242,12 @@ struct PassportView: View {
         Section(t("История")) {
             if let tl = timeline {
                 if tl.isEmpty { EmptyLine(text: "Событий пока нет") }
-                ForEach(tl.prefix(60)) { e in TimelineRow(e: e) }
+                let shown = Array(tl.prefix(60))
+                ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
+                    TimelineRow(e: e, first: i == 0, last: i == shown.count - 1)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                }
             } else {
                 EmptyLine(text: "История загрузится при подключении")
             }
@@ -260,38 +291,82 @@ struct AlarmRow: View {
 
 struct TimelineRow: View {
     var e: TimelineEvent
+    var first = false
+    var last = false
 
     private var tone: Tone {
         switch e.tone {
         case "danger": return .danger
         case "warning": return .warning
         case "ok": return .ok
-        default: return .neutral
+        default: return .accent
         }
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(Fmt.date(e.date))
-                .font(Theme.mono(13))
-                .foregroundStyle(Theme.muted)
-                .frame(width: 92, alignment: .leading)
+        HStack(alignment: .top, spacing: 14) {
+            // the rail: a line through every event, a dot on each
+            ZStack(alignment: .top) {
+                Rectangle()
+                    .fill(Theme.border)
+                    .frame(width: 2)
+                    .padding(.top, first ? 16 : 0)
+                    .frame(maxHeight: last ? 16 : .infinity, alignment: .top)
+                Circle()
+                    .fill(tone.fg)
+                    .frame(width: 11, height: 11)
+                    .overlay(Circle().stroke(Theme.surface, lineWidth: 2.5))
+                    .padding(.top, 11)
+            }
+            .frame(width: 14)
+            .frame(maxHeight: .infinity, alignment: .top)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    if tone != .neutral { Circle().fill(tone.fg).frame(width: 7, height: 7) }
-                    Text(t(e.title)).font(.body.weight(.medium))
+                HStack(alignment: .firstTextBaseline) {
+                    Text(t(e.title)).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    Text(Fmt.date(e.date)).font(Theme.mono(13)).foregroundStyle(Theme.muted)
                 }
                 if !e.summary.isEmpty { Text(t(e.summary)).font(.footnote).foregroundStyle(Theme.muted) }
                 if let a = e.actor { Text(a).font(.caption).foregroundStyle(Theme.faint) }
             }
+            .padding(.vertical, 8)
         }
-        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tags that wrap onto the next line instead of scrolling sideways.
+struct FlowTags: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > width { y += row + spacing; x = 0; row = 0 }
+            x += s.width + spacing
+            row = max(row, s.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(widest, width), height: y + row)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + s.width > bounds.maxX { y += row + spacing; x = bounds.minX; row = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            row = max(row, s.height)
+        }
     }
 }
 
 struct LactationChart: View {
     var l: Lactation
+    @State private var shown = false
 
     var body: some View {
         let pts = l.tests.filter { $0.milkKg != nil }
@@ -301,10 +376,10 @@ struct LactationChart: View {
                 .compactMap { $0 }.joined(separator: " · "))
                 .font(.footnote).foregroundStyle(Theme.muted)
             Chart(pts, id: \.date) { p in
-                LineMark(x: .value(t("дни доения"), p.dim), y: .value(t("кг"), p.milkKg ?? 0))
+                LineMark(x: .value(t("дни доения"), p.dim), y: .value(t("кг"), shown ? p.milkKg ?? 0 : 0))
                     .foregroundStyle(Theme.accent)
                     .lineStyle(StrokeStyle(lineWidth: 2))
-                PointMark(x: .value(t("дни доения"), p.dim), y: .value(t("кг"), p.milkKg ?? 0))
+                PointMark(x: .value(t("дни доения"), p.dim), y: .value(t("кг"), shown ? p.milkKg ?? 0 : 0))
                     .foregroundStyle(Theme.accent)
                     .symbolSize(20)
             }
@@ -315,7 +390,9 @@ struct LactationChart: View {
                     AxisValueLabel().font(.caption2).foregroundStyle(Theme.faint)
                 }
             }
+            .chartYScale(domain: 0...((pts.compactMap(\.milkKg).max() ?? 1) * 1.1))
             .frame(height: 170)
+            .onAppear { withAnimation(.spring(response: 0.8, dampingFraction: 0.85).delay(0.1)) { shown = true } }
         }
         .padding(.vertical, 6)
     }

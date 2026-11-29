@@ -14,40 +14,50 @@ struct RecordsView: View {
 
         List {
             Section {
-                HStack {
-                    SyncBadge()
-                    Spacer()
-                    if !waiting.isEmpty && !store.syncing {
-                        Button(t("Отправить сейчас")) { Task { await store.sync() } }
-                            .font(.footnote.weight(.semibold))
-                    }
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-            }
-            if kinds.isEmpty {
-                Section { EmptyLine(text: "Ваша роль только просматривает данные") }
-            } else {
-                Section {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                        ForEach(kinds) { k in
-                            Button { recording = k } label: { KindTile(kind: k) }
-                                .buttonStyle(.plain)
+                VStack(alignment: .leading, spacing: 10) {
+                    Eyebrow(text: t("Очередь отправки"))
+                    HStack {
+                        SyncBadge()
+                        Spacer()
+                        if !waiting.isEmpty && !store.syncing {
+                            Button {
+                                Task { await store.sync() }
+                            } label: {
+                                Label(t("Отправить сейчас"), systemImage: "arrow.up.circle.fill")
+                                    .font(.footnote.weight(.semibold))
+                            }
+                            .buttonStyle(.pressable)
                         }
                     }
+                }
+            }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+
+            if kinds.isEmpty {
+                Section {
+                    EmptyCard(symbol: "eye", title: "Ваша роль только просматривает данные",
+                              text: "Записи вносят зоотехник, ветврач и оператор")
+                }
+            } else {
+                Section {
+                    KindGrid(kinds: kinds) { recording = $0 }
                 } header: {
                     Text(t("Новая запись"))
                 } footer: {
                     Text(t("Записи сохраняются на телефоне и отправляются, когда появляется сеть"))
                 }
                 .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets())
             }
             if !failed.isEmpty {
                 Section {
                     ForEach(failed) { OutboxRow(item: $0) }
                 } header: {
-                    Text(t("Сервер не принял"))
+                    Label(t("Сервер не принял"), systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Theme.danger)
                 } footer: {
                     Text(t("Откройте запись, исправьте и отправьте снова"))
                 }
@@ -56,11 +66,24 @@ struct RecordsView: View {
                 Section(t("Ждут отправки")) { ForEach(waiting) { OutboxRow(item: $0) } }
             }
             if !sent.isEmpty {
-                Section(t("Отправлено за сутки")) { ForEach(sent) { OutboxRow(item: $0) } }
+                Section {
+                    ForEach(sent) { OutboxRow(item: $0) }
+                } header: {
+                    Text(t("Отправлено за сутки"))
+                } footer: {
+                    Text(t("Отправленную запись можно отменить в течение 15 минут"))
+                }
+            }
+            if failed.isEmpty && waiting.isEmpty && sent.isEmpty && !kinds.isEmpty {
+                Section {
+                    EmptyCard(symbol: "tray", title: "Очередь пуста",
+                              text: "Новые записи появятся здесь и уйдут на сервер сами")
+                }
             }
         }
         .listStyle(.insetGrouped)
         .farmBackground()
+        .animation(Motion.spring, value: store.outbox)
         .navigationTitle(t("Записи"))
         .refreshable { await store.sync() }
         .onAppear { if recording == nil, let f = DebugLaunch.form { recording = f } }
@@ -76,22 +99,69 @@ struct RecordsView: View {
 
 struct OutboxRoute: Hashable { var id: UUID }
 
+extension RecordKind {
+    /// What is filled in — so the right tile is obvious before opening it.
+    var hint: String {
+        switch self {
+        case .treatment: return "диагноз, препарат, молоко"
+        case .insemination: return "бык, техник, охота"
+        case .pregnancyCheck: return "стельная или яловая"
+        case .calving: return "телёнок, вес, инв. №"
+        case .movement: return "в другую группу"
+        case .animal: return "покупка, телёнок, бык"
+        case .disposal: return "продажа, падёж, брак"
+        }
+    }
+
+    var ed: EdTone {
+        switch self {
+        case .treatment, .disposal: return .peach
+        case .insemination, .pregnancyCheck: return .mint
+        case .calving, .animal: return .milk
+        case .movement: return .sage
+        }
+    }
+}
+
+/// Two-column grid of record kinds.
+struct KindGrid: View {
+    var kinds: [RecordKind]
+    var onPick: (RecordKind) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            ForEach(Array(kinds.enumerated()), id: \.element) { i, k in
+                Button { onPick(k) } label: { KindTile(kind: k) }
+                    .buttonStyle(.pressable)
+                    .enter(i)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: kinds.count)
+    }
+}
+
 struct KindTile: View {
     var kind: RecordKind
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: kind.symbol)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(kind == .disposal ? Theme.danger : Theme.accent)
-                .frame(width: 40, height: 40)
-                .background(kind == .disposal ? Theme.dangerSoft : Theme.accentSoft, in: RoundedRectangle(cornerRadius: 11))
-            Text(t(kind.short)).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                EdIcon(symbol: kind.symbol, tone: kind.ed, size: 40)
+                Spacer()
+                Image(systemName: "plus").font(.footnote.weight(.bold)).foregroundStyle(Theme.accent)
+                    .frame(width: 26, height: 26).background(Theme.accentSoft, in: Circle())
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t(kind.short)).font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
+                Text(t(kind.hint)).font(.caption).foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.85)
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
+        .card(radius: 18)
         .contentShape(RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -103,9 +173,7 @@ struct OutboxRow: View {
     var body: some View {
         NavigationLink(value: OutboxRoute(id: item.id)) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: item.kind.symbol)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 24)
+                EdIcon(symbol: item.kind.symbol, tone: item.state == .failed ? .peach : item.kind.ed, size: 34)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(t(item.kind.title)).font(.body.weight(.medium))

@@ -15,6 +15,10 @@ open BoviID.xcodeproj
 
 По умолчанию приложение подключается к рабочему серверу `https://foodtrack.beast-inside.kz/bovi/api/v1`. Другой адрес можно задать в «Ещё → Адрес сервера», например `http://localhost:8080/api/v1` для локального Go API.
 
+## Дизайн
+
+Тот же язык, что у мобильного веба (`docs/design-notes.md`): орнамент «қошқар мүйіз» и логотип перенесены из `web/src/ui/brand.tsx` теми же SVG-путями (`Design/Brand.swift`), редакционные иконки и маркер под словом — `Design/Editorial.swift`, анимации появления, мерцающие скелетоны, счётчики и всплывающие подтверждения — `Design/Motion.swift`, шапка и кнопка «Сохранить» форм — `Design/FormChrome.swift`. Все анимации отключаются при «Уменьшении движения».
+
 ## Как устроена работа без сети
 
 | Что | Где хранится | Когда обновляется |
@@ -42,4 +46,4 @@ TEST_RUNNER_BOVIID_IT_PASSWORD=<DEMO_PASSWORD> \
 xcodebuild … test
 ```
 
-В отладочной сборке можно сразу открыть нужный экран: переменные `BOVIID_LOGIN=zootech:пароль`, `BOVIID_TAB=today|animals|herd|records|more`, `BOVIID_PASSPORT=<id>`, `BOVIID_FORM=treatment|…|animal`, `BOVIID_LANG=kk`. Через `simctl launch` их передают с префиксом `SIMCTL_CHILD_`.
+В отладочной сборке можно сразу открыть нужный экран: переменные `BOVIID_LOGIN=zootech:пароль`, `BOVIID_TAB=today|animals|herd|records|more`, `BOVIID_PASSPORT=<id>`, `BOVIID_FORM=treatment|…|animal`, `BOVIID_LANG=kk`, `BOVIID_SCROLL=<ключ списка «Сегодня»>`, `BOVIID_TOAST=1` (пример всплывающего подтверждения). Через `simctl launch` их передают с префиксом `SIMCTL_CHILD_`.

@@ -94,6 +94,7 @@ struct EventForm: View {
 
     var body: some View {
         Form {
+            FormHeader(kind: kind)
             animalsSection
             Section {
                 DatePicker(t("Дата"), selection: $date, in: ...maxDate, displayedComponents: .date)
@@ -112,21 +113,18 @@ struct EventForm: View {
             if let e = errors["_form"] {
                 Section { ErrorText(e) }
             }
-            if !store.online {
-                Section {
-                    Label(t("Нет сети: запись сохранится на телефоне и отправится позже"), systemImage: "wifi.slash")
-                        .font(.footnote).foregroundStyle(Theme.warning)
-                }
-            }
         }
         .farmBackground()
         .navigationTitle(t(kind.title))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(t("Отмена")) { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(editing == nil ? t("Сохранить") : t("Отправить снова")) { save() }.bold()
-            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            SaveBar(title: editing != nil ? t("Отправить снова")
+                    : multi ? "\(t("Сохранить")) · \(Fmt.count(animals.count, "животное", "животных", "животных"))"
+                    : t("Сохранить"),
+                    symbol: editing != nil ? "arrow.up.circle" : "checkmark") { save() }
         }
         .sheet(isPresented: $picking) {
             AnimalPickerSheet(multi: kind.allowsMany, femaleOnly: [.insemination, .pregnancyCheck, .calving].contains(kind),

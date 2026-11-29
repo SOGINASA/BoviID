@@ -30,6 +30,9 @@ final class AppStore {
     var lang: L10n.Lang = L10n.lang
     /// Progress of «Загрузить паспорта» (offline copy of every passport).
     var prefetch: (done: Int, total: Int)?
+    /// Short confirmation shown over the app (saved, sent, rejected).
+    var toast: Toast?
+    private var toastTask: Task<Void, Never>?
 
     private var monitor: NWPathMonitor?
     private var retryTask: Task<Void, Never>?
@@ -60,6 +63,23 @@ final class AppStore {
 
     var pendingCount: Int { outbox.filter { $0.state != .sent }.count }
     var failedCount: Int { outbox.filter { $0.state == .failed }.count }
+
+    func flash(_ text: String, _ symbol: String = "checkmark", _ tone: Tone = .ok) {
+        toast = Toast(text: text, symbol: symbol, tone: tone)
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2.8))
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+
+    /// Confirmation after a record is saved: where it is now and when it goes to the server.
+    private func flashSaved(_ n: Int) {
+        let what = n > 1 ? "\(t("Сохранено записей")): \(n)" : t("Запись сохранена")
+        if online && !serverDown { flash("\(what) · \(t("отправляем"))", "checkmark") }
+        else { flash("\(what) \(t("на телефоне · отправится, когда будет сеть"))", "tray.and.arrow.down", .info) }
+    }
 
     func setLang(_ l: L10n.Lang) {
         L10n.lang = l
@@ -263,6 +283,11 @@ final class AppStore {
     /// server's reason and the queue goes on. Returns the animals whose data changed.
     private func flushOutbox() async throws -> Set<String> {
         var touched = Set<String>()
+        var sent = 0, rejected = 0
+        defer {
+            if rejected > 0 { flash("\(t("Сервер не принял записей")): \(rejected)", "exclamationmark", .danger) }
+            else if sent > 0 { flash("\(t("Отправлено на сервер")): \(sent)", "checkmark.icloud") }
+        }
         for id in outbox.filter({ $0.state == .pending }).map(\.id) {
             guard let i = outbox.firstIndex(where: { $0.id == id }) else { continue }
             let item = outbox[i]
@@ -286,6 +311,7 @@ final class AppStore {
                     }
                 }
                 touched.insert(r.animalId)
+                sent += 1
             } catch let e as APIError where e.isRejected {
                 update(id) {
                     $0.state = .failed
@@ -293,6 +319,7 @@ final class AppStore {
                     $0.fieldErrors = e.details
                     $0.attempts += 1
                 }
+                rejected += 1
             }
         }
         // keep a day of sent records: the person sees what went out and may cancel within 15 minutes
@@ -327,6 +354,7 @@ final class AppStore {
                                      summary: summary, body: body(a), createdAt: Date()))
         }
         OutboxFile.save(outbox)
+        flashSaved(targets.count)
         Task { await sync(refresh: false) }
     }
 
@@ -344,6 +372,7 @@ final class AppStore {
                                  summary: [a.group, Fmt.sex(a.sex, adult: false)].compactMap { $0 }.joined(separator: " · "),
                                  body: body, createdAt: Date()))
         OutboxFile.save(outbox)
+        flashSaved(1)
         Task { await sync(refresh: false) }
         return id
     }

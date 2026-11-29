@@ -58,11 +58,7 @@ struct ScannerView: View {
     @ViewBuilder private var camera: some View {
         if cameraState == .authorized, AVCaptureDevice.default(for: .video) != nil {
             CameraScanner { code in Task { await resolve(code) } }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
-                        .frame(width: 230, height: 150)
-                }
+                .overlay { ScanFrame() }
         } else {
             ZStack {
                 Theme.sunken
@@ -92,6 +88,37 @@ struct ScannerView: View {
             error = e.status == 404 ? "\(t("Не найдено")): \(c)" : t(e.message)
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         }
+    }
+}
+
+/// Viewfinder corners with a sweeping line — shows where to hold the tag.
+struct ScanFrame: View {
+    @State private var sweep = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(.white.opacity(0.95), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [26, 400]))
+                .frame(width: 240, height: 156)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(.white.opacity(0.35), lineWidth: 1)
+                .frame(width: 240, height: 156)
+            if !reduce {
+                LinearGradient(colors: [.clear, Theme.gold.opacity(0.9), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 220, height: 2)
+                    .shadow(color: Theme.gold, radius: 6)
+                    .offset(y: sweep ? 66 : -66)
+                    .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { sweep = true } }
+            }
+            Text(t("Наведите на бирку или QR"))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.black.opacity(0.45), in: Capsule())
+                .offset(y: 110)
+        }
+        .allowsHitTesting(false)
     }
 }
 

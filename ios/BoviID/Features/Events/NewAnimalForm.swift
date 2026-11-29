@@ -51,6 +51,7 @@ struct NewAnimalForm: View {
 
     var body: some View {
         Form {
+            FormHeader(kind: .animal)
             Section {
                 Picker(t("Пол"), selection: $sex) {
                     Text(t("Тёлка / корова")).tag("female")
@@ -101,9 +102,10 @@ struct NewAnimalForm: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(t("Отмена")) { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                Button(editing == nil ? t("Добавить") : t("Отправить снова")) { save() }.bold()
-            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            SaveBar(title: editing == nil ? t("Добавить в стадо") : t("Отправить снова"),
+                    symbol: editing == nil ? "plus" : "arrow.up.circle") { save() }
         }
         .sensoryFeedback(.error, trigger: errors.count)
     }

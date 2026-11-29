@@ -17,36 +17,61 @@ struct AnimalsView: View {
     }
 
     private var groups: [String] {
-        Array(Set(store.animals.filter { $0.status == "in_herd" }.compactMap(\.group))).sorted()
+        let present = Set(store.animals.filter { $0.status == "in_herd" }.compactMap(\.group))
+        // the farm's own group order (calves → heifers → milking → dry), as in the dictionary
+        let ordered = (store.dict?.groups ?? []).map(\.name).filter(present.contains)
+        return ordered + present.subtracting(ordered).sorted()
     }
 
     var body: some View {
         let shown = items
         List {
             Section {
-                Picker("", selection: $archive) {
-                    Text(t("В стаде")).tag(false)
-                    Text(t("Архив")).tag(true)
+                VStack(alignment: .leading, spacing: 12) {
+                    Picker("", selection: $archive.animation(Motion.spring)) {
+                        Text(t("В стаде")).tag(false)
+                        Text(t("Архив")).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if !archive && !groups.isEmpty { groupChips }
+                    HStack(spacing: 6) {
+                        Text(archive
+                             ? t("Выбывшие животные хранятся в архиве и не входят в статистику")
+                             : Fmt.count(shown.count, "животное", "животных", "животных"))
+                        if group != nil && !archive {
+                            Button(t("Сбросить")) { withAnimation(Motion.spring) { group = nil } }
+                                .font(.footnote.weight(.semibold))
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 4)
                 }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
-            } footer: {
-                Text(archive
-                     ? t("Выбывшие животные хранятся в архиве и не входят в статистику")
-                     : Fmt.count(shown.count, "животное", "животных", "животных"))
+                .padding(.bottom, 6)
             }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             if store.animals.isEmpty {
                 Section {
                     if store.syncing { ForEach(0..<6, id: \.self) { _ in SkeletonRow() } }
-                    else { EmptyLine(text: "Реестр появится после первой синхронизации") }
+                    else {
+                        EmptyCard(symbol: "list.number", title: "Реестра пока нет",
+                                  text: "Он появится после первой синхронизации",
+                                  action: "Синхронизировать") { Task { await store.sync() } }
+                    }
                 }
             } else if shown.isEmpty {
-                Section { EmptyLine(text: query.isEmpty ? "В этой группе никого" : "Ничего не найдено") }
+                Section {
+                    EmptyCard(symbol: "magnifyingglass", title: query.isEmpty ? "В этой группе никого" : "Ничего не найдено",
+                              text: query.isEmpty ? nil : "Проверьте номер или отсканируйте бирку",
+                              action: query.isEmpty ? nil : "Сканировать бирку") { scanning = true }
+                }
             } else {
                 Section {
-                    ForEach(shown.prefix(400)) { a in
+                    ForEach(Array(shown.prefix(400).enumerated()), id: \.element.id) { i, a in
                         NavigationLink(value: PassportRoute(id: a.id)) { AnimalRow(a: a) }
+                            .enter(i)
                     }
                     if shown.count > 400 {
                         Text(t("Уточните поиск, чтобы увидеть остальных"))
@@ -63,15 +88,6 @@ struct AnimalsView: View {
         .keyboardType(.default)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    Picker(t("Группа"), selection: $group) {
-                        Text(t("Все группы")).tag(String?.none)
-                        ForEach(groups, id: \.self) { Text($0).tag(String?.some($0)) }
-                    }
-                } label: {
-                    Image(systemName: group == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                }
-                .accessibilityLabel(t("Группа"))
                 Button { scanning = true } label: { Image(systemName: "qrcode.viewfinder") }
                     .accessibilityLabel(t("Сканировать бирку"))
                 if store.can("registry:write") {
@@ -81,6 +97,8 @@ struct AnimalsView: View {
             }
         }
         .refreshable { await store.sync() }
+        .sensoryFeedback(.selection, trigger: group)
+        .sensoryFeedback(.selection, trigger: archive)
         .passportDestination()
         .navigationDestination(item: $scanned) { PassportView(id: $0.id) }
         .sheet(isPresented: $scanning) {
@@ -90,6 +108,44 @@ struct AnimalsView: View {
             }
         }
         .sheet(isPresented: $adding) { NavigationStack { NewAnimalForm(asOf: store.asOf) } }
+    }
+}
+
+extension AnimalsView {
+    /// Groups as a scrolling row of pills — one tap instead of a hidden menu.
+    var groupChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Chip(title: t("Все группы"), on: group == nil) { withAnimation(Motion.spring) { group = nil } }
+                ForEach(groups, id: \.self) { g in
+                    Chip(title: g, on: group == g) { withAnimation(Motion.spring) { group = group == g ? nil : g } }
+                }
+            }
+            .padding(.horizontal, 2)
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+/// Filter pill: filled turquoise when on.
+struct Chip: View {
+    var title: String
+    var on: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .foregroundStyle(on ? .white : Theme.ink)
+                .background(on ? Theme.accent : Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(on ? .clear : Theme.border, lineWidth: 1))
+        }
+        .buttonStyle(.pressable)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

@@ -141,43 +141,6 @@ struct RowFlags: View {
     }
 }
 
-/// «қошқар мүйіз» — the ram's-horn band, the brand ornament (web/src/ui/brand.tsx).
-struct OrnamentBand: View {
-    var color: Color = Theme.gold
-    var height: CGFloat = 10
-
-    var body: some View {
-        Canvas { ctx, size in
-            let h = size.height
-            let w = h * 2.4
-            var x: CGFloat = 0
-            while x < size.width {
-                var p = Path()
-                // two curls back to back, like a pair of horns
-                p.move(to: CGPoint(x: x, y: h))
-                p.addCurve(to: CGPoint(x: x + w * 0.5, y: h * 0.15),
-                           control1: CGPoint(x: x + w * 0.05, y: h * 0.2),
-                           control2: CGPoint(x: x + w * 0.3, y: 0))
-                p.addCurve(to: CGPoint(x: x + w * 0.38, y: h * 0.62),
-                           control1: CGPoint(x: x + w * 0.62, y: h * 0.25),
-                           control2: CGPoint(x: x + w * 0.5, y: h * 0.7))
-                p.move(to: CGPoint(x: x + w, y: h))
-                p.addCurve(to: CGPoint(x: x + w * 0.5, y: h * 0.15),
-                           control1: CGPoint(x: x + w * 0.95, y: h * 0.2),
-                           control2: CGPoint(x: x + w * 0.7, y: 0))
-                p.move(to: CGPoint(x: x + w * 0.5, y: h * 0.15))
-                p.addCurve(to: CGPoint(x: x + w * 0.62, y: h * 0.62),
-                           control1: CGPoint(x: x + w * 0.38, y: h * 0.25),
-                           control2: CGPoint(x: x + w * 0.5, y: h * 0.7))
-                ctx.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: max(1, h / 7), lineCap: .round))
-                x += w
-            }
-        }
-        .frame(height: height)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Sync state for the navigation bar: «Нет сети · 3 ждут», «Отправка…», «2 ошибки».
 struct SyncBadge: View {
     @Environment(AppStore.self) private var store
@@ -204,6 +167,8 @@ struct SyncBadge: View {
             .foregroundStyle(tone.fg)
             .background(tone.bg, in: Capsule())
             .symbolEffect(.pulse, isActive: store.syncing)
+            .contentTransition(.interpolate)
+            .animation(Motion.snappy, value: text)
             .accessibilityLabel(text)
     }
 }
