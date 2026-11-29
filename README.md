@@ -12,6 +12,7 @@ AI Industry Hackathon by SKO Hub · кейс № 1 «Цифровой паспо
 | **Прототип** | https://foodtrack.beast-inside.kz |
 | **Демо-входы** | `zootech`, `vet`, `operator`, `manager` — пароль показан на странице входа |
 | **Приложения** | iOS (`ios/`, работает без сети) · Android (`android/`) · веб адаптирован под телефон |
+| **Скачать** | [Android APK, iOS и сборка для симулятора — релиз на GitHub](https://github.com/SOGINASA/BoviID/releases/latest) |
 | **Языки** | русский и казахский, переключатель РУС / ҚАЗ на каждом экране |
 
 ---
@@ -213,7 +214,12 @@ Android-приложение (Kotlin, Jetpack Compose) и веб-версия, �
 | **Без входа** | Паспорт → «Выписка» → QR → страница проверки. |
 | **Язык** | Переключатель РУС / ҚАЗ. |
 
-Мобильные приложения: [ios/README.md](ios/README.md), [android/README.md](android/README.md).
+**Мобильные приложения** — [скачать в релизе](https://github.com/SOGINASA/BoviID/releases/latest):
+- Android — `BoviID-android.apk`: открыть на телефоне и установить.
+- iPhone — `BoviID-unsigned.ipa`: установить через Sideloadly или AltStore со своим Apple ID.
+- Mac — `BoviID-simulator.zip`: перетащить `BoviID.app` в окно симулятора Xcode.
+
+Сборка из исходников: [ios/README.md](ios/README.md), [android/README.md](android/README.md).
 
 ---
 
