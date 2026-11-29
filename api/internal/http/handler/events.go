@@ -54,6 +54,8 @@ type manualEvent struct {
 	date    time.Time
 	payload map[string]any
 	calfID  string
+	// id is the client-generated event id (see clientID); empty means a new random id.
+	id string
 }
 
 // treatmentPeriod returns the end of the course and the first day milk may be sold:
@@ -81,6 +83,11 @@ func (h *Handler) createEvent(eventType string) gin.HandlerFunc {
 			respond.Error(c, http.StatusBadRequest, "invalid_json", "Некорректный JSON")
 			return
 		}
+		cid, hasCID := clientID(payload["client_id"])
+		delete(payload, "client_id")
+		if hasCID && h.replayEvent(c, cid, eventType, a, payload) {
+			return
+		}
 		date, ok := eventDateFromPayload(c, payload)
 		if !ok {
 			return
@@ -93,7 +100,7 @@ func (h *Handler) createEvent(eventType string) gin.HandlerFunc {
 			return
 		}
 
-		ev := &manualEvent{animal: a, user: u, date: date, payload: payload}
+		ev := &manualEvent{animal: a, user: u, date: date, payload: payload, id: cid}
 		if err := h.db.Transaction(func(tx *gorm.DB) error { return h.saveEvent(tx, eventType, ev) }); err != nil {
 			h.log.Error("event transaction failed", "request_id", c.GetString("request_id"), "error", err)
 			respond.Error(c, http.StatusInternalServerError, "internal", "Не удалось сохранить запись")
@@ -114,6 +121,41 @@ func (h *Handler) createEvent(eventType string) gin.HandlerFunc {
 		h.refreshPredictionsAsync(a.ID)
 		c.JSON(http.StatusCreated, response)
 	}
+}
+
+// clientID reads the "client_id" an offline client (the iOS app) generates when the record
+// is made. The event — or the animal, for POST /animals — is stored under that id, so a
+// retry after a lost response finds the first write instead of creating a duplicate.
+func clientID(v any) (string, bool) {
+	s, _ := v.(string)
+	id, err := uuid.Parse(strings.TrimSpace(s))
+	if err != nil {
+		return "", false
+	}
+	return id.String(), true
+}
+
+// replayEvent answers a repeated POST with the record already saved under client id cid.
+// It reports false when no record has that id yet.
+func (h *Handler) replayEvent(c *gin.Context, cid, eventType string, a model.Animal, payload map[string]any) bool {
+	var prev model.Event
+	if h.db.Unscoped().Where("id = ?", cid).First(&prev).Error != nil {
+		return false
+	}
+	switch {
+	case prev.AnimalID != a.ID || prev.Type != eventType:
+		respond.Error(c, http.StatusConflict, "client_id_taken", "Этот идентификатор записи уже занят другой записью")
+	case prev.DeletedAt.Valid:
+		respond.Error(c, http.StatusConflict, "event_cancelled", "Эта запись уже была отменена")
+	default:
+		c.JSON(http.StatusOK, gin.H{
+			"id":        prev.ID,
+			"animal_id": a.ID,
+			"message":   eventTitle(eventType, payload) + " уже записано",
+			"replayed":  true,
+		})
+	}
+	return true
 }
 
 // eventDateFromPayload validates the required "date" field: YYYY-MM-DD, not in the future.
@@ -211,8 +253,12 @@ func (h *Handler) validateEvent(c *gin.Context, eventType string, date time.Time
 // saveEvent inserts the event, updates the derived animal state and writes the audit record.
 func (h *Handler) saveEvent(tx *gorm.DB, eventType string, ev *manualEvent) error {
 	raw, _ := json.Marshal(ev.payload)
+	id := ev.id
+	if id == "" {
+		id = uuid.NewString()
+	}
 	ev.event = model.Event{
-		ID:              uuid.NewString(),
+		ID:              id,
 		AnimalID:        ev.animal.ID,
 		Type:            eventType,
 		EventDate:       ev.date,

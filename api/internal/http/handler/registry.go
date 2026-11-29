@@ -42,6 +42,8 @@ type newAnimalBody struct {
 	ArrivalDate   string `json:"arrival_date"`
 	DamInv        string `json:"dam_inv"`
 	SireBullID    string `json:"sire_bull_id"`
+	// ClientID: the id the offline client gave the animal (see clientID).
+	ClientID string `json:"client_id"`
 }
 
 func parseOptionalDate(v string) (*time.Time, error) {
@@ -73,6 +75,14 @@ func (h *Handler) createAnimal(c *gin.Context) {
 	if c.ShouldBindJSON(&b) != nil {
 		respond.Error(c, http.StatusBadRequest, "invalid_json", "Некорректный JSON")
 		return
+	}
+	cid, hasCID := clientID(b.ClientID)
+	if hasCID {
+		var prev model.Animal
+		if h.db.Where("id = ?", cid).First(&prev).Error == nil {
+			c.JSON(http.StatusOK, gin.H{"id": cid, "animal_id": cid, "message": "Животное уже добавлено", "replayed": true})
+			return
+		}
 	}
 	fields := map[string]string{}
 	today := h.businessDate()
@@ -191,6 +201,9 @@ func (h *Handler) createAnimal(c *gin.Context) {
 	}
 
 	id := uuid.NewString()
+	if hasCID {
+		id = cid
+	}
 	sexWord := map[string]string{"female": "тёлочка", "male": "бычок"}[b.Sex]
 	err = h.db.Transaction(func(tx *gorm.DB) error {
 		a := model.Animal{
