@@ -1,0 +1,47 @@
+name: BoviID
+options:
+  bundleIdPrefix: kz.boviid
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: TQL54UL7LY
+targets:
+  BoviID:
+    type: application
+    platform: iOS
+    sources:
+      - path: BoviID
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: kz.boviid.app
+        INFOPLIST_FILE: BoviID/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+  BoviIDTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BoviIDTests
+    dependencies:
+      - target: BoviID
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: kz.boviid.app.tests
+schemes:
+  BoviID:
+    build:
+      targets:
+        BoviID: all
+        BoviIDTests: [test]
+    test:
+      targets:
+        - BoviIDTests

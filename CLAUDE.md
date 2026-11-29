@@ -51,3 +51,15 @@ node e2e/shots.mjs # скриншоты экранов (WIDTHS=1440,768 FULL=0 P
 - `app/src/main/java/kz/boviid/app/data` содержит API DTO, cookie-сессию и репозитории; `ui` — Compose экраны/ViewModel; строки — `res/values` и `res/values-kk`.
 - Авторизация использует `boviid_sid`; API маршруты Retrofit задаются без начального `/`, чтобы сохранялся префикс `/bovi/api/v1/`.
 - Инструкция для импорта и сборки APK: `android/README.md`.
+
+## iOS (`ios/`)
+SwiftUI, iOS 17+, офлайн-первое приложение к тому же Go API (`/api/v1`, по умолчанию прод `…/bovi/api/v1`, меняется в «Ещё»).
+```sh
+cd ios
+xcodegen generate        # после добавления файлов; BoviID.xcodeproj в git
+open BoviID.xcodeproj
+cd ../web && npx vite-node ../ios/scripts/export-l10n.ts   # после правки kk.ts
+```
+- `Core/AppStore.swift` — кэш, очередь записей (`Outbox.swift`), синхронизация; каждая запись несёт `client_id`.
+- Новые фразы — через `t("…")` и в `web/src/i18n/kk.ts`, затем выгрузить словарь.
+- Интеграционный тест очереди — только против локального API, не прода (см. `ios/README.md`).
