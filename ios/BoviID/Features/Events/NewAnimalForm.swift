@@ -7,6 +7,8 @@ struct NewAnimalForm: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let editing: OutboxItem?
+    /// The farm's "today" from the server; dates after it are refused there.
+    let asOf: Date
 
     @State private var sex: String
     @State private var inv: String
@@ -23,8 +25,10 @@ struct NewAnimalForm: View {
     @State private var sireID: String
     @State private var errors: [String: String]
 
-    init(editing: OutboxItem? = nil) {
+    init(asOf: String, editing: OutboxItem? = nil) {
         self.editing = editing
+        let today = Fmt.parse(asOf) ?? Date()
+        self.asOf = today
         let b = editing?.body ?? [:]
         func s(_ k: String, _ d: String = "") -> String { b[k]?.string ?? d }
         _sex = State(initialValue: s("sex", "female"))
@@ -35,8 +39,8 @@ struct NewAnimalForm: View {
         _breed = State(initialValue: s("breed"))
         _origin = State(initialValue: s("origin", "own"))
         _hasBirth = State(initialValue: editing == nil || b["birth_date"] != nil)
-        _birth = State(initialValue: Fmt.parse(b["birth_date"]?.string) ?? Date())
-        _arrival = State(initialValue: Fmt.parse(b["arrival_date"]?.string) ?? Date())
+        _birth = State(initialValue: min(Fmt.parse(b["birth_date"]?.string) ?? today, today))
+        _arrival = State(initialValue: min(Fmt.parse(b["arrival_date"]?.string) ?? today, today))
         _country = State(initialValue: s("origin_country"))
         _damInv = State(initialValue: s("dam_inv"))
         _sireID = State(initialValue: s("sire_bull_id"))
@@ -75,11 +79,11 @@ struct NewAnimalForm: View {
                 .pickerStyle(.segmented)
                 Toggle(t("Дата рождения известна"), isOn: $hasBirth)
                 if hasBirth {
-                    DatePicker(t("Дата рождения"), selection: $birth, in: ...Date(), displayedComponents: .date)
+                    DatePicker(t("Дата рождения"), selection: $birth, in: ...asOf, displayedComponents: .date)
                 }
                 if let e = errors["birth_date"] { ErrorText(e) }
                 if origin != "own" {
-                    DatePicker(t("Дата поступления"), selection: $arrival, in: ...Date(), displayedComponents: .date)
+                    DatePicker(t("Дата поступления"), selection: $arrival, in: ...asOf, displayedComponents: .date)
                     if let e = errors["arrival_date"] { ErrorText(e) }
                     LabeledField(title: "Страна", text: $country, error: nil)
                 }

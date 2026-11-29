@@ -50,9 +50,13 @@ struct EventForm: View {
         var weight = ""
     }
 
+    /// The farm's "today" from the server: later dates are refused there.
+    private let maxDate: Date
+
     init(kind: RecordKind, asOf: String? = nil, preset: [AnimalRef] = [], editing: OutboxItem? = nil) {
         self.kind = kind
         self.editing = editing
+        self.maxDate = Fmt.parse(asOf).map { min($0, Date()) } ?? Date()
         let b = editing?.body ?? [:]
         func s(_ k: String, _ d: String = "") -> String { b[k]?.string ?? d }
         var initial = preset
@@ -61,7 +65,7 @@ struct EventForm: View {
         }
         _animals = State(initialValue: initial)
         // default: the farm's working date (AS_OF_DATE), as the web forms
-        _date = State(initialValue: Fmt.parse(b["date"]?.string) ?? Fmt.parse(asOf).map { min($0, Date()) } ?? Date())
+        _date = State(initialValue: min(Fmt.parse(b["date"]?.string) ?? maxDate, maxDate))
         _errors = State(initialValue: editing?.fieldErrors ?? [:])
         _diagnosis = State(initialValue: s("diagnosis"))
         _drug = State(initialValue: s("drug"))
@@ -92,7 +96,7 @@ struct EventForm: View {
         Form {
             animalsSection
             Section {
-                DatePicker(t("Дата"), selection: $date, in: ...Date(), displayedComponents: .date)
+                DatePicker(t("Дата"), selection: $date, in: ...maxDate, displayedComponents: .date)
                     .environment(\.locale, Locale(identifier: L10n.lang == .kk ? "kk_KZ" : "ru_RU"))
                 if let e = errors["date"] { ErrorText(e) }
             }

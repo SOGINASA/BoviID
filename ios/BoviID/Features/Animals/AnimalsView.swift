@@ -89,7 +89,7 @@ struct AnimalsView: View {
                 scanned = PassportRoute(id: id)
             }
         }
-        .sheet(isPresented: $adding) { NavigationStack { NewAnimalForm() } }
+        .sheet(isPresented: $adding) { NavigationStack { NewAnimalForm(asOf: store.asOf) } }
     }
 }
 

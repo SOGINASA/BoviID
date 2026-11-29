@@ -68,7 +68,7 @@ struct RecordsView: View {
         .navigationDestination(for: OutboxRoute.self) { OutboxDetail(id: $0.id) }
         .sheet(item: $recording) { k in
             NavigationStack {
-                if k == .animal { NewAnimalForm() } else { EventForm(kind: k, asOf: store.asOf) }
+                if k == .animal { NewAnimalForm(asOf: store.asOf) } else { EventForm(kind: k, asOf: store.asOf) }
             }
         }
     }
@@ -190,7 +190,7 @@ struct OutboxDetail: View {
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $editing) {
                 NavigationStack {
-                    if item.kind == .animal { NewAnimalForm(editing: item) } else { EventForm(kind: item.kind, editing: item) }
+                    if item.kind == .animal { NewAnimalForm(asOf: store.asOf, editing: item) } else { EventForm(kind: item.kind, asOf: store.asOf, editing: item) }
                 }
             }
             .confirmationDialog(
