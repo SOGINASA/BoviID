@@ -90,8 +90,8 @@ func (ac *animalCards) preload(ids []string) {
 	}
 	var animals []model.Animal
 	ac.h.db.Where("id IN ?", missing).Find(&animals)
-	for _, a := range animals {
-		ac.cache[a.ID] = ac.h.listItem(a)
+	for i, item := range ac.h.listItems(animals) {
+		ac.cache[animals[i].ID] = item
 	}
 	for _, id := range missing {
 		if _, ok := ac.cache[id]; !ok {
