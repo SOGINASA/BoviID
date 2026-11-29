@@ -246,9 +246,6 @@ func (h *Handler) listAnimals(c *gin.Context) {
 		return
 	}
 
-	items := make([]gin.H, 0, len(animals))
-	for _, a := range animals {
-		items = append(items, h.listItem(a))
-	}
+	items := h.listItems(animals)
 	c.JSON(http.StatusOK, gin.H{"items": items, "total": total, "limit": limit, "offset": offset})
 }
