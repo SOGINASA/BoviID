@@ -41,3 +41,11 @@ BoviID — техническое задание для Claude Code.pdf
 /addictional
 
 /dickpics
+
+# Android Studio / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.keystore

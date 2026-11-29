@@ -44,3 +44,10 @@ node e2e/shots.mjs # скриншоты экранов (WIDTHS=1440,768 FULL=0 P
 - Меню и выбор — шторки/action sheet, не выпадающие списки; поля ≥ 17 px; цели нажатия ≥ 44 px.
 - Анимации появления только с `fill-mode: backwards` (иначе ломается `position: fixed`).
 - Проверка: `node e2e/.shots/ios.mjs` (эмуляция iPhone 13) — скрипт локальный, в .gitignore.
+
+## Android (`android/`)
+- Нативный клиент Kotlin + Jetpack Compose, один модуль `app`, MVVM и ручной `AppContainer`.
+- Версии Android Gradle Plugin, Kotlin, Compose и сетевых библиотек зафиксированы в `android/gradle/libs.versions.toml` и `android/app/build.gradle.kts`.
+- `app/src/main/java/kz/boviid/app/data` содержит API DTO, cookie-сессию и репозитории; `ui` — Compose экраны/ViewModel; строки — `res/values` и `res/values-kk`.
+- Авторизация использует `boviid_sid`; API маршруты Retrofit задаются без начального `/`, чтобы сохранялся префикс `/bovi/api/v1/`.
+- Инструкция для импорта и сборки APK: `android/README.md`.
