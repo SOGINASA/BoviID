@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package kz.boviid.app.ui
 
 import android.content.Intent
@@ -117,7 +119,7 @@ fun BoviRoot(vm: AppViewModel, container: AppContainer) {
             }
         }
     ) { padding ->
-        NavHost(navController = nav, startDestination = "launch", modifier = Modifier.padding(padding)) {
+        NavHost(navController = nav, startDestination = "launch", modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             composable("launch") { LaunchScreen(state.starting) }
             composable("login") { LoginScreen(state, vm) }
             composable("today") { TodayScreen(state, vm) { nav.navigate("animal/$it") } }
@@ -399,14 +401,19 @@ fun BoviRoot(vm: AppViewModel, container: AppContainer) {
                         }
                     }
                 }
-                Button(onClick = { showEvents = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.event_add)) }
+                if (eventTypes.any { (type, _) -> canEvent(state.me, type) }) {
+                    Button(onClick = { showEvents = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 52.dp), shape = RoundedCornerShape(14.dp)) { Text(stringResource(R.string.event_add)) }
+                } else {
+                    val roles = listOf(R.string.role_zootech, R.string.role_vet, R.string.role_operator).map { stringResource(it) }.joinToString(", ")
+                    Text(stringResource(R.string.no_access, roles), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), color = BoviColors.muted, fontSize = 13.sp)
+                }
             }
         }
     }
     if (showEvents) {
         ModalBottomSheet(onDismissRequest = { showEvents = false }) {
             Text(stringResource(R.string.event_add), Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.titleLarge)
-            val available = listOf("treatment" to R.string.treatment, "insemination" to R.string.insemination, "pregnancy-check" to R.string.pregnancy_check, "calving" to R.string.calving, "movement" to R.string.movement_event).filter { (type, _) -> canEvent(state.me, type) }
+            val available = eventTypes.filter { (type, _) -> canEvent(state.me, type) }
             available.forEach { (type, label) -> ListItem(headlineContent = { Text(stringResource(label)) }, modifier = Modifier.clickable { showEvents = false; nav.navigate("event/${animal?.id}/$type") }) }
             Spacer(Modifier.height(24.dp))
         }
@@ -428,17 +435,23 @@ private fun eventIsValid(draft: EventDraft): Boolean {
     if (!draft.date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) return false
     return when (draft.type) {
         "treatment" -> draft.diagnosis.isNotBlank() && draft.drug.isNotBlank() && draft.course.toIntOrNull()?.let { it in 0..60 } == true && draft.withdrawal.toIntOrNull()?.let { it in 0..60 } == true
-        "insemination" -> draft.bullId.isNotBlank() && draft.technician.isNotBlank()
+        "insemination" -> draft.bullId.isNotBlank() && draft.technician.isNotBlank() && draft.heat in setOf("observation", "synchronization")
         "calving" -> draft.ease in setOf("easy", "assisted", "difficult") && (!draft.calfAlive || draft.calfSex in setOf("female", "male"))
         "movement" -> draft.group.isNotBlank()
+        "disposal" -> draft.kind in disposalKinds.map { it.first } && draft.reason.isNotBlank() && draft.actNo.isNotBlank() && (draft.weight.isBlank() || draft.weight.replace(',', '.').toDoubleOrNull()?.let { it > 0 } == true)
         else -> draft.result in setOf("pregnant", "open")
     }
 }
+
+private val disposalKinds = listOf("sale" to R.string.kind_sale, "breeding_sale" to R.string.kind_breeding_sale, "cull_sale" to R.string.kind_cull_sale, "forced_cull" to R.string.kind_forced_cull, "death" to R.string.kind_death, "other" to R.string.kind_other)
+
+private val eventTypes = listOf("treatment" to R.string.treatment, "insemination" to R.string.insemination, "pregnancy-check" to R.string.pregnancy_check, "calving" to R.string.calving, "movement" to R.string.movement_event, "disposal" to R.string.disposal)
 
 private fun canEvent(me: Me?, type: String): Boolean = when (type) {
     "treatment" -> me?.permissions?.contains("vet:write") == true
     "insemination", "pregnancy-check" -> me?.permissions?.contains("repro:write") == true
     "calving" -> me?.permissions?.contains("calvings:write") == true
+    "disposal" -> me?.permissions?.contains("disposal:write") == true
     else -> me?.permissions?.contains("movements:write") == true
 }
 
@@ -482,15 +495,19 @@ private fun canEvent(me: Me?, type: String): Boolean = when (type) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cancel)) }
-            Text(stringResource(when (draft.type) { "treatment" -> R.string.treatment; "insemination" -> R.string.insemination; "pregnancy-check" -> R.string.pregnancy_check; "calving" -> R.string.calving; else -> R.string.movement_event }), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(when (draft.type) { "treatment" -> R.string.treatment; "insemination" -> R.string.insemination; "pregnancy-check" -> R.string.pregnancy_check; "calving" -> R.string.calving; "disposal" -> R.string.disposal; else -> R.string.movement_event }), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (draft.type in kz.boviid.app.voice.VoiceDraftParser.SUPPORTED) {
+                VoiceDraftPanel(draft.type, state.animal, state.dictionaries, state.me?.as_of_date.orEmpty(), vm::applyVoice)
+            }
             EventDateField(draft.date, state.me?.as_of_date.orEmpty()) { value -> vm.editDraft { it.copy(date = value) } }
             when (draft.type) {
                 "treatment" -> {
                     OutlinedTextField(draft.diagnosis, { value -> vm.editDraft { it.copy(diagnosis = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.diagnosis)) })
                     OutlinedTextField(draft.drug, { value -> vm.editDraft { it.copy(drug = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.drug)) })
                     state.dictionaries?.drugs?.forEach { drug -> AssistChip(onClick = { vm.editDraft { it.copy(drug = drug.name, course = drug.course_days.toString(), withdrawal = drug.milk_withdrawal_days.toString()) } }, label = { Text(drug.name) }) }
+                    OutlinedTextField(draft.dose, { value -> vm.editDraft { it.copy(dose = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.dose)) }, singleLine = true)
                     OutlinedTextField(draft.course, { value -> vm.editDraft { it.copy(course = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.course_days)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     OutlinedTextField(draft.withdrawal, { value -> vm.editDraft { it.copy(withdrawal = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.withdrawal_days)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     val milkAvailableDate = runCatching {
@@ -501,8 +518,10 @@ private fun canEvent(me: Me?, type: String): Boolean = when (type) {
                     }
                 }
                 "insemination" -> {
-                    OutlinedTextField(draft.bullId, { value -> vm.editDraft { it.copy(bullId = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.bull)) })
-                    state.dictionaries?.bulls?.forEach { bull -> AssistChip(onClick = { vm.editDraft { it.copy(bullId = bull.id) } }, label = { Text("${bull.name} · ${bull.code}") }) }
+                    val bulls = state.dictionaries?.bulls.orEmpty()
+                    val selectedBull = bulls.firstOrNull { it.id == draft.bullId }?.let { "${it.name} · ${it.code}" }.orEmpty()
+                    OutlinedTextField(selectedBull, {}, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.bull)) }, readOnly = true, singleLine = true)
+                    bulls.forEach { bull -> FilterChip(draft.bullId == bull.id, { vm.editDraft { it.copy(bullId = bull.id) } }, label = { Text("${bull.name} · ${bull.code}") }) }
                     OutlinedTextField(draft.technician, { value -> vm.editDraft { it.copy(technician = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.technician)) })
                     state.dictionaries?.technicians?.forEach { name -> AssistChip(onClick = { vm.editDraft { it.copy(technician = name) } }, label = { Text(name) }) }
                     Text(stringResource(R.string.heat_detection), color = BoviColors.muted)
@@ -514,9 +533,19 @@ private fun canEvent(me: Me?, type: String): Boolean = when (type) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(draft.calfAlive, { value -> vm.editDraft { it.copy(calfAlive = value) } }); Text(stringResource(R.string.calf_alive)) }
                     ChoiceChips(listOf("female" to R.string.female, "male" to R.string.male), draft.calfSex) { selected -> vm.editDraft { draftState -> draftState.copy(calfSex = selected) } }
                 }
+                "disposal" -> {
+                    Text(stringResource(R.string.disposal_kind), color = BoviColors.muted)
+                    disposalKinds.forEach { (value, title) -> FilterChip(draft.kind == value, { vm.editDraft { it.copy(kind = value) } }, label = { Text(stringResource(title)) }) }
+                    OutlinedTextField(draft.reason, { value -> vm.editDraft { it.copy(reason = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.disposal_reason)) })
+                    state.dictionaries?.disposal_reasons?.forEach { reason -> AssistChip(onClick = { vm.editDraft { it.copy(reason = reason) } }, label = { Text(reason) }) }
+                    OutlinedTextField(draft.weight, { value -> vm.editDraft { it.copy(weight = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.live_weight)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    OutlinedTextField(draft.actNo, { value -> vm.editDraft { it.copy(actNo = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.act_no)) }, singleLine = true, textStyle = LocalTextStyle.current.copy(fontFamily = BoviFonts.mono))
+                    Text(stringResource(R.string.disposal_warning), color = BoviColors.danger, fontWeight = FontWeight.Medium)
+                }
                 else -> {
                     OutlinedTextField(draft.group, { value -> vm.editDraft { it.copy(group = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.group)) })
                     state.dictionaries?.groups?.forEach { group -> AssistChip(onClick = { vm.editDraft { it.copy(group = group.name) } }, label = { Text(group.name) }) }
+                    OutlinedTextField(draft.reason, { value -> vm.editDraft { it.copy(reason = value) } }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.move_reason)) }, singleLine = true)
                 }
             }
             state.eventError?.let { ErrorMessage(it) }

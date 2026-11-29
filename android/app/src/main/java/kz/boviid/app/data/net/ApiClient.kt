@@ -13,7 +13,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
 import java.util.concurrent.TimeUnit
 
-class ApiClient(context: Context, private val cookieJar: PersistentCookieJar) {
+class ApiClient(context: Context, val cookieJar: PersistentCookieJar) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _sessionExpired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val sessionExpired = _sessionExpired.asSharedFlow()

@@ -1,5 +1,7 @@
 package kz.boviid.app.ui
 
+import kz.boviid.app.voice.DraftField
+import kz.boviid.app.voice.VoiceDraft
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kz.boviid.app.AppContainer
@@ -14,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class PassportRow(val title: String, val summary: String, val source: SourceRef? = null)
-data class EventDraft(val type: String = "treatment", val date: String = "", val diagnosis: String = "", val drug: String = "", val course: String = "0", val withdrawal: String = "0", val bullId: String = "", val technician: String = "", val heat: String = "observation", val result: String = "pregnant", val ease: String = "easy", val calfAlive: Boolean = true, val calfSex: String = "female", val group: String = "")
+data class EventDraft(val type: String = "treatment", val date: String = "", val diagnosis: String = "", val drug: String = "", val course: String = "0", val withdrawal: String = "0", val bullId: String = "", val technician: String = "", val heat: String = "", val result: String = "", val ease: String = "", val calfAlive: Boolean = true, val calfSex: String = "", val group: String = "", val dose: String = "", val reason: String = "", val kind: String = "", val weight: String = "", val actNo: String = "")
 data class AppUiState(
     val starting: Boolean = true,
     val me: Me? = null,
@@ -151,7 +153,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (loadedTabFor == "${animal.id}:$tab") { _state.update { it.copy(tab = tab) }; return@launch }
         _state.update { it.copy(tab = tab, tabLoading = true, tabError = null, tabRows = emptyList()) }
         val rowsResult: ApiResult<List<PassportRow>> = when (tab) {
-            "timeline" -> container.animalRepository.timeline(animal.id).mapRows { listOf(PassportRow(it.title, "${it.date} · ${it.summary}", it.source)) }
+            "timeline" -> container.animalRepository.timeline(animal.id).mapRows { rows -> rows.map { PassportRow(it.title, "${it.date} · ${it.summary}", it.source) } }
             "reproduction" -> container.animalRepository.reproduction(animal.id).mapRows { it.inseminations.map { row -> PassportRow(row.date, listOfNotNull(row.bull, row.technician, row.check_result).joinToString(" · "), row.source) } + it.calvings.map { row -> PassportRow(row.date, row.ease.orEmpty(), row.source) } }
             "health" -> container.animalRepository.health(animal.id).mapRows { it.treatments.map { row -> PassportRow(row.date, "${row.diagnosis} · ${row.drug}", row.source) } + it.procedures.map { row -> PassportRow(row.date, row.procedure, row.source) } }
             "lactations" -> container.animalRepository.lactations(animal.id).mapRows { it.map { row -> PassportRow("${row.number}. ${row.start_date}", "${row.days} · ${row.average_test_kg ?: row.peak_kg ?: "—"}") } }
@@ -189,10 +191,31 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         val result = container.animalRepository.dictionaries()
         if (result is ApiResult.Ok) _state.update { it.copy(dictionaries = result.value) }
     }
+    /** Transfers checked voice-draft values. A named drug clears unspoken dose/course/withdrawal so nothing is borrowed. */
+    fun applyVoice(voice: VoiceDraft) = editDraft { d ->
+        var next = d
+        voice.string(DraftField.DATE)?.let { next = next.copy(date = it) }
+        when (d.type) {
+            "treatment" -> {
+                voice.string(DraftField.DIAGNOSIS)?.let { next = next.copy(diagnosis = it) }
+                val dose = voice.string(DraftField.DOSE)
+                val course = voice.int(DraftField.COURSE_DAYS)?.toString()
+                val withdrawal = voice.int(DraftField.MILK_WITHDRAWAL_DAYS)?.toString()
+                next = voice.string(DraftField.DRUG)?.let { drug -> next.copy(drug = drug, dose = dose.orEmpty(), course = course.orEmpty(), withdrawal = withdrawal.orEmpty()) }
+                    ?: next.copy(dose = dose ?: next.dose, course = course ?: next.course, withdrawal = withdrawal ?: next.withdrawal)
+            }
+            "pregnancy-check" -> voice.string(DraftField.RESULT)?.let { next = next.copy(result = it) }
+            "movement" -> {
+                voice.string(DraftField.TO_GROUP)?.let { next = next.copy(group = it) }
+                voice.string(DraftField.REASON)?.let { next = next.copy(reason = it) }
+            }
+        }
+        next
+    }
     fun editDraft(transform: (EventDraft) -> EventDraft) { _state.update { it.copy(draft = transform(it.draft), eventError = null) } }
     fun saveEvent(animalId: String) = viewModelScope.launch {
         val draft = _state.value.draft
-        val payload = EventPayload(date = draft.date, diagnosis = draft.diagnosis.takeIf { draft.type == "treatment" }, drug = draft.drug.takeIf { draft.type == "treatment" }, course_days = draft.course.toIntOrNull(), milk_withdrawal_days = draft.withdrawal.toIntOrNull(), bull_id = draft.bullId.takeIf { draft.type == "insemination" }, technician = draft.technician.takeIf { draft.type == "insemination" }, heat_detection = draft.heat.takeIf { draft.type == "insemination" }, result = draft.result.takeIf { draft.type == "pregnancy-check" }, ease = draft.ease.takeIf { draft.type == "calving" }, calf_alive = draft.calfAlive.takeIf { draft.type == "calving" }, calf_sex = draft.calfSex.takeIf { draft.type == "calving" && draft.calfAlive }, to_group = draft.group.takeIf { draft.type == "movement" })
+        val payload = EventPayload(date = draft.date, diagnosis = draft.diagnosis.takeIf { draft.type == "treatment" }, drug = draft.drug.takeIf { draft.type == "treatment" }, course_days = draft.course.toIntOrNull()?.takeIf { draft.type == "treatment" }, milk_withdrawal_days = draft.withdrawal.toIntOrNull()?.takeIf { draft.type == "treatment" }, bull_id = draft.bullId.takeIf { draft.type == "insemination" }, technician = draft.technician.takeIf { draft.type == "insemination" }, heat_detection = draft.heat.takeIf { draft.type == "insemination" }, result = draft.result.takeIf { draft.type == "pregnancy-check" }, ease = draft.ease.takeIf { draft.type == "calving" }, calf_alive = draft.calfAlive.takeIf { draft.type == "calving" }, calf_sex = draft.calfSex.takeIf { draft.type == "calving" && draft.calfAlive }, to_group = draft.group.takeIf { draft.type == "movement" }, dose = draft.dose.trim().takeIf { draft.type == "treatment" && it.isNotEmpty() }, reason = draft.reason.trim().takeIf { draft.type in setOf("movement", "disposal") && it.isNotEmpty() }, kind = draft.kind.takeIf { draft.type == "disposal" }, live_weight_kg = draft.weight.trim().takeIf { draft.type == "disposal" && it.isNotEmpty() }, act_no = draft.actNo.trim().takeIf { draft.type == "disposal" })
         _state.update { it.copy(eventBusy = true, eventError = null) }
         when (val result = container.animalRepository.submitEvent(animalId, draft.type, payload)) {
             is ApiResult.Ok -> { _state.update { it.copy(eventBusy = false, animal = null, passportLoading = true, undoId = result.value.id, undoAnimalId = animalId, toast = result.value.message + (result.value.milk_ok_from?.let { " · ${farmDate(it)}" } ?: ""), navigationAnimalId = animalId) }; loadedTabFor = null }
@@ -235,7 +258,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     }
     fun apiAddress(value: String) { _state.update { it.copy(apiAddress = value) } }
     fun saveApiAddress() { runCatching { container.api.setBaseUrl(_state.value.apiAddress) }.onSuccess { _state.update { it.copy(toast = "saved") } } }
-    fun signOut() = viewModelScope.launch { container.authRepository.logout(); _state.update { AppUiState(starting = false, demos = it.demos, apiAddress = container.api.baseUrl()) } }
+    fun signOut() = viewModelScope.launch { container.authRepository.logout(); _state.update { AppUiState(starting = false, demos = it.demos, apiAddress = container.api.baseUrl()) }; if (_state.value.demos.isEmpty()) loadDemos() }
     fun clearToast() { _state.update { it.copy(toast = null) } }
     fun clearSnackbar() { _state.update { it.copy(toast = null, undoId = null, undoAnimalId = null) } }
     fun clearNavigationAnimal() { _state.update { it.copy(navigationAnimalId = null) } }

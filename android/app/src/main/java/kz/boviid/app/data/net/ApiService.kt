@@ -34,5 +34,6 @@ interface ApiService {
     @POST("animals/{id}/pregnancy-checks") suspend fun pregnancyCheck(@Path("id") id: String, @Body body: EventPayload): Response<EventCreated>
     @POST("animals/{id}/calvings") suspend fun calving(@Path("id") id: String, @Body body: EventPayload): Response<EventCreated>
     @POST("animals/{id}/movements") suspend fun movement(@Path("id") id: String, @Body body: EventPayload): Response<EventCreated>
+    @POST("animals/{id}/disposal") suspend fun disposal(@Path("id") id: String, @Body body: EventPayload): Response<EventCreated>
     @DELETE("events/{id}") suspend fun undoEvent(@Path("id") id: String): Response<SimpleOk>
 }

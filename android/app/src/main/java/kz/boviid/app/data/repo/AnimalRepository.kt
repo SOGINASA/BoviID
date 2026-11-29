@@ -36,6 +36,7 @@ class AnimalRepository(private val api: ApiClient) {
             "insemination" -> api.service.insemination(id, body)
             "pregnancy-check" -> api.service.pregnancyCheck(id, body)
             "calving" -> api.service.calving(id, body)
+            "disposal" -> api.service.disposal(id, body)
             else -> api.service.movement(id, body)
         }
     }
