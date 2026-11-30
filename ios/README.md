@@ -2,7 +2,16 @@
 
 Офлайн-первое приложение для фермы: работает без сети, записи отправляет на сервер, когда связь появляется.
 
-## Запуск
+## Установить готовое
+
+В [релизе на GitHub](https://github.com/SOGINASA/BoviID/releases/latest):
+
+- `BoviID-unsigned.ipa` — для iPhone: установить через Sideloadly или AltStore со своим Apple ID (сборка не подписана; для раздачи без этого нужен TestFlight и платный Apple Developer Program).
+- `BoviID-simulator.zip` — для Mac с Xcode: распаковать и перетащить `BoviID.app` в окно симулятора.
+
+Приложение сразу подключается к рабочему серверу; вход — «Демо-доступ» на экране входа.
+
+## Запуск из исходников
 
 ```sh
 brew install xcodegen      # один раз

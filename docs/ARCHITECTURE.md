@@ -22,7 +22,8 @@ api/
     respond/            единый формат ошибки {code, message, details}
     handler/            обработчики /api/v1 по разделам: animals, passport, history, events,
                         events_undo, events_bulk, herd, today, rules (Python-сигналы для /today и /signals),
-                        public, imports, issues, users, audit
+                        public, imports, issues, documents (пакеты документов), users, audit
+  internal/docimport/   чтение .xlsx/.csv/.docx/.txt и разбор строк в черновые записи (без БД)
   migrations/           SQL-миграции — единственный способ менять схему
 ```
 
@@ -35,6 +36,8 @@ api/
 OpenAPI 3.0.3 спецификация встроена в API из `api/cmd/api/openapi.json`. Swagger UI доступен на `/api/docs/`, JSON — на `/api/docs/swagger.json` и `/api/openapi.json`. Редактируйте JSON-файл как источник истины и сверяйте его с `handler.Register` (`internal/http/handler/routes.go`) при изменении маршрутов; тест `TestRegisterExposesTheWholeContract` фиксирует полный список маршрутов; Swagger UI подгружает frontend-ресурсы с unpkg CDN, а сам JSON endpoint не зависит от CDN.
 
 Публичная главная страница получает только агрегаты с `GET /api/v1/public/overview`. Ответ считается из `animals`, `animal_state`, `animal_events` и последнего завершённого импорта; персональные данные животных не выдаются. При пустой базе счётчики равны нулю, даты импортного периода пусты, демо-значения не подставляются.
+
+Новые журналы любого вида загружаются пакетами (`/api/v1/doc-batches`, таблицы `doc_batches`, `doc_files`, `doc_rows`): строки становятся черновиками и вносятся только после проверки человеком, через те же правила, что ручные формы; источник события — имя файла и номер строки. Подробно — [DATA_IMPORT.md](DATA_IMPORT.md#загрузка-документов-в-рабочую-базу-любые-журналы).
 
 Основные записи событий сохраняются в `animal_events` с датой, автором, типом, JSONB payload и полями происхождения импорта. Ручные изменения в рамках доступных форм записываются в `audit_log`. Ручное событие можно отменить в течение 15 минут только его автору либо администратору; событие помечается удалённым, а запись аудита сохраняется.
 
