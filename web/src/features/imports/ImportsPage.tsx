@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, Upload } from 'lucide-react'
 import { api, ApiError } from '@/api/client'
-import { useImports, useIssueCounts } from '@/api/queries'
-import type { ImportBatch } from '@/api/types'
+import { useDocBatches, useImports, useIssueCounts } from '@/api/queries'
+import type { DocBatch, DocUploadResult, ImportBatch } from '@/api/types'
 import { useAuth } from '@/app/auth'
 import { Button, ButtonLink } from '@/ui/Button'
 import { Empty, ErrorState, PageHeader, Section, Skeleton } from '@/ui/States'
@@ -12,6 +12,87 @@ import { Table, Td, Th, THead, Tr } from '@/ui/Table'
 import { Tag } from '@/ui/Tag'
 import { cn } from '@/lib/cn'
 import { dateTime, num } from '@/lib/format'
+import { useToast } from '@/ui/Toast'
+import { DocDropzone } from './documents/DocDropzone'
+
+/** New batch from a drop: create it, send the files, open it. */
+function DocumentsIntake() {
+  const nav = useNavigate()
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  async function start(files: File[]) {
+    setBusy(true)
+    try {
+      const b = await api.post<DocBatch>('/doc-batches', {})
+      const form = new FormData()
+      files.forEach((f) => form.append('files', f))
+      const r = await api.upload<DocUploadResult>(`/doc-batches/${b.id}/files`, form)
+      qc.setQueryData(['doc-batches', b.id], r.batch)
+      qc.invalidateQueries({ queryKey: ['doc-batches'] })
+      if (r.rejected.length)
+        toast({
+          text: r.rejected.map((x) => `${x.name}: ${x.message}`).join('; '),
+          tone: r.added.length ? 'info' : 'danger',
+        })
+      nav(`/imports/documents/${b.id}`)
+    } catch (e) {
+      toast({ text: e instanceof ApiError ? e.message : 'Не удалось загрузить файлы', tone: 'danger' })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <DocDropzone onFiles={start} busy={busy} />
+}
+
+function DocBatchesList() {
+  const q = useDocBatches()
+  if (q.isPending)
+    return (
+      <div className="p-4">
+        <Skeleton className="h-10 w-full" />
+      </div>
+    )
+  if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} className="m-3" />
+  if (!q.data.length) return <Empty>Пакетов документов пока нет</Empty>
+  return (
+    <ul className="divide-y divide-border">
+      {q.data.map((b) => (
+        <li key={b.id}>
+          <Link
+            to={`/imports/documents/${b.id}`}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 hover:bg-bg"
+          >
+            <div className="min-w-0">
+              <div className="font-medium">{b.title}</div>
+              <div className="text-sm text-muted">
+                <span>{dateTime(b.updated_at)}</span> · <span>{b.user ?? '—'}</span> · <span>файлов</span>{' '}
+                <span className="tabular-nums">{num(b.files.length)}</span>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {b.counts.check > 0 && (
+                <Tag tone="warning">
+                  <span>проверить</span> <span className="tabular-nums">{num(b.counts.check)}</span>
+                </Tag>
+              )}
+              {b.counts.ready > 0 && (
+                <Tag tone="ok">
+                  <span>готово</span> <span className="tabular-nums">{num(b.counts.ready)}</span>
+                </Tag>
+              )}
+              {b.counts.applied > 0 && (
+                <Tag tone="accent">
+                  <span>внесено</span> <span className="tabular-nums">{num(b.counts.applied)}</span>
+                </Tag>
+              )}
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 function Uploader() {
   const input = useRef<HTMLInputElement>(null)
@@ -106,7 +187,7 @@ export default function ImportsPage() {
       <PageHeader
         title="Импорт данных"
         mark="данных"
-        sub="Перенос существующих таблиц служб в единый паспорт. Видно, что исправлено автоматически, а что ждёт человека."
+        sub="Журналы фермы в любом виде — таблицы, Word, текстовые заметки, фото бумажных листов — превращаются в записи паспорта. Каждая строка проверяется человеком перед внесением."
         actions={
           can('imports:write') && counts.data && counts.data.total_open > 0 ? (
             <ButtonLink to="/imports/review" variant="primary">
@@ -116,7 +197,19 @@ export default function ImportsPage() {
         }
       />
       <div className="space-y-6">
-        {can('imports:write') && <Uploader />}
+        {can('imports:write') && <DocumentsIntake />}
+
+        <Section title="Пакеты документов">
+          <DocBatchesList />
+        </Section>
+
+        {can('imports:write') && (
+          <Section title="Первичный перенос: книга Excel целиком">
+            <div className="p-4">
+              <Uploader />
+            </div>
+          </Section>
+        )}
 
         {counts.data && counts.data.total_open > 0 && (
           <Section

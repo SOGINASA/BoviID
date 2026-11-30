@@ -2538,6 +2538,289 @@ route('POST', '/imports', ({ req, body }) => {
     'Новый файл обрабатывает сервис импорта. В режиме макета доступен только повторный импорт текущего файла.',
   )
 })
+// ------------------------------------------------------------------ document intake
+// The mock keeps batches in memory. Reading files into rows is done by the server (Go); here
+// files are stored and rows are typed in by hand, then applied through createEvent.
+
+type MockDocRow = T.DocRow & { file_name: string }
+const docBatches = new Map<
+  string,
+  {
+    b: Omit<T.DocBatch, 'files' | 'counts' | 'rows'>
+    files: (T.DocFile & { data: Buffer })[]
+    rows: MockDocRow[]
+  }
+>()
+const DOC_EVENT: Record<T.DocRowType, T.NewEventType> = {
+  insemination: 'insemination',
+  pregnancy_check: 'pregnancy-check',
+  calving: 'calving',
+  treatment: 'treatment',
+  vet_procedure: 'vet-procedure',
+  movement: 'movement',
+  disposal: 'disposal',
+}
+
+function docDTO(id: string, withRows = true): T.DocBatch {
+  const d = docBatches.get(id)
+  if (!d) throw new HttpError(404, 'not_found', 'Пакет документов не найден')
+  const count = (rows: MockDocRow[]) => ({
+    total: rows.length,
+    ready: rows.filter((r) => r.status === 'ready').length,
+    check: rows.filter((r) => r.status === 'check').length,
+    skipped: rows.filter((r) => r.status === 'skipped').length,
+    applied: rows.filter((r) => r.status === 'applied').length,
+  })
+  return {
+    ...d.b,
+    files: d.files.map(({ data: _data, ...f }) => ({
+      ...f,
+      ...count(d.rows.filter((r) => r.file_id === f.id)),
+    })),
+    counts: count(d.rows),
+    ...(withRows ? { rows: d.rows.map(({ file_name: _n, ...r }) => r) } : {}),
+  }
+}
+
+function resolveDocRow(r: MockDocRow) {
+  const skipped = r.status === 'skipped'
+  r.animal = null
+  let problem = ''
+  const set = (p: string) => (problem ||= p)
+  const n = Number(r.animal_ref.replace(/\D/g, ''))
+  const ids = /^\d{1,6}$/.test(r.animal_ref.trim())
+    ? (invIndex.get(n) ?? []).filter((id) => byId.get(id)?.status === 'in_herd')
+    : []
+  if (!r.animal_ref.trim()) set('Укажите номер животного')
+  else if (ids.length === 1) {
+    const a = byId.get(ids[0])!
+    r.animal = { id: a.id, inv: a.inv, inzh: a.inzh, name: a.name, status: a.status }
+  } else if (ids.length > 1) set(`Номер ${r.animal_ref} у нескольких животных — укажите ИНЖ`)
+  else set(`Животного № ${r.animal_ref} нет в стаде`)
+  if (!r.type) set('Укажите, что это за запись')
+  if (!r.date) set('Укажите дату')
+  r.status = skipped ? 'skipped' : problem ? 'check' : 'ready'
+  r.problem = problem || null
+}
+
+function docEventBody(r: MockDocRow): Raw {
+  const body: Raw = { ...r.fields, date: r.date }
+  if (r.type === 'insemination' && r.fields.bull) {
+    const b = dictionaries().bulls.find((x) => x.name === r.fields.bull || x.code === r.fields.bull)
+    if (b) body.bull_id = b.id
+  }
+  delete body.bull
+  delete body.confirm_duplicate
+  return body
+}
+
+route('GET', '/doc-batches', ({ req }) => {
+  need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю')
+  return [...docBatches.keys()].reverse().map((id) => docDTO(id, false))
+})
+route('POST', '/doc-batches', ({ req, body }) => {
+  const u = currentUser(req)
+  need(u, 'imports:write', 'зоотехнику и ветврачу')
+  const id = crypto.randomUUID()
+  const now = nowIso()
+  const title = String(body?.title ?? '').trim() || `Документы от ${fmtDate(now.slice(0, 10))}`
+  docBatches.set(id, {
+    b: { id, title, created_at: now, updated_at: now, user: u.full_name },
+    files: [],
+    rows: [],
+  })
+  return docDTO(id)
+})
+route('GET', '/doc-batches/:id', ({ req, params }) => {
+  need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю')
+  return docDTO(params.id)
+})
+route('DELETE', '/doc-batches/:id', ({ req, params }) => {
+  need(currentUser(req), 'imports:write', 'зоотехнику и ветврачу')
+  const d = docBatches.get(params.id)
+  if (!d) throw new HttpError(404, 'not_found', 'Пакет документов не найден')
+  const applied = d.rows.filter((r) => r.status === 'applied').length
+  if (applied)
+    throw new HttpError(
+      409,
+      'has_applied_rows',
+      `Из пакета уже внесено записей: ${applied}. Пакет остаётся как источник этих записей`,
+    )
+  docBatches.delete(params.id)
+  return { message: 'Пакет удалён' }
+})
+route('POST', '/doc-batches/:id/files', ({ req, params, body }) => {
+  const u = currentUser(req)
+  need(u, 'imports:write', 'зоотехнику и ветврачу')
+  const d = docBatches.get(params.id)
+  if (!d) throw new HttpError(404, 'not_found', 'Пакет документов не найден')
+  const added: string[] = []
+  const rejected: { name: string; message: string }[] = []
+  for (const f of (body.files ?? []) as { name: string; type: string; data: Buffer }[]) {
+    const ext = f.name.toLowerCase().split('.').pop() ?? ''
+    const kind: T.DocFileKind | null = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp'].includes(ext)
+      ? 'image'
+      : ['xlsx', 'xlsm', 'csv', 'tsv'].includes(ext)
+        ? 'table'
+        : ['docx', 'txt'].includes(ext)
+          ? 'text'
+          : null
+    if (!kind) {
+      rejected.push({
+        name: f.name,
+        message:
+          'Формат не поддерживается. Подходят: .xlsx, .xlsm, .csv, .docx, .txt, .jpg, .png, .heic, .webp',
+      })
+      continue
+    }
+    const sha = crypto.createHash('sha256').update(f.data).digest('hex')
+    if (d.files.some((x) => (x as Raw).sha === sha)) {
+      rejected.push({ name: f.name, message: 'Этот файл уже есть в пакете' })
+      continue
+    }
+    d.files.push({
+      id: crypto.randomUUID(),
+      name: f.name,
+      kind,
+      mime: f.type,
+      size: f.data.length,
+      uploaded_at: nowIso(),
+      note:
+        kind === 'image'
+          ? 'Фото: внесите записи вручную, глядя на снимок'
+          : 'В режиме макета файлы не разбираются — это делает сервер. Можно внести строки вручную',
+      rows: 0,
+      ready: 0,
+      check: 0,
+      skipped: 0,
+      applied: 0,
+      data: Buffer.from(f.data),
+      ...({ sha } as object),
+    })
+    added.push(f.name)
+  }
+  d.b.updated_at = nowIso()
+  return {
+    batch: docDTO(params.id),
+    added,
+    rejected,
+    rows_added: 0,
+    message: added.length
+      ? `Добавлено файлов: ${added.length}, найдено записей: 0`
+      : 'Ни один файл не добавлен',
+  }
+})
+route('DELETE', '/doc-batches/:id/files/:fileId', ({ req, params }) => {
+  need(currentUser(req), 'imports:write', 'зоотехнику и ветврачу')
+  const d = docBatches.get(params.id)
+  const f = d?.files.find((x) => x.id === params.fileId)
+  if (!d || !f) throw new HttpError(404, 'not_found', 'Файл не найден')
+  const applied = d.rows.filter((r) => r.file_id === f.id && r.status === 'applied').length
+  if (applied)
+    throw new HttpError(
+      409,
+      'has_applied_rows',
+      `Из файла уже внесено записей: ${applied}. Файл остаётся источником этих записей — можно пропустить остальные строки`,
+    )
+  d.files = d.files.filter((x) => x.id !== f.id)
+  d.rows = d.rows.filter((r) => r.file_id !== f.id)
+  return { batch: docDTO(params.id), message: `Файл «${f.name}» удалён` }
+})
+route('GET', '/doc-batches/:id/files/:fileId/content', ({ req, params }) => {
+  need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю')
+  const f = docBatches.get(params.id)?.files.find((x) => x.id === params.fileId)
+  if (!f) throw new HttpError(404, 'not_found', 'Файл не найден')
+  return { __binary: f.data, type: f.mime }
+})
+route('POST', '/doc-batches/:id/rows', ({ req, params, body }) => {
+  need(currentUser(req), 'imports:write', 'зоотехнику и ветврачу')
+  const d = docBatches.get(params.id)
+  const f = d?.files.find((x) => x.id === body.file_id)
+  if (!d || !f) throw new HttpError(404, 'not_found', 'Файл не найден')
+  const manual = d.rows.filter((r) => r.file_id === f.id).length + 1
+  const r: MockDocRow = {
+    id: crypto.randomUUID(),
+    file_id: f.id,
+    file_name: f.name,
+    seq: manual,
+    ref: `вручную, запись ${manual}`,
+    quote: '',
+    type: body.type || null,
+    animal_ref: String(body.animal_ref ?? ''),
+    animal: null,
+    date: body.date || null,
+    fields: body.fields ?? {},
+    status: 'check',
+    problem: null,
+    event_id: null,
+    applied_at: null,
+  }
+  resolveDocRow(r)
+  d.rows.push(r)
+  return { row: r }
+})
+route('PATCH', '/doc-batches/:id/rows/:rowId', ({ req, params, body }) => {
+  need(currentUser(req), 'imports:write', 'зоотехнику и ветврачу')
+  const r = docBatches.get(params.id)?.rows.find((x) => x.id === params.rowId)
+  if (!r) throw new HttpError(404, 'not_found', 'Запись не найдена')
+  if (r.status === 'applied')
+    throw new HttpError(
+      409,
+      'already_applied',
+      'Запись уже внесена в паспорт. Исправить её можно в паспорте животного',
+    )
+  if (body.type !== undefined) r.type = body.type || null
+  if (body.animal_ref !== undefined) r.animal_ref = String(body.animal_ref)
+  if (body.date !== undefined) r.date = body.date || null
+  if (body.fields !== undefined) r.fields = body.fields
+  if (body.skipped !== undefined) r.status = body.skipped ? 'skipped' : 'check'
+  resolveDocRow(r)
+  return { row: r }
+})
+route('DELETE', '/doc-batches/:id/rows/:rowId', ({ req, params }) => {
+  need(currentUser(req), 'imports:write', 'зоотехнику и ветврачу')
+  const d = docBatches.get(params.id)
+  if (!d) throw new HttpError(404, 'not_found', 'Пакет документов не найден')
+  d.rows = d.rows.filter((r) => r.id !== params.rowId || r.status === 'applied')
+  return { message: 'Строка удалена' }
+})
+route('POST', '/doc-batches/:id/apply', ({ req, params }) => {
+  const u = currentUser(req)
+  need(u, 'imports:write', 'зоотехнику и ветврачу')
+  const d = docBatches.get(params.id)
+  if (!d) throw new HttpError(404, 'not_found', 'Пакет документов не найден')
+  const ready = d.rows
+    .filter((r) => r.status === 'ready')
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
+  if (!ready.length)
+    throw new HttpError(422, 'nothing_to_apply', 'Нет готовых записей: сначала проверьте строки')
+  let applied = 0
+  let check = 0
+  let forbidden = 0
+  for (const r of ready) {
+    try {
+      const out = createEvent(u, r.animal!.id, DOC_EVENT[r.type!], docEventBody(r))
+      r.status = 'applied'
+      r.event_id = out.id
+      r.applied_at = nowIso()
+      r.problem = null
+      applied++
+    } catch (e) {
+      if (!(e instanceof HttpError)) throw e
+      r.problem = e.details ? Object.values(e.details)[0] : e.message
+      if (e.status === 403) forbidden++
+      else {
+        r.status = 'check'
+        check++
+      }
+    }
+  }
+  let message = `Внесено записей: ${applied}`
+  if (check) message += `. Требуют проверки: ${check}`
+  if (forbidden) message += `. Внесёт другой специалист: ${forbidden}`
+  return { applied, check, forbidden, failed: 0, message, batch: docDTO(params.id) }
+})
+
 route('GET', '/import-issues/counts', ({ req }) => {
   need(currentUser(req), 'imports:read', 'зоотехнику, ветврачу и руководителю')
   const open = db.issues.filter((i) => i.status === 'open')
@@ -2822,8 +3105,37 @@ async function readBody(req: IncomingMessage): Promise<Raw> {
   const ct = req.headers['content-type'] ?? ''
   if (ct.startsWith('application/json')) return JSON.parse(buf.toString('utf8'))
   if (ct.startsWith('multipart/form-data'))
-    return { sha256: crypto.createHash('sha256').update(extractFile(buf, ct)).digest('hex') }
+    return {
+      sha256: crypto.createHash('sha256').update(extractFile(buf, ct)).digest('hex'),
+      files: multipartFiles(buf, ct),
+    }
   return {}
+}
+
+/** Every file part of a multipart body: name, type and bytes. */
+function multipartFiles(
+  buf: Buffer,
+  ct: string,
+): { field: string; name: string; type: string; data: Buffer }[] {
+  const boundary = Buffer.from('--' + /boundary=(.+)$/.exec(ct)![1])
+  const out: { field: string; name: string; type: string; data: Buffer }[] = []
+  let at = buf.indexOf(boundary)
+  while (at >= 0) {
+    const headEnd = buf.indexOf('\r\n\r\n', at)
+    const next = buf.indexOf(boundary, headEnd)
+    if (headEnd < 0 || next < 0) break
+    const head = buf.subarray(at, headEnd).toString('utf8')
+    const filename = /filename="([^"]*)"/.exec(head)?.[1]
+    if (filename)
+      out.push({
+        field: /name="([^"]*)"/.exec(head)?.[1] ?? '',
+        name: filename,
+        type: /Content-Type:\s*([^\r\n]+)/i.exec(head)?.[1] ?? 'application/octet-stream',
+        data: buf.subarray(headEnd + 4, next - 2),
+      })
+    at = next
+  }
+  return out
 }
 
 function extractFile(buf: Buffer, ct: string): Buffer {
@@ -2856,7 +3168,12 @@ export function mockApi(): Plugin {
           const body = req.method === 'GET' ? {} : await readBody(req)
           await new Promise((ok) => setTimeout(ok, 120 + Math.random() * 180)) // realistic latency
           const out = (await r.fn({ req, params, query: url.searchParams, body })) as Raw
-          if (out && typeof out === 'object' && '__cookie' in out) send(res, 200, out.body, out.__cookie)
+          if (out && typeof out === 'object' && '__binary' in out) {
+            res.statusCode = 200
+            res.setHeader('Content-Type', String(out.type))
+            res.end(out.__binary as Buffer)
+          } else if (out && typeof out === 'object' && '__cookie' in out)
+            send(res, 200, out.body, out.__cookie)
           else send(res, 200, out)
         } catch (e) {
           if (e instanceof HttpError)

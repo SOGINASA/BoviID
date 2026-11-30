@@ -168,4 +168,8 @@ export const sourceRef = (s: { sheet: string; row: number } | null | undefined) 
   s ? `${s.sheet}, стр. ${s.row}` : null
 
 /** Inventory number for display (no thousands separator — it is an identifier). */
+/** File size for upload lists: «820 КБ», «4,2 МБ». */
+export const fileSize = (bytes: number) =>
+  bytes >= 1 << 20 ? `${num(bytes / (1 << 20), 1)} МБ` : `${num(Math.max(1, Math.round(bytes / 1024)))} КБ`
+
 export const inv = (n: number | null | undefined) => (n == null ? 'без номера' : String(n))

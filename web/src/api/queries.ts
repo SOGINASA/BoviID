@@ -211,6 +211,18 @@ export const useImport = (id: string) =>
       q.state.data?.status === 'running' || q.state.data?.status === 'queued' ? 3000 : false,
   })
 
+export const useDocBatches = (enabled = true) =>
+  useQuery({
+    queryKey: ['doc-batches'],
+    queryFn: () => api.get<T.DocBatch[]>('/doc-batches'),
+    enabled,
+  })
+export const useDocBatch = (id: string) =>
+  useQuery({
+    queryKey: ['doc-batches', id],
+    queryFn: () => api.get<T.DocBatch>(`/doc-batches/${id}`),
+  })
+
 export const useIssueCounts = (enabled = true) =>
   useQuery({
     queryKey: ['issues', 'counts'],
@@ -339,7 +351,8 @@ export const useGroups = () =>
 function useInvalidateGroups() {
   const qc = useQueryClient()
   return () => {
-    for (const k of ['groups', 'dictionaries', 'herd', 'animals', 'audit']) qc.invalidateQueries({ queryKey: [k] })
+    for (const k of ['groups', 'dictionaries', 'herd', 'animals', 'audit'])
+      qc.invalidateQueries({ queryKey: [k] })
   }
 }
 

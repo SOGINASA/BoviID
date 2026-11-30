@@ -700,14 +700,26 @@ export interface CullModelCard {
   target: string
   training: { n: number; animals: number; positives: number; snapshots: [string, string] }
   test_period: { n: number; animals: number; positives: number; snapshots: [string, string] }
-  candidates: { id: string; algorithm: string; log_loss: number; roc_auc: number | null; brier: number; average_precision: number | null }[]
+  candidates: {
+    id: string
+    algorithm: string
+    log_loss: number
+    roc_auc: number | null
+    brier: number
+    average_precision: number | null
+  }[]
   validation_herd_rate: ModelMetrics
   test: {
     model: ModelMetrics
     logistic: ModelMetrics
     herd_rate: ModelMetrics
     unseen_animals: ModelMetrics | null
-    at_threshold: { flagged_share: number; precision: number | null; recall: number | null; lift: number | null }
+    at_threshold: {
+      flagged_share: number
+      precision: number | null
+      recall: number | null
+      lift: number | null
+    }
   }
   calibration: CalibrationBin[]
   threshold: { value: number; rule: string }
@@ -742,4 +754,95 @@ export interface NewAnimalBody {
   arrival_date?: string
   dam_inv?: string
   sire_bull_id?: string
+}
+
+// ── Document intake (/doc-batches): files of any kind → draft rows → events
+export type DocRowType =
+  | 'insemination'
+  | 'pregnancy_check'
+  | 'calving'
+  | 'treatment'
+  | 'vet_procedure'
+  | 'movement'
+  | 'disposal'
+export type DocRowStatus = 'ready' | 'check' | 'skipped' | 'applied'
+export type DocFileKind = 'table' | 'text' | 'image'
+
+export interface DocCounts {
+  total: number
+  ready: number
+  check: number
+  skipped: number
+  applied: number
+}
+
+export interface DocFile {
+  id: string
+  name: string
+  kind: DocFileKind
+  mime: string
+  size: number
+  uploaded_at: string
+  note: string | null
+  rows: number
+  ready: number
+  check: number
+  skipped: number
+  applied: number
+}
+
+export interface DocRow {
+  id: string
+  file_id: string
+  seq: number
+  /** place in the file: «Осеменения», стр. 5 / абз. 3 / вручную, запись 1 */
+  ref: string
+  quote: string
+  type: DocRowType | null
+  animal_ref: string
+  animal: { id: string; inv: number | null; inzh: string | null; name: string | null; status: string } | null
+  date: string | null
+  fields: Record<string, string | number | boolean>
+  status: DocRowStatus
+  problem: string | null
+  event_id: string | null
+  applied_at: string | null
+}
+
+export interface DocBatch {
+  id: string
+  title: string
+  created_at: string
+  updated_at: string
+  user: string | null
+  files: DocFile[]
+  counts: DocCounts
+  rows?: DocRow[]
+}
+
+export interface DocUploadResult {
+  batch: DocBatch
+  added: string[]
+  rejected: { name: string; message: string }[]
+  rows_added: number
+  message: string
+}
+
+export interface DocApplyResult {
+  applied: number
+  check: number
+  forbidden: number
+  failed: number
+  message: string
+  batch: DocBatch
+}
+
+export interface DocRowInput {
+  file_id?: string
+  type?: DocRowType | ''
+  animal_ref?: string
+  date?: string
+  fields?: Record<string, string | number | boolean>
+  skipped?: boolean
+  confirm_duplicate?: boolean
 }

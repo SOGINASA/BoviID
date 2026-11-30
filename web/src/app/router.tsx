@@ -24,6 +24,7 @@ const NewEventPage = lazy(() => import('@/features/events/NewEventPage'))
 const ImportsPage = lazy(() => import('@/features/imports/ImportsPage'))
 const ImportReportPage = lazy(() => import('@/features/imports/ImportReportPage'))
 const ReviewPage = lazy(() => import('@/features/imports/ReviewPage'))
+const DocBatchPage = lazy(() => import('@/features/imports/documents/DocBatchPage'))
 const UsersPage = lazy(() => import('@/features/admin/UsersPage'))
 const AuditPage = lazy(() => import('@/features/admin/AuditPage'))
 const VerifyPage = lazy(() => import('@/features/public-verify/VerifyPage'))
@@ -208,6 +209,16 @@ export const router = createBrowserRouter([
           <S>
             <RequirePermission any={['imports:write']} who="зоотехнику и ветврачу">
               <ReviewPage />
+            </RequirePermission>
+          </S>
+        ),
+      },
+      {
+        path: '/imports/documents/:id',
+        element: (
+          <S>
+            <RequirePermission any={['imports:read']} who={imports}>
+              <DocBatchPage />
             </RequirePermission>
           </S>
         ),
