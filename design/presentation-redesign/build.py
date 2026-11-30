@@ -4,7 +4,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from pathlib import Path
-ROOT=Path('/Users/artempinigin/BoviID'); OUT=ROOT/'output/pdf/BoviID-visual-guide.pdf'
+ROOT=Path(__file__).resolve().parents[2]; OUT=ROOT/'output/pdf/BoviID-visual-guide.pdf'
 pdfmetrics.registerFont(TTFont('Arial','/System/Library/Fonts/Supplemental/Arial.ttf'))
 pdfmetrics.registerFont(TTFont('Bold','/System/Library/Fonts/Supplemental/Arial Bold.ttf'))
 c=canvas.Canvas(str(OUT),pagesize=(960,540)); c.setTitle('BoviID — цифровой паспорт КРС'); c.setAuthor('ITshechka')

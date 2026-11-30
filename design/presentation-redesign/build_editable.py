@@ -5,7 +5,7 @@ from xml.sax.saxutils import escape
 from PIL import Image
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-ROOT=Path('/Users/artempinigin/BoviID')
+ROOT=Path(__file__).resolve().parents[2]
 for n,f in [('Arial','Arial.ttf'),('Bold','Arial Bold.ttf')]:pdfmetrics.registerFont(TTFont(n,'/System/Library/Fonts/Supplemental/'+f))
 P='http://schemas.openxmlformats.org/presentationml/2006/main';A='http://schemas.openxmlformats.org/drawingml/2006/main';R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';PK='http://schemas.openxmlformats.org/package/2006/relationships'
 cream='#F5F1E8';sage='#91A88D';mint='#B9DDB6';peach='#FFBDB0';ink='#333333'
