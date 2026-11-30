@@ -47,6 +47,10 @@
     {
       "name": "Public",
       "description": "Публичная проверка по QR"
+    },
+    {
+      "name": "Documents",
+      "description": "Загрузка документов любого вида: таблицы, Word, текст, CSV, фото журналов"
     }
   ],
   "paths": {
@@ -1972,6 +1976,470 @@
             "$ref": "#/components/responses/Error"
           },
           "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Пакеты документов",
+        "description": "Требуется imports:read. Последние 50 пакетов с файлами и счётчиками строк.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonArray"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Создать пакет документов",
+        "description": "Требуется imports:write. Пустой черновик; файлы добавляются отдельно.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Пакет со строками",
+        "description": "Требуется imports:read. Файлы, черновые строки (ready — готова, check — нужна проверка с причиной problem, skipped, applied).",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Переименовать пакет",
+        "description": "Требуется imports:write.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Удалить пакет",
+        "description": "Требуется imports:write. Пакет с внесёнными записями не удаляется — 409 has_applied_rows.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}/files": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Добавить файлы",
+        "description": "Требуется imports:write. Поле files — один или несколько файлов: .xlsx, .csv, .docx, .txt, фото (.jpg, .png, .heic, .webp). Каждый файл сразу разбирается в черновые строки; нечитаемые перечислены в rejected с объяснением. Фото хранится для ручного ввода строк.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "files"
+                ],
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}/files/{fileId}": {
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Удалить файл",
+        "description": "Требуется imports:write. Удаляет файл и его черновые строки. Файл, из которого уже внесены записи, остаётся — 409 has_applied_rows.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}/files/{fileId}/content": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Исходный файл",
+        "description": "Требуется imports:read. Фото отдаётся inline для просмотра рядом со строками.",
+        "responses": {
+          "200": {
+            "description": "Файл"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}/rows": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Добавить строку вручную",
+        "description": "Требуется imports:write. Обычно — запись с фото бумажного журнала.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file_id"
+                ],
+                "properties": {
+                  "file_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "insemination",
+                      "pregnancy_check",
+                      "calving",
+                      "treatment",
+                      "vet_procedure",
+                      "movement",
+                      "disposal"
+                    ]
+                  },
+                  "animal_ref": {
+                    "type": "string",
+                    "description": "Инв. № или ИНЖ"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "fields": {
+                    "type": "object",
+                    "description": "Поля записи, как в форме ввода (bull — имя или код быка)"
+                  },
+                  "skipped": {
+                    "type": "boolean"
+                  },
+                  "confirm_duplicate": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}/rows/{rowId}": {
+      "patch": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Исправить строку",
+        "description": "Требуется imports:write. После правки строка проверяется заново теми же правилами, что и форма ввода. Внесённая строка не меняется — 409 already_applied.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "insemination",
+                      "pregnancy_check",
+                      "calving",
+                      "treatment",
+                      "vet_procedure",
+                      "movement",
+                      "disposal"
+                    ]
+                  },
+                  "animal_ref": {
+                    "type": "string",
+                    "description": "Инв. № или ИНЖ"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "fields": {
+                    "type": "object",
+                    "description": "Поля записи, как в форме ввода (bull — имя или код быка)"
+                  },
+                  "skipped": {
+                    "type": "boolean"
+                  },
+                  "confirm_duplicate": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Удалить строку",
+        "description": "Требуется imports:write.",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/doc-batches/{id}/apply": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Внести готовые строки",
+        "description": "Требуется imports:write и право на вид записи (осеменение — repro:write и т. д.). Строки проверяются заново и вносятся по порядку дат; источник события — файл и строка. Ответ: applied, check, forbidden, failed.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "row_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/JsonObject"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
             "$ref": "#/components/responses/Error"
           }
         }

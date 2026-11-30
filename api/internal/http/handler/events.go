@@ -183,9 +183,18 @@ func eventDateFromPayload(c *gin.Context, payload map[string]any) (time.Time, bo
 // validateEvent checks type-specific fields. For treatments it also fills in
 // treatment_until and milk_ok_from.
 func (h *Handler) validateEvent(c *gin.Context, eventType string, date time.Time, p map[string]any) bool {
-	invalid := func(message string, details ...map[string]string) bool {
+	if message, details := h.eventProblem(eventType, date, p); message != "" {
 		respond.Error(c, http.StatusUnprocessableEntity, "validation", message, details...)
 		return false
+	}
+	return true
+}
+
+// eventProblem returns the reason a record cannot be saved, or "" when it can. It is shared
+// by the entry forms and the document intake, so both obey the same rules.
+func (h *Handler) eventProblem(eventType string, date time.Time, p map[string]any) (string, []map[string]string) {
+	invalid := func(message string, details ...map[string]string) (string, []map[string]string) {
+		return message, details
 	}
 
 	switch eventType {
@@ -247,7 +256,7 @@ func (h *Handler) validateEvent(c *gin.Context, eventType string, date time.Time
 			return invalid("Выберите вид выбытия")
 		}
 	}
-	return true
+	return "", nil
 }
 
 // saveEvent inserts the event, updates the derived animal state and writes the audit record.

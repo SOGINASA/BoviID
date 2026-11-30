@@ -75,6 +75,14 @@ func (h *Handler) businessDate() time.Time {
 	return time.Now()
 }
 
+// farmLocation is the farm's time zone, UTC when the zone database is missing.
+func farmLocation() *time.Location {
+	if loc, err := time.LoadLocation(farmTimezone); err == nil {
+		return loc
+	}
+	return time.UTC
+}
+
 // localToday is the real calendar date on the farm; events may not be dated after it.
 func localToday() time.Time {
 	loc, err := time.LoadLocation(farmTimezone)

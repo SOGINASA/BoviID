@@ -21,7 +21,8 @@ func eventPayload(e model.Event) map[string]any {
 
 // sourceDTO points to the Excel sheet and row an imported event came from.
 func sourceDTO(e model.Event) any {
-	if e.BatchID == nil || e.SourceSheet == nil || e.SourceRow == nil {
+	// Workbook imports carry a batch; records from the document intake carry only the file and line.
+	if e.SourceSheet == nil || e.SourceRow == nil || *e.SourceSheet == "" {
 		return nil
 	}
 	return gin.H{"sheet": *e.SourceSheet, "row": *e.SourceRow}

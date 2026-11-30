@@ -113,6 +113,20 @@ func (h *Handler) Register(r *gin.Engine) {
 	secured.GET("/import-issues", require("imports:read"), h.issuesList)
 	secured.POST("/import-issues/:id/resolve", require("imports:write"), h.resolveIssue)
 
+	// Document intake: batches of files of any kind -> draft rows -> checked events.
+	secured.GET("/doc-batches", require("imports:read"), h.docBatchesList)
+	secured.POST("/doc-batches", require("imports:write"), h.createDocBatch)
+	secured.GET("/doc-batches/:id", require("imports:read"), h.docBatchDetail)
+	secured.PATCH("/doc-batches/:id", require("imports:write"), h.renameDocBatch)
+	secured.DELETE("/doc-batches/:id", require("imports:write"), h.deleteDocBatch)
+	secured.POST("/doc-batches/:id/files", require("imports:write"), h.uploadDocFiles)
+	secured.DELETE("/doc-batches/:id/files/:fileId", require("imports:write"), h.deleteDocFile)
+	secured.GET("/doc-batches/:id/files/:fileId/content", require("imports:read"), h.docFileContent)
+	secured.POST("/doc-batches/:id/rows", require("imports:write"), h.addDocRow)
+	secured.PATCH("/doc-batches/:id/rows/:rowId", require("imports:write"), h.updateDocRow)
+	secured.DELETE("/doc-batches/:id/rows/:rowId", require("imports:write"), h.deleteDocRow)
+	secured.POST("/doc-batches/:id/apply", require("imports:write"), h.applyDocRows)
+
 	// Administration.
 	secured.GET("/users", require("users:write"), h.usersList)
 	secured.PATCH("/users/:id", require("users:write"), h.updateUser)
